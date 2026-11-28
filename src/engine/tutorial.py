@@ -32,8 +32,9 @@ TIPS = {
         'a bird that hits one and does not break it is knocked back down.',
     ),
     'gear': (
-        'Gear',
-        'Bounces build momentum and momentum raises the gear: faster, more points, but your birds fall faster too.',
+        'Momentum and gear',
+        'Momentum grows while your flock flies high (its centre of mass, above a third of the screen) '
+        'and drops while it sinks low. Momentum raises the gear: faster, more points, but birds fall faster too.',
     ),
     'swap': (
         'Swaps and synergies',
