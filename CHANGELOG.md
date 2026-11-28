@@ -6,7 +6,7 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
 ## 2.5.2
 
-- Dropped eggs last 9 s and rise slowly (slower in the first worlds, faster when rarer)
+- Dropped eggs last 14 s and rise slowly (slower in the first worlds, faster when rarer)
 - Wide Wings reaches twice as far; new card Patient Nest: eggs last longer
 - New upgrade Long Shells (Fortune): eggs last longer
 
