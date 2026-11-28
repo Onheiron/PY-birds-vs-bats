@@ -37,9 +37,14 @@ TIPS = {
         'and drops while it sinks low. Momentum raises the gear: faster, more points, but birds fall faster too.',
     ),
     'swap': (
-        'Swaps and synergies',
+        'Swaps: your brake',
+        '{swap} on a lane, move, {swap} again: the two birds change lanes. Every swap costs momentum: '
+        'swap to slow down when the gear climbs too high, and to put the right bird in the right lane.',
+    ),
+    'pairs': (
+        'Synergies',
         'Some birds work together when they fly side by side. Bring the two marked birds together: '
-        '{swap} on one, move next to the other, {swap} again. A swap costs a little momentum.',
+        '{swap} on one, move next to the other, {swap} again.',
     ),
     'synergy': (
         'Synergy!',
@@ -215,17 +220,20 @@ def update():
         return
     if 'bounce' not in seen:
         return
-    visible = [o for o in state.enemies.obstacles if 2 <= o.get('y_pos', -1) < constants.layout.height - 6]
-    if visible and show('obstacle', focus=('obstacle', id(visible[0]))):
-        return
     rising = [i for i in under_cursor if birds.vy[i] == -1]
     if rising and show('power', focus=('bird', rising[0])):
         return
-    if state.game.speed >= 3 and show('gear', focus=('anchor', 'gear')):
+    # Momentum and swaps early: the swap is the brake that keeps the gear in hand
+    if (seconds > 15 or state.game.speed >= 2) and show('gear', focus=('anchor', 'gear')):
         return
-    if seconds > 30:
+    if 'gear' in seen and show('swap', focus=('cursor',)):
+        return
+    visible = [o for o in state.enemies.obstacles if 2 <= o.get('y_pos', -1) < constants.layout.height - 6]
+    if visible and show('obstacle', focus=('obstacle', id(visible[0]))):
+        return
+    if seconds > 60:
         pair = _guided_pair()
-        if pair and show('swap', focus=('birds', list(pair))):
+        if pair and show('pairs', focus=('birds', list(pair))):
             return
     from src.engine.grades import compute_grade_from_xp
 

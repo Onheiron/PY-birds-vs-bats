@@ -7,6 +7,7 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 ## 2.5.4
 
 - Tutorial: the gear tip says how momentum really grows (a flock flying high)
+- Tutorial: momentum and swaps (your brake) come early; synergies later
 
 ## 2.5.3
 
