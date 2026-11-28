@@ -42,3 +42,37 @@ def test_a_tip_shows_once_and_skip_ends_the_tutorial(monkeypatch):
         assert state.ui.tip is None and state.settings.tutorial is False
         assert not tutorial.show('waves')
         assert set(state.meta.profile['tutorial_seen']) == set(tutorial.TIPS)
+
+
+def test_no_bat_tips_without_bats_and_tips_wait_for_each_other():
+    with Simulation(seed=3, key_rate=0) as sim:
+        state = start(sim)
+        assert tutorial.show('bounce')
+        tutorial.dismiss()
+        state.special.scared_birds[0] = 50  # scared by an obstacle hit, no bats around
+        tutorial.update()
+        assert state.ui.tip is None  # too soon after the last one, and no fear tip without bats
+        tutorial._started['last'] = -(10**6)
+        state.enemies.bats.clear()
+        tutorial.update()
+        assert state.ui.tip is None or state.ui.tip['id'] not in ('fear', 'waves')
+
+
+def test_a_swap_that_pairs_two_reds_explains_the_synergy():
+    from src.core import constants
+    from src.entities.sprites import RED, YELLOW
+
+    with Simulation(seed=3, key_rate=0) as sim:
+        state = start(sim)
+        birds = state.birds
+        for i in range(constants.layout.num_balls):
+            birds.colors[i] = YELLOW
+        a, b = (next(i for i in range(9) if birds.random_lanes[i] == lane) for lane in (1, 4))
+        birds.colors[a] = birds.colors[b] = RED
+        tutorial._started['pairs'] = tutorial.adjacent_synergies()
+        assert ('RED', 'RED') not in tutorial._started['pairs']
+        c = next(i for i in range(9) if birds.random_lanes[i] == 2)
+        birds.random_lanes[b], birds.random_lanes[c] = birds.random_lanes[c], birds.random_lanes[b]
+        tutorial._on_swap()
+        assert state.ui.tip['id'] == 'synergy' and 'Reds' in state.ui.tip['text']
+        assert state.ui.tip['focus'][0] == 'birds'

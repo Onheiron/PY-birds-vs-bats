@@ -36,9 +36,13 @@ TIPS = {
         'Bounces build momentum and momentum raises the gear: faster, more points, but your birds fall faster too.',
     ),
     'swap': (
-        'Swaps',
-        '{swap} on a lane, move, {swap} again: the two birds change lanes. It costs momentum: '
-        'use it to put the right bird in the right place, or to slow down.',
+        'Swaps and synergies',
+        'Some birds work together when they fly side by side. Bring the two marked birds together: '
+        '{swap} on one, move next to the other, {swap} again. A swap costs a little momentum.',
+    ),
+    'synergy': (
+        'Synergy!',
+        '{pair}. Every pair of kinds that works together is in the BIRDPEDIA: build your lanes around them.',
     ),
     'grade': (
         'Grades',
@@ -73,7 +77,21 @@ TIPS = {
     ),
 }
 
-_started = {'frame': None}
+_started = {'frame': None, 'last': None}
+GAP_SECONDS = 10  # seconds of play between two tips (the tips an event brings do not wait)
+
+# Pairs of kinds that work together side by side (src/engine/synergies.py), and what they do
+SYNERGIES = {
+    ('RED', 'RED'): 'Two Reds side by side: their shots hit harder',
+    ('PURPLE', 'RED'): 'A Purple next to a Red: the Red shot hits harder',
+    ('YELLOW', 'YELLOW'): 'Two Yellows side by side: a Yellow power bounces the other',
+    ('BLUE', 'YELLOW'): 'A Yellow next to a Blue: a rising Yellow cures the scared Blue it passes',
+    ('BLUE', 'TWISTER'): 'A Twister next to a Blue: the Blue sprints further after a bounce',
+    ('FROSTY', 'RED'): 'A Frosty next to a Red: the Red shots freeze',
+    ('POISON', 'RED'): 'A Poison next to a Red: the Red shots poison',
+    ('CLOCKWORK', 'YELLOW'): 'A Yellow next to a Clockwork: the Yellow power winds it up',
+    ('COOKIE', 'COOKIE'): 'Two Cookies side by side: more XP, richer crumbs',
+}
 
 
 def enabled():
@@ -91,18 +109,23 @@ def active():
     return state.ui.tip
 
 
-def show(tip_id):
-    """Show a tip now if it is due (not seen, tutorial on, no other tip on screen)."""
+def show(tip_id, focus=None, **fields):
+    """Show a tip now if it is due (not seen, tutorial on, no other tip on screen).
+    ``focus``: what the tip points at, e.g. ('bird', i), ('birds', [i, j]), ('cursor',),
+    ('obstacle', id), ('anchor', 'gear'); ``fields`` fill the text ({pair}...)."""
     if not enabled() or state.ui.tip is not None or tip_id in _seen():
         return False
     title, text = TIPS[tip_id]
-    state.ui.tip = {'id': tip_id, 'title': title, 'text': text}
+    for name, value in fields.items():
+        text = text.replace('{' + name + '}', str(value))
+    state.ui.tip = {'id': tip_id, 'title': title, 'text': text, 'focus': focus}
     state.meta.profile.setdefault('tutorial_seen', []).append(tip_id)
     return True
 
 
 def dismiss():
     state.ui.tip = None
+    _started['last'] = state.game.frame_count  # the next tip waits a little
 
 
 def skip_all():
@@ -132,37 +155,98 @@ def handle_key(key):
         skip_all()
 
 
+def _kind(i):
+    from src.entities.bird_types import get_bird_type_by_color
+
+    k = get_bird_type_by_color(state.birds.colors[i])
+    return getattr(k, 'name', str(k)).upper() if k is not None else ''
+
+
+def adjacent_synergies():
+    """{(kind, kind): (i, j)} of the synergies flying side by side now."""
+    birds = state.birds
+    alive = [i for i in range(constants.layout.num_balls) if not birds.lost[i]]
+    out = {}
+    for i in alive:
+        for j in alive:
+            if i < j and abs(birds.random_lanes[i] - birds.random_lanes[j]) == 1:
+                pair = tuple(sorted((_kind(i), _kind(j))))
+                if pair in SYNERGIES:
+                    out.setdefault(pair, (i, j))
+    return out
+
+
+def _guided_pair():
+    """Two birds of a synergy that are not side by side yet (Reds first), or None."""
+    birds = state.birds
+    alive = [i for i in range(constants.layout.num_balls) if not birds.lost[i]]
+    near = adjacent_synergies()
+    for pair in sorted(SYNERGIES, key=lambda p: p != ('RED', 'RED')):
+        if pair in near:
+            continue
+        a = [i for i in alive if _kind(i) == pair[0]]
+        b = [i for i in alive if _kind(i) == pair[1]]
+        for i in a:
+            for j in b:
+                if i != j:
+                    return i, j
+    return None
+
+
 def update():
-    """Every tick: the tips whose moment is a state of the game."""
+    """Every tick: the tips whose moment is a state of the game, one at a time, a little apart."""
     if not enabled() or state.ui.tip is not None or state.choice.active is not None:
         return
     frame = state.game.frame_count
     if _started['frame'] is None or frame < _started['frame']:
         _started['frame'] = frame
-    seconds = (frame - _started['frame']) * constants.timing.base_sleep
+    _started['pairs'] = adjacent_synergies()
+    step = constants.timing.base_sleep
+    seconds = (frame - _started['frame']) * step
+    last = _started.get('last')
+    if last is not None and (frame - last) * step < GAP_SECONDS:
+        return
     birds = state.birds
     alive = [i for i in range(constants.layout.num_balls) if not birds.lost[i]]
     under_cursor = [i for i in alive if birds.random_lanes[i] == state.player.lane]
-    if state.game.level_group == 1 and seconds > 1.0 and show('bounce'):
+    seen = _seen()
+    if seconds > 1.0 and show('bounce', focus=('cursor',)):
         return
-    if 'bounce' in _seen() and seconds > 8 and any(birds.vy[i] == -1 for i in under_cursor) and show('power'):
+    if 'bounce' not in seen:
         return
-    lower = constants.layout.height // 2
-    if any(o.get('y_pos', 0) >= lower for o in state.enemies.obstacles) and show('obstacle'):
+    visible = [o for o in state.enemies.obstacles if 2 <= o.get('y_pos', -1) < constants.layout.height - 6]
+    if visible and show('obstacle', focus=('obstacle', id(visible[0]))):
         return
-    if state.game.speed >= 3 and show('gear'):
+    rising = [i for i in under_cursor if birds.vy[i] == -1]
+    if rising and show('power', focus=('bird', rising[0])):
         return
-    if seconds > 40 and show('swap'):
+    if state.game.speed >= 3 and show('gear', focus=('anchor', 'gear')):
         return
+    if seconds > 30:
+        pair = _guided_pair()
+        if pair and show('swap', focus=('birds', list(pair))):
+            return
     from src.engine.grades import compute_grade_from_xp
 
     lowest = compute_grade_from_xp(0)[0]
-    if any(compute_grade_from_xp(birds.per_bird_xp[i])[0] != lowest for i in alive) and show('grade'):
+    graded = [i for i in alive if compute_grade_from_xp(birds.per_bird_xp[i])[0] != lowest]
+    if graded and show('grade', focus=('grade', graded[0])):
         return
-    if state.enemies.bat_wave is not None and show('waves'):
+    if state.game.level_group >= 2 and state.enemies.waves and show('waves', focus=('anchor', 'wave')):
         return
-    if state.special.scared_birds and show('fear'):
+    sp = state.special
+    scared = [i for i in sp.scared_birds if i not in sp.stunned_birds and not birds.lost[i]]
+    if state.enemies.bats and scared and show('fear', focus=('bird', scared[0])):
         return
+
+
+def _on_swap(**_fields):
+    """A swap that puts a synergy side by side: what it does."""
+    before = _started.get('pairs') or {}
+    for pair, birds in adjacent_synergies().items():
+        if pair not in before:
+            show('synergy', focus=('birds', list(birds)), pair=SYNERGIES[pair])
+            return
 
 
 def _on_boss_spawned(**_fields):
@@ -175,5 +259,6 @@ def _on_choice_offered(offer=None, **_fields):
 
 
 def subscribe():
+    events.on('swap', _on_swap)
     events.on('boss_spawned', _on_boss_spawned)
     events.on('choice_offered', _on_choice_offered)

@@ -110,6 +110,9 @@ def _draw_left_panel_content(fb, panel_start_y, panel_end_y):
     # === Gear title ===
     separator = "─" * content_width
     fb.put_string(left_padding, y, "Gear:", PANEL_LABEL_COLOR)
+    from src.ui import anchors
+
+    anchors.mark('gear', left_padding, y, len('Gear:'), 1)
     y += 1
 
     # === Separator ===
@@ -525,6 +528,9 @@ def draw_notifications(fb):
     from src.engine.logic import waves
 
     wave_card = waves.card()
+    from src.ui import anchors
+
+    anchors.clear('wave')
     if wave_card:
         active_notifications = [wave_card] + active_notifications  # the wave card stays on top
     if not active_notifications:
@@ -570,6 +576,8 @@ def draw_notifications(fb):
     # Draw notification cards (newest at top)
     for i, notif in enumerate(active_notifications[:max_cards]):
         card_y = available_start + i * (card_height + 1)
+        if i == 0 and wave_card:
+            anchors.mark('wave', card_x, card_y, card_width, card_height)
 
         if card_y + card_height > available_end:
             break

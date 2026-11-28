@@ -4,6 +4,12 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.5.3
+
+- Eggs are a plain ● again, rising slower in the first worlds
+- Tutorial: one tip at a time, each when it is due, with pointers at what it means
+- Tutorial: a guided swap that pairs two birds, and what their synergy does
+
 ## 2.5.2
 
 - Dropped eggs last 14 s and rise slowly (slower in the first worlds, faster when rarer)
