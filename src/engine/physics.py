@@ -323,7 +323,7 @@ def update_loot_positions():
     rarity_cfg = getattr(loot_cfg, 'egg_rise_by_rarity', None)
     rarity_cfg = rarity_cfg if isinstance(rarity_cfg, dict) else vars(rarity_cfg) if rarity_cfg else {}
     for loot in state.items.loot_items:
-        if loot.get('type') == 'egg':
+        if loot.get('type') == 'egg' and not loot.get('still'):
             factor = float(rarity_cfg.get(loot.get('rarity', 'common'), 1.0))
             ticks = max(1, int(round(seconds * factor / constants.timing.base_sleep)))
             loot['rise'] = loot.get('rise', 0) + 1

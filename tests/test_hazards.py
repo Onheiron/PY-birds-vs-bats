@@ -199,3 +199,16 @@ def test_dropped_eggs_rise_and_are_gone_at_the_top():
         assert egg['y_pos'] == -1
         despawn_old_entities()
         assert egg not in sim.state.items.loot_items
+
+
+def test_a_boss_egg_stays_where_it_falls():
+    from src.engine.logic.drops import drop_loot
+    from src.engine.physics import update_loot_positions
+
+    with Simulation(seed=3, key_rate=0) as sim:
+        sim.state.items.loot_items.clear()
+        drop_loot({'type': 'egg', 'rarity': 'epic', 'x_pos': 10, 'y_pos': 8, 'spawn_ts': 0}, 'boss')
+        egg = sim.state.items.loot_items[-1]
+        for _ in range(2000):
+            update_loot_positions()
+        assert egg['y_pos'] == 8

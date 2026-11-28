@@ -33,5 +33,7 @@ def drop_loot(loot, source):
         luck = stats.flock('egg_luck')
         if luck > 0 and random.random() < luck:
             loot['rarity'] = upgrade_rarity(loot.get('rarity', 'common'), 1)
+    if source == 'boss':
+        loot['still'] = True  # a boss's eggs stay where they fall (behind its falling body) for the usual time
     state.items.loot_items.append(loot)
     events.emit('loot_dropped', loot=loot, source=source)
