@@ -6,7 +6,7 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
 ## 2.5.2
 
-- Dropped eggs last 14 s and rise slowly: one that reaches the top is lost
+- Dropped eggs last 14 s and fly slowly up, flapping: one that reaches the top is lost
 - Wide Wings reaches twice as far; new card Patient Nest: eggs last longer
 - New upgrade Long Shells (Fortune): eggs last longer
 
