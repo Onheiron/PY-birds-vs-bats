@@ -193,7 +193,7 @@ def test_dropped_eggs_rise_and_are_gone_at_the_top():
     with Simulation(seed=3, key_rate=0) as sim:
         egg = {'type': 'egg', 'rarity': 'rare', 'x_pos': 10, 'y_pos': 2, 'spawn_ts': 0}
         sim.state.items.loot_items[:] = [egg]
-        ticks = int(round(constants.loot.egg_rise_seconds / constants.timing.base_sleep))
+        ticks = int(round(constants.loot.egg_rise_seconds_by_world[0] / constants.timing.base_sleep))
         for _ in range(ticks * 3):
             update_loot_positions()
         assert egg['y_pos'] == -1

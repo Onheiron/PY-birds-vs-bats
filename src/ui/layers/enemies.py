@@ -380,9 +380,6 @@ def draw_mini_bats(fb):
                             fb.put(GAME_X_OFFSET + x, y_pos + HEADER_HEIGHT, char, mb_color)
 
 
-EGG_WINGS = ('\\ /', ' V ', ' | ', ' V ')  # a dropped egg's wings, flapping
-
-
 def draw_loot(fb):
     """Render loot items to framebuffer."""
     # Use dynamic colors for accessibility support
@@ -424,14 +421,8 @@ def draw_loot(fb):
                 # Rarity eggs: grey, green, blue, purple, yellow, white
                 from src.ui.layers.choice import RARITY_COLORS
 
-                # A winged egg rising: ● with its wings flapping above it (\ /, V, |, V)
                 char = '●'
                 color = RARITY_COLORS.get(rarity, power_color)
-                if y_pos >= 1:
-                    wings = EGG_WINGS[(state.game.frame_count // 3 + loot['x_pos']) % len(EGG_WINGS)]
-                    for dx, wing in enumerate(wings, start=-1):
-                        if wing != ' ':
-                            fb.put(GAME_X_OFFSET + loot['x_pos'] + dx, y_pos - 1 + HEADER_HEIGHT, wing, color)
             elif loot_type in loot_symbols:
                 char, color_name = loot_symbols[loot_type]
                 color = get_dynamic_color(color_name)

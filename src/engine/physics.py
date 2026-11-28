@@ -312,14 +312,20 @@ def update_right_panel_barriers():
 
 
 def update_loot_positions():
-    """Dropped eggs drift slowly up (loot.egg_rise_seconds a row): things come between them and the
-    birds, and one that reaches the top is gone. Other loot stays where it fell."""
-    seconds = float(getattr(constants.loot, 'egg_rise_seconds', 0) or 0)
+    """Dropped eggs drift slowly up (loot.egg_rise_seconds_by_world a row, × egg_rise_by_rarity):
+    things come between them and the birds, and one that reaches the top is gone. Other loot
+    stays where it fell."""
+    loot_cfg = constants.loot
+    by_world = list(getattr(loot_cfg, 'egg_rise_seconds_by_world', None) or [0])
+    seconds = float(by_world[min(max(1, state.game.level_group), len(by_world)) - 1])
     if seconds <= 0:
         return
-    ticks = max(1, int(round(seconds / constants.timing.base_sleep)))
+    rarity_cfg = getattr(loot_cfg, 'egg_rise_by_rarity', None)
+    rarity_cfg = rarity_cfg if isinstance(rarity_cfg, dict) else vars(rarity_cfg) if rarity_cfg else {}
     for loot in state.items.loot_items:
         if loot.get('type') == 'egg':
+            factor = float(rarity_cfg.get(loot.get('rarity', 'common'), 1.0))
+            ticks = max(1, int(round(seconds * factor / constants.timing.base_sleep)))
             loot['rise'] = loot.get('rise', 0) + 1
             if loot['rise'] >= ticks:
                 loot['rise'] = 0

@@ -4477,8 +4477,34 @@
         "egg_despawn_time": {
           "type": "number"
         },
-        "egg_rise_seconds": {
-          "type": "number"
+        "egg_rise_by_rarity": {
+          "properties": {
+            "common": {
+              "type": "number"
+            },
+            "epic": {
+              "type": "number"
+            },
+            "legendary": {
+              "type": "number"
+            },
+            "mythical": {
+              "type": "number"
+            },
+            "rare": {
+              "type": "number"
+            },
+            "uncommon": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "egg_rise_seconds_by_world": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
         },
         "glitch_ignore_chance": {
           "type": "number"
