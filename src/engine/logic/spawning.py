@@ -224,6 +224,7 @@ def despawn_old_entities():
     for loot in state.items.loot_items[:]:
         lasts = egg_despawn if loot.get('type') == 'egg' and not loot.get('still') else loot_despawn
         if now - loot.get('spawn_ts', now) > lasts or loot.get('y_pos', 0) < 0:
+            events.emit('loot_expired', loot=loot)  # gone untaken (timed out or flown off the top)
             # Orange eggs kill their bird when they despawn
             if loot.get('type') == 'orange_egg' and loot.get('y_pos') == constants.layout.starting_line:
                 lane_x = loot.get('x_pos')

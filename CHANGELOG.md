@@ -4,6 +4,10 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.6.1
+
+- Play statistics (with your consent): a summary of every level, birds, cards, bosses
+
 ## 2.6.0
 
 - At the first start: play online (leaderboards) or offline, your choice

@@ -5,10 +5,17 @@ SETTINGS > ONLINE). Nothing personal is sent: a random id made on this computer
 (~/.bvb/analytics.json, not the leaderboards' account), the version and the kind
 of build, and what happens in the game:
 
-    app_start          (first: the very first start on this computer)
-    game_start         difficulty, continued
+    app_start          first (the very first start on this computer)
+    game_start         difficulty, continued, level
     level_reached      level, world
-    game_end           reason (game_over / left), level, score, minutes, difficulty
+    level_summary      at the end of every level: swaps, eggs dropped / taken / lost,
+                       birds added / lost (and lost while scared), bats killed, powers,
+                       cards, rerolls, skips, gear max / average, seconds, lives
+    gear_reached       a new top gear in the run
+    bird_added         kind, rarity
+    card_taken         card, kind, rarity, card level
+    pact_made, merchant_bought, boss_reached, boss_defeated (seconds, lives)
+    game_end           reason (game_over / left), level, score, minutes, top gear
     tutorial_skipped   tip (the one on screen when it was skipped)
 
 The Measurement ID is in config.yml (``online.analytics.measurement_id``); the API
@@ -136,37 +143,226 @@ def app_start():
 
 
 # ----------------------------------------------------------------------------- game events
+#
+# Single events for what matters one at a time (a bird added, a card, a pact, a boss, a
+# new top gear), and one level_summary at the end of every level with the counts of what
+# happened in it (swaps, eggs dropped / taken / lost, birds added / lost, gear...): a few
+# requests a level instead of hundreds. The counters only listen; they never change the game.
 
-_game = {'start': None}
+DIFFICULTY_NAMES = ('peaceful', 'adventure', 'survival', 'legendary')
+_game = {'start': None, 'top_gear': 0}
+_level = {}
+
+
+def _difficulty():
+    return DIFFICULTY_NAMES[max(0, min(3, int(state.settings.difficulty)))]
+
+
+def _now():
+    from src.engine import clock
+
+    return clock.now()
+
+
+def _new_level():
+    _level.clear()
+    _level.update(
+        level=int(state.game.level),
+        world=int(state.game.level_group),
+        start=_now(),
+        gear_since=_now(),
+        gear_now=int(state.game.speed),
+        gear_time=0.0,
+        gear_max=int(state.game.speed),
+        swaps=0,
+        eggs_dropped=0,
+        eggs_taken=0,
+        eggs_lost=0,
+        birds_added=0,
+        birds_lost=0,
+        birds_lost_scared=0,
+        bats_killed=0,
+        powers=0,
+        cards=0,
+        rerolls=0,
+        skips=0,
+    )
+
+
+def _count(name, n=1):
+    if _level:
+        _level[name] = _level.get(name, 0) + n
+
+
+def _close_gear_span():
+    now = _now()
+    _level['gear_time'] += _level['gear_now'] * (now - _level['gear_since'])
+    _level['gear_since'] = now
+
+
+def _level_summary(ended):
+    """The level just over (or left): its counts, as one event."""
+    if not _level:
+        return
+    _close_gear_span()
+    seconds = max(0.0, _now() - _level['start'])
+    fields = {k: v for k, v in _level.items() if k not in ('start', 'gear_since', 'gear_now', 'gear_time')}
+    event(
+        'level_summary',
+        **fields,
+        ended=ended,
+        seconds=round(seconds, 1),
+        gear_avg=round(_level['gear_time'] / seconds, 2) if seconds > 0 else _level['gear_max'],
+        lives=int(state.game.lives),
+        difficulty=_difficulty(),
+    )
 
 
 def game_started(continued):
     _game['start'] = time.monotonic()
-    names = ('peaceful', 'adventure', 'survival', 'legendary')
-    event('game_start', difficulty=names[max(0, min(3, int(state.settings.difficulty)))], continued=bool(continued))
+    _game['top_gear'] = int(state.game.speed)
+    _new_level()
+    event('game_start', difficulty=_difficulty(), continued=bool(continued), level=int(state.game.level))
 
 
 def game_ended():
-    names = ('peaceful', 'adventure', 'survival', 'legendary')
+    reason = 'game_over' if state.game.lives <= 0 else 'left'
+    _level_summary(ended=reason)
+    _level.clear()
     minutes = (time.monotonic() - _game['start']) / 60 if _game['start'] else None
     event(
         'game_end',
-        reason='game_over' if state.game.lives <= 0 else 'left',
+        reason=reason,
         level=int(state.game.level),
         score=int(state.game.score),
         minutes=round(minutes, 1) if minutes is not None else None,
-        difficulty=names[max(0, min(3, int(state.settings.difficulty)))],
+        top_gear=_game['top_gear'],
+        difficulty=_difficulty(),
     )
 
 
 def _on_level_up(level=None, **_fields):
+    _level_summary(ended='level_up')
+    _new_level()
     event('level_reached', level=int(level or state.game.level), world=int(state.game.level_group))
+
+
+def _on_gear(gear=None, **_fields):
+    if not _level:
+        return
+    _close_gear_span()
+    _level['gear_now'] = int(gear)
+    _level['gear_max'] = max(_level['gear_max'], int(gear))
+    if int(gear) > _game['top_gear']:
+        _game['top_gear'] = int(gear)
+        event('gear_reached', gear=int(gear), level=int(state.game.level))
+
+
+def _is_egg(loot):
+    return (loot or {}).get('type') == 'egg'
+
+
+def _on_loot_dropped(loot=None, **_fields):
+    if _is_egg(loot):
+        _count('eggs_dropped')
+
+
+def _on_loot_collected(loot=None, **_fields):
+    if _is_egg(loot):
+        _count('eggs_taken')
+
+
+def _on_loot_expired(loot=None, **_fields):
+    if _is_egg(loot):
+        _count('eggs_lost')
+
+
+def _bird_kind(color):
+    from src.entities.bird_types import get_bird_type_by_color
+
+    return str(get_bird_type_by_color(color) or 'unknown')
+
+
+def _on_bird_hatched(bird=None, egg=None, loot=None, **_fields):
+    _count('birds_added')
+    rarity = (loot or {}).get('rarity') if isinstance(loot, dict) else None
+    event(
+        'bird_added',
+        kind=_bird_kind(state.birds.colors[bird]) if bird is not None else None,
+        rarity=rarity,
+        level=int(state.game.level),
+    )
+
+
+def _on_bird_lost(bird=None, cause=None, **_fields):
+    _count('birds_lost')
+    if bird is not None and bird in state.special.scared_birds:
+        _count('birds_lost_scared')
+
+
+def _on_choice_made(offer=None, card=None, **_fields):
+    card = card or {}
+    kind = (offer or {}).get('kind')
+    if card.get('id') == 'skip':
+        _count('skips')
+        return
+    if kind == 'pact':
+        event('pact_made', pact=card.get('id'), level=int(state.game.level))
+        return
+    if kind == 'merchant':
+        event('merchant_bought', ware=card.get('id'), level=int(state.game.level))
+        return
+    _count('cards')
+    from src.engine import cards
+
+    levels = state.choice.levels
+    event(
+        'card_taken',
+        card=card.get('id'),
+        card_kind=card.get('kind'),
+        rarity=card.get('rarity'),
+        card_level=levels.get(card.get('id')) if cards.limited(card) else None,
+        level=int(state.game.level),
+    )
+
+
+def _on_boss_spawned(boss_type=None, **_fields):
+    _game['boss_start'] = _now()
+    event('boss_reached', boss=boss_type, level=int(state.game.level))
+
+
+def _on_boss_defeated(boss_type=None, **_fields):
+    start = _game.pop('boss_start', None)
+    event(
+        'boss_defeated',
+        boss=boss_type,
+        level=int(state.game.level),
+        seconds=round(_now() - start, 1) if start is not None else None,
+        lives=int(state.game.lives),
+    )
 
 
 def subscribe():
     from src.engine import events
 
-    events.on('level_up', _on_level_up)
+    handlers = {
+        'level_up': _on_level_up,
+        'gear_changed': _on_gear,
+        'swap': lambda **_f: _count('swaps'),
+        'loot_dropped': _on_loot_dropped,
+        'loot_collected': _on_loot_collected,
+        'loot_expired': _on_loot_expired,
+        'bird_hatched': _on_bird_hatched,
+        'bird_lost': _on_bird_lost,
+        'bat_killed': lambda **_f: _count('bats_killed'),
+        'power_fired': lambda **_f: _count('powers'),
+        'choice_made': _on_choice_made,
+        'choice_rerolled': lambda **_f: _count('rerolls'),
+        'boss_spawned': _on_boss_spawned,
+        'boss_defeated': _on_boss_defeated,
+    }
+    for name, handler in handlers.items():
+        events.on(name, handler)
 
 
 def tutorial_skipped(tip_id):

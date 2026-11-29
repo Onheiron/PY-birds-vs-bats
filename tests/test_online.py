@@ -81,3 +81,56 @@ def test_the_consent_question_comes_once_and_its_answer_sticks(monkeypatch):
     finally:
         state.settings.data_consent = None
         state.settings.online_enabled = True
+
+
+def test_a_game_sends_level_summaries_and_events_within_ga4_limits(monkeypatch):
+    from src.core import state
+    from src.services import analytics
+    from tests.harness import Simulation
+
+    sent = []
+    monkeypatch.setattr(analytics, 'enabled', lambda: True)
+    monkeypatch.setattr(analytics, 'client_id', lambda: ('test', False))
+    monkeypatch.setattr(
+        analytics.threading,
+        'Thread',
+        lambda target, args, daemon: type('T', (), {'start': lambda self: sent.append(args[0]['events'][0])})(),
+    )
+    analytics.subscribe()
+    try:
+        with Simulation(seed=3, level=4, key_rate=0.35) as sim:
+            analytics.game_started(continued=False)
+            sim.run(3000)
+            state.game.lives = 0
+            analytics.game_ended()
+    finally:
+        from src.engine import events
+
+        for name in (
+            'level_up',
+            'gear_changed',
+            'swap',
+            'loot_dropped',
+            'loot_collected',
+            'loot_expired',
+            'bird_hatched',
+            'bird_lost',
+            'bat_killed',
+            'power_fired',
+            'choice_made',
+            'choice_rerolled',
+            'boss_spawned',
+            'boss_defeated',
+        ):
+            for handler in list(events._handlers.get(name, ())):
+                if getattr(handler, '__module__', '') == analytics.__name__ or handler.__qualname__.startswith(
+                    'subscribe'
+                ):
+                    events.off(name, handler)
+    names = [e['name'] for e in sent]
+    assert names[0] == 'game_start' and names[-1] == 'game_end'
+    summary = [e for e in sent if e['name'] == 'level_summary'][-1]['params']
+    for key in ('swaps', 'eggs_dropped', 'eggs_taken', 'eggs_lost', 'gear_max', 'gear_avg', 'seconds'):
+        assert key in summary
+    for e in sent:
+        assert len(e['name']) <= 40 and len(e['params']) <= 25, e['name']

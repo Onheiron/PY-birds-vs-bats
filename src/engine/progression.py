@@ -181,6 +181,7 @@ def update_gear():
 
     if new_gear != old_gear:
         state.game.speed = new_gear
+        events.emit('gear_changed', gear=new_gear)
         return True
 
     return False

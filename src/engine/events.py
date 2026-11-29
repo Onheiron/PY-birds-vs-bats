@@ -21,6 +21,8 @@ Events and their fields:
   mini_bat_killed   bat, killer
   loot_dropped      loot, source
   loot_collected    loot, bird
+  loot_expired      loot (gone untaken: timed out, or an egg off the top)
+  gear_changed      gear
   bird_lost         bird, color, cause
   bird_hatched      bird, egg, loot (the collected egg)
   level_up          level
