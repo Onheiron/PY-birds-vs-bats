@@ -400,11 +400,58 @@ def _settings_items():
         Item('GRAPHICS', opens='graphics'),
         Item('CONTROLS', opens='controls'),
         Item('DIFFICULTY', 'option', _difficulty_name, on_enter=_cycle_difficulty, on_change=_cycle_difficulty),
-        _option('ONLINE', 'online_enabled'),
+        _option('ONLINE', 'online_enabled', _online_toggled),
         _option('TUTORIAL', 'tutorial', _tutorial_toggled),
         *([Item('WIPE SAVE', opens='wipe')] if state.ui.show_title else []),  # not during a game
         _back_item(),
     ]
+
+
+CONSENT_LINES = (  # (25 characters at most: the width of the menu box)
+    'Anonymous data is sent:',
+    '- finished games, to',
+    '  verify leaderboards',
+    '- play statistics, to',
+    '  improve the game',
+    'No name, no email.',
+    'Change it any time in',
+    'SETTINGS > ONLINE.',
+)
+
+
+def _consent_items():
+    return [
+        Item('PLAY ONLINE', on_enter=lambda: _consent(True)),
+        Item('PLAY OFFLINE', on_enter=lambda: _consent(False)),
+        *(Item(line, 'info') for line in CONSENT_LINES),
+        Item('ASK ME LATER', back=True),  # no answer: offline now, the question comes back
+    ]
+
+
+def _consent(given):
+    """The ONLINE question of the first start, answered."""
+    from src.services import analytics
+
+    state.settings.data_consent = given
+    state.settings.online_enabled = given
+    save_manager.save_default_settings()
+    state.ui.menu_stack = [[TITLE, 0]]
+    if given:
+        analytics.app_start()
+
+
+def ask_consent():
+    """At the title: the ONLINE question, once (not for the bot or the tests: they are offline)."""
+    from src.services import online
+
+    if state.settings.data_consent is None and not online.disabled:
+        state.ui.menu_stack = [[TITLE, 0], ['consent', 0]]
+
+
+def _online_toggled():
+    """ONLINE turned on in SETTINGS is the player's consent."""
+    if state.settings.online_enabled:
+        state.settings.data_consent = True
 
 
 def _tutorial_toggled():
@@ -693,6 +740,7 @@ SCREENS = {
         Screen('settings', 'SETTINGS', _settings_items),
         Screen('sound', 'SOUND', _sound_items),
         Screen('wipe', 'WIPE SAVE?', _wipe_items, hint='select'),
+        Screen('consent', 'ONLINE?', _consent_items, hint='select'),
         Screen('graphics', 'GRAPHICS', _graphics_items),
         Screen('controls', 'CONTROLS', _controls_items, hint='controls'),
         Screen('save', 'SAVE GAME', _save_items, hint='select'),
@@ -820,7 +868,12 @@ def handle_key(key):
         scroll[screen.content] = max(0, scroll.get(screen.content, 0) + (1 if key == 'DOWN' else -1))
         return
     if key in ('UP', 'DOWN'):
-        entry[1] = (entry[1] + (1 if key == 'DOWN' else -1)) % len(items)
+        step = 1 if key == 'DOWN' else -1
+        entry[1] = (entry[1] + step) % len(items)
+        for _ in range(len(items)):  # text lines ('info') are passed over
+            if items[entry[1]].kind != 'info':
+                break
+            entry[1] = (entry[1] + step) % len(items)
     elif key in ('LEFT', 'RIGHT'):
         item = items[entry[1]]
         if item.on_change:

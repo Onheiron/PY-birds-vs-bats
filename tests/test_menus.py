@@ -65,7 +65,8 @@ def test_every_submenu_is_reachable_from_a_root():
         reachable.add(screen_id)
         todo.extend(item.opens for item in menus.SCREENS[screen_id].items() if item.opens)
     game_state.meta.profile = None
-    assert reachable == set(menus.SCREENS)
+    # The ONLINE question opens by itself at the first start (menus.ask_consent)
+    assert reachable | {'consent'} == set(menus.SCREENS)
 
 
 def test_cursor_wraps_and_back_returns_to_the_opening_item(sim):

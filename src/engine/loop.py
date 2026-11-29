@@ -11,7 +11,7 @@ from src.core import state
 from src.engine import clock, events, input_handler, menus, meta, progression, recorder, systems, tutorial
 from src.engine.timing import FrameClock, frames_per_update
 from src.entities.bird_types import get_bird_type_by_color
-from src.services import save_manager, sound
+from src.services import analytics, save_manager, sound
 from src.ui import game_over, render
 from src.ui.keyboard import read_keys
 from src.ui.layers.title import render_title_screen
@@ -23,6 +23,8 @@ AUTOSAVE_INTERVAL = 60
 sound.subscribe()
 meta.subscribe()
 tutorial.subscribe()
+analytics.subscribe()
+_started = {'app': False}
 
 
 class Session:
@@ -69,6 +71,10 @@ def run_title_screen():
     """Show the title screen until a game starts. Returns False if the user quit."""
     state.ui.show_title = True
     menus.open_title()
+    menus.ask_consent()
+    if not _started['app']:
+        _started['app'] = True
+        analytics.app_start()  # (with consent; asked now, it is sent when given)
     sound.play_screen_music('title')
 
     clock = FrameClock()
@@ -92,6 +98,7 @@ def run_session():
     state.ui.tip = None
     tutorial._started['frame'] = None  # the tips' clock starts with the session
     profile = copy.deepcopy(state.meta.profile)
+    analytics.game_started(continued=getattr(state.game, 'meta_applied', False))
     meta.start_run()
 
     # One instant per frame (see src/engine/recorder.py): what makes a replay exact
@@ -142,6 +149,7 @@ def run_session():
             state.ui.show_title = was_title
         # Game over, quit or back to the title: the run's gold goes to the profile
         meta.end_run()
+        analytics.game_ended()
         state.ui.last_recording = record.save()
 
 

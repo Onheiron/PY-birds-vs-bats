@@ -80,3 +80,14 @@ allow on `submissions`) and, if one is and no verifier run is queued or running,
 `online.yml`. Its one secret is `GITHUB_TOKEN`: a fine-grained GitHub token for this
 repository only, with *Actions: Read and write* (it expires: renew it on GitHub and paste
 it in the Worker again). Opening the Worker's URL only says whether a game is waiting.
+
+## Consent and play statistics
+
+At the first start the game asks: PLAY ONLINE or PLAY OFFLINE (src/engine/menus.py,
+the `consent` screen). Without a yes nothing is sent, leaderboards included;
+SETTINGS > ONLINE changes the answer (`settings.data_consent`). With it, a few
+anonymous events also go to Google Analytics 4 through the Measurement Protocol
+(src/services/analytics.py): app_start, game_start, level_reached, game_end,
+tutorial_skipped. The Measurement ID is in config.yml; the API secret is the GitHub
+secret GA_API_SECRET, written into the release builds as src/services/build_secrets.py
+(ignored by git, never in the source package). What players are told: docs/privacy.md.

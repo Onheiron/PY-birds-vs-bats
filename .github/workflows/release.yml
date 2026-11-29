@@ -83,6 +83,11 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - name: Bundle sound support
         run: pip install numpy pygame-ce
+      - name: Put the analytics secret into the build (never in the repository)
+        shell: bash
+        env:
+          GA_API_SECRET: ${{ secrets.GA_API_SECRET }}
+        run: printf 'GA_API_SECRET = %s\n' "$(python3 -c 'import json,os; print(json.dumps(os.environ.get("GA_API_SECRET", "")))')" > src/services/build_secrets.py
       - name: Build the desktop app (it opens its own window)
         run: pyinstaller --noconfirm packaging/BVB.spec
       - name: Smoke test the build
@@ -118,6 +123,11 @@ jobs:
     container: registry.gitlab.steamos.cloud/steamrt/sniper/sdk:latest
     steps:
       - uses: actions/checkout@v5
+      - name: Put the analytics secret into the build (never in the repository)
+        shell: bash
+        env:
+          GA_API_SECRET: ${{ secrets.GA_API_SECRET }}
+        run: printf 'GA_API_SECRET = %s\n' "$(python3 -c 'import json,os; print(json.dumps(os.environ.get("GA_API_SECRET", "")))')" > src/services/build_secrets.py
       - name: Build in the Steam Runtime
         run: packaging/steam/build-linux.sh --inside
       - uses: actions/upload-artifact@v4
@@ -136,7 +146,14 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install build
-      - run: python -m build
+      - name: Put the analytics secret into the build (never in the repository)
+        shell: bash
+        env:
+          GA_API_SECRET: ${{ secrets.GA_API_SECRET }}
+        run: printf 'GA_API_SECRET = %s\n' "$(python3 -c 'import json,os; print(json.dumps(os.environ.get("GA_API_SECRET", "")))')" > src/services/build_secrets.py
+      # The source package never holds the secret (it is the public code); the wheel is built
+      # from the checkout, so it does
+      - run: python -m build --sdist && python -m build --wheel
       - name: Install it and smoke test the bvb command
         run: |
           python -m venv /tmp/bvb

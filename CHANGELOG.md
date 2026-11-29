@@ -4,6 +4,12 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.6.0
+
+- At the first start: play online (leaderboards) or offline, your choice
+- Anonymous play statistics, with your consent, to make the game better
+- SETTINGS > ONLINE turns all of it on or off at any time
+
 ## 2.5.6
 
 - A boss's eggs stay where they fall (30 s), reachable behind its body

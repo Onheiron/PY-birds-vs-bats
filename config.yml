@@ -1040,6 +1040,10 @@ merchant:
 # players only to add their own games and name.
 online:
   enabled: true
+  # Anonymous play statistics (src/services/analytics.py): Google Analytics 4. The API
+  # secret goes into the release builds only (GitHub secret GA_API_SECRET)
+  analytics:
+    measurement_id: G-DEJM4BQ3XX
   firebase:
     api_key: AIzaSyAmAn2UPtoFXJMniP9d68juw-OC4KmGHmE
     project_id: birds-vs-bats

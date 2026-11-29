@@ -4745,6 +4745,14 @@
     },
     "online": {
       "properties": {
+        "analytics": {
+          "properties": {
+            "measurement_id": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
         "enabled": {
           "type": "boolean"
         },

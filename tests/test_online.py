@@ -38,3 +38,46 @@ def test_leaderboard_names_and_pages(monkeypatch):
         monkeypatch.setattr(online, 'board', lambda period: [{'uid': 'u', 'name': 'Ann', 'score': 1234, 'level': 7}])
         lines = pages.leaderboard_page('all')['lines']
         assert 'Ann' in lines[1] and '1,234' in lines[1]
+
+
+def test_nothing_goes_online_without_the_players_consent(monkeypatch):
+    from src.core import state
+    from src.services import analytics, online
+
+    monkeypatch.setattr(online, 'disabled', False)
+    monkeypatch.setattr(analytics, '_secret', lambda: 'secret')
+    state.settings.online_enabled = True
+    try:
+        state.settings.data_consent = None
+        assert not online.enabled() and not analytics.enabled()
+        state.settings.data_consent = False
+        assert not online.enabled() and not analytics.enabled()
+        state.settings.data_consent = True
+        assert analytics.enabled()
+    finally:
+        state.settings.data_consent = None
+
+
+def test_the_consent_question_comes_once_and_its_answer_sticks(monkeypatch):
+    from src.core import state
+    from src.engine import menus
+    from src.services import online, save_manager
+
+    monkeypatch.setattr(online, 'disabled', False)
+    monkeypatch.setattr(save_manager, 'save_default_settings', lambda: None)
+    state.settings.data_consent = None
+    try:
+        menus.open_title()
+        menus.ask_consent()
+        assert state.ui.menu_stack[-1][0] == 'consent'
+        menus.handle_key('DOWN')  # PLAY OFFLINE
+        menus.handle_key('DOWN')  # the text lines are passed over: ASK ME LATER
+        assert menus.SCREENS['consent'].items()[state.ui.menu_stack[-1][1]].name == 'ASK ME LATER'
+        menus.handle_key('UP')
+        menus.handle_key('ENTER')
+        assert state.settings.data_consent is False and state.settings.online_enabled is False
+        menus.ask_consent()
+        assert state.ui.menu_stack[-1][0] != 'consent'  # asked once
+    finally:
+        state.settings.data_consent = None
+        state.settings.online_enabled = True

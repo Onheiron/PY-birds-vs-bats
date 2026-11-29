@@ -68,6 +68,7 @@ def enabled():
         and bool(cfg.get('enabled', False))
         and bool(_firebase().get('api_key'))
         and getattr(state.settings, 'online_enabled', True)
+        and getattr(state.settings, 'data_consent', None) is True  # asked at the first start
     )
 
 

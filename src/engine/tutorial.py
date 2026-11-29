@@ -136,6 +136,9 @@ def dismiss():
 
 def skip_all():
     """Skip the whole tutorial (SETTINGS > TUTORIAL turns it on again)."""
+    from src.services import analytics
+
+    analytics.tutorial_skipped((state.ui.tip or {}).get('id'))
     state.ui.tip = None
     if state.meta.profile is not None:
         seen = state.meta.profile.setdefault('tutorial_seen', [])

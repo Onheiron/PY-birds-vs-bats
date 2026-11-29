@@ -303,6 +303,8 @@ def _new_settings():
         # Sound settings
         sfx_enabled=True,
         online_enabled=True,  # send finished games to the online leaderboards
+        # The answer to the ONLINE question at the first start: None (not asked yet), True or False
+        data_consent=None,
         music_enabled=True,
         # Graphics settings
         background_enabled=True,
