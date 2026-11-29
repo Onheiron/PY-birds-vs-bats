@@ -34,8 +34,8 @@ service cloud.firestore {
         && request.resource.data.parts is int && request.resource.data.parts <= 20;
       // "Is a game waiting?" (cloudflare/verifier-worker.js): pending ones, one at a time;
       // and a player's own games (REPLAYS)
-      allow list: if (resource.data.status == 'pending' && request.query.limit <= 1)
-        || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow list: if resource.data.status == 'pending' && request.query.limit <= 1;
+      allow list: if request.auth != null && resource.data.uid == request.auth.uid;
     }
     match /{document=**} {
       allow read, write: if false;
