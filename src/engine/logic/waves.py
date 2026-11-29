@@ -4,7 +4,8 @@ Every level has a number of waves (``bat_enemy.waves.per_level_by_world``): they
 every ``interval_by_world`` seconds whether the ones before are dead or not, so they add up.
 Before a wave a card in the right panel counts down the seconds to its start and says how
 many bats it has and their tier. Waves are small and their bats tough (``hp_mult_by_world``,
-special kinds likelier by ``kind_mult_by_world``): a few bats that do things, not a crowd. Then its bats come in from the top a few at a time: never
+special kinds likelier by ``kind_mult_by_world``): a few bats that do things, not a crowd.
+Then its bats come in from the top a few at a time: never
 more than the world's ``max_bats`` wave bats on screen at once (the oldest wave first), a new
 one every ``spawn_interval`` ticks while there is room. How a wave bat moves (picking spots,
 holding them, flying out and back in with the HP it has left) is in logic/bat_behaviour.py;
