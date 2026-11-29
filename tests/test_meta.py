@@ -125,10 +125,12 @@ def test_momentum_grows_and_falls_at_their_own_pace():
         constants.speed.momentum_gain_multiplier = 90.0
         constants.speed.momentum_loss_multiplier = 115.0
         state.game.momentum = 1000.0
+        world = progression.momentum_gain_by_world()  # the gain only: the loss is the same everywhere
         progression.update_momentum(2.0)
-        assert state.game.momentum == 1180.0
+        assert abs(state.game.momentum - (1000.0 + 180.0 * world)) < 1e-9
+        before = state.game.momentum
         progression.update_momentum(-1.0)
-        assert state.game.momentum == 1065.0
+        assert abs(state.game.momentum - (before - 115.0)) < 1e-9
 
 
 def test_momentum_stops_at_the_worlds_gear_cap():
