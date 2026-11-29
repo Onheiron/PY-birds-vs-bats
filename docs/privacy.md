@@ -16,8 +16,9 @@ Verified recordings may be published with the leaderboards' archive.
 
 **Play statistics, to make the game better.** What happens in a run: it started
 (difficulty), each level reached and a summary of it (swaps, eggs dropped, taken and
-lost, birds added and lost, bats killed, powers, cards, gear, seconds, lives), the birds
-added, the cards and pacts taken, the bosses reached and beaten, the top gear, how the
+lost, birds added and lost, bats killed, the hits a bat took and how long it lived, the
+bats' abilities, powers, cards, gear, seconds, lives), the birds added, the cards and
+pacts taken, the bosses reached (and how many bats were left before them) and beaten, the top gear, how the
 run ended (level, score, minutes), the tutorial skipped. Each carries a random id made on this computer (not the
 leaderboards' account), the game's version and the kind of build (Windows, macOS,
 Linux, Steam Deck, pip). They go to Google Analytics 4, which also sees the address

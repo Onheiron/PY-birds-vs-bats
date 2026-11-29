@@ -10,11 +10,13 @@ of build, and what happens in the game:
     level_reached      level, world
     level_summary      at the end of every level: swaps, eggs dropped / taken / lost,
                        birds added / lost (and lost while scared), bats killed, powers,
-                       cards, rerolls, skips, gear max / average, seconds, lives
+                       cards, rerolls, skips, gear max / average, seconds, lives, bat abilities,
+                       wave bats' average hits to KO (bat_hits) and seconds alive (bat_life)
     gear_reached       a new top gear in the run
     bird_added         kind, rarity
     card_taken         card, kind, rarity, card level
-    pact_made, merchant_bought, boss_reached, boss_defeated (seconds, lives)
+    boss_reached       boss, level, backlog (wave bats left when the miles got to it), wait (s)
+    pact_made, merchant_bought, boss_defeated (seconds, lives)
     game_end           reason (game_over / left), level, score, minutes, top gear
     tutorial_skipped   tip (the one on screen when it was skipped)
 
@@ -186,7 +188,13 @@ def _new_level():
         cards=0,
         rerolls=0,
         skips=0,
+        bat_abilities=0,
     )
+    _bats.clear()
+
+
+# The bats of the level: hits taken by each (by id) and the kills' totals
+_bats = {}
 
 
 def _count(name, n=1):
@@ -206,7 +214,9 @@ def _level_summary(ended):
         return
     _close_gear_span()
     seconds = max(0.0, _now() - _level['start'])
-    fields = {k: v for k, v in _level.items() if k not in ('start', 'gear_since', 'gear_now', 'gear_time')}
+    hidden = ('start', 'gear_since', 'gear_now', 'gear_time', 'kills', 'kill_hits', 'kill_life', 'waiting')
+    fields = {k: v for k, v in _level.items() if k not in hidden}
+    kills = _level.get('kills', 0)
     event(
         'level_summary',
         **fields,
@@ -215,6 +225,8 @@ def _level_summary(ended):
         gear_avg=round(_level['gear_time'] / seconds, 2) if seconds > 0 else _level['gear_max'],
         lives=int(state.game.lives),
         difficulty=_difficulty(),
+        bat_hits=round(_level.get('kill_hits', 0) / kills, 1) if kills else None,
+        bat_life=round(_level.get('kill_life', 0) / kills, 1) if kills else None,
     )
 
 
@@ -277,6 +289,31 @@ def _on_loot_expired(loot=None, **_fields):
         _count('eggs_lost')
 
 
+def _on_bat_hit(bat=None, **_fields):
+    if bat is not None:
+        _bats[id(bat)] = _bats.get(id(bat), 0) + 1
+
+
+def _on_bat_killed(bat=None, **_fields):
+    _count('bats_killed')
+    if bat is None or not _level:
+        return
+    hits = _bats.pop(id(bat), 0)
+    if bat.get('wave') is None:
+        return  # hits to KO and life: wave bats only
+    _count('kills')
+    _count('kill_hits', hits)
+    _count('kill_life', max(0.0, _now() - bat.get('spawn_ts', _now())))
+
+
+def _on_boss_waiting(**_fields):
+    """The miles stopped at the boss: bats of the level's waves still alive or to come."""
+    if _level and 'waiting' not in _level:
+        from src.engine.logic import waves
+
+        _level['waiting'] = (_now(), waves.remaining())
+
+
 def _bird_kind(color):
     from src.entities.bird_types import get_bird_type_by_color
 
@@ -328,7 +365,14 @@ def _on_choice_made(offer=None, card=None, **_fields):
 
 def _on_boss_spawned(boss_type=None, **_fields):
     _game['boss_start'] = _now()
-    event('boss_reached', boss=boss_type, level=int(state.game.level))
+    since, backlog = _level.get('waiting') or (None, 0)
+    event(
+        'boss_reached',
+        boss=boss_type,
+        level=int(state.game.level),
+        backlog=backlog,  # wave bats left when the miles reached the boss
+        wait=round(_now() - since, 1) if since is not None else 0,  # seconds the boss waited for them
+    )
 
 
 def _on_boss_defeated(boss_type=None, **_fields):
@@ -354,7 +398,10 @@ def subscribe():
         'loot_expired': _on_loot_expired,
         'bird_hatched': _on_bird_hatched,
         'bird_lost': _on_bird_lost,
-        'bat_killed': lambda **_f: _count('bats_killed'),
+        'bat_killed': _on_bat_killed,
+        'bat_hit': _on_bat_hit,
+        'bat_ability': lambda **_f: _count('bat_abilities'),
+        'boss_waiting': _on_boss_waiting,
         'power_fired': lambda **_f: _count('powers'),
         'choice_made': _on_choice_made,
         'choice_rerolled': lambda **_f: _count('rerolls'),

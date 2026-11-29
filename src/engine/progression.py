@@ -147,6 +147,7 @@ def update_miles(delta_time):
     state.game.miles += miles_per_second * delta_time
     if point is not None and before <= point < state.game.miles and director.waiting_for_waves():
         state.game.miles = point  # the boss waits for the level's waves: so do the miles
+        events.emit('boss_waiting')
 
     # Check if level changed
     old_level = state.game.level

@@ -297,6 +297,7 @@ def check_bird_bat_collision():
             else:
                 bat['hp'] -= damage
                 award_damage_xp(i, damage)
+            events.emit('bat_hit', bat=bat, bird=i, source='contact')
 
             # Check if diver bat in stunned/returning state (no scare)
             is_diver = bat.get('diver', False)
@@ -387,6 +388,7 @@ def check_projectile_collision():
             if bat_left <= proj['x_pos'] <= bat_right and bat_top <= proj['y_pos'] <= bat_bottom:
                 damage = enemy_stats.mitigate(bat, proj.get('damage', 1), 'projectile')
                 bat['hp'] -= damage
+                events.emit('bat_hit', bat=bat, bird=proj.get('owner'), source='shot')
 
                 owner = proj.get('owner')
                 if owner is not None:

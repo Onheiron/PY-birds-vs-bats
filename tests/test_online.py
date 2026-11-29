@@ -116,6 +116,9 @@ def test_a_game_sends_level_summaries_and_events_within_ga4_limits(monkeypatch):
             'bird_hatched',
             'bird_lost',
             'bat_killed',
+            'bat_hit',
+            'bat_ability',
+            'boss_waiting',
             'power_fired',
             'choice_made',
             'choice_rerolled',
@@ -130,7 +133,34 @@ def test_a_game_sends_level_summaries_and_events_within_ga4_limits(monkeypatch):
     names = [e['name'] for e in sent]
     assert names[0] == 'game_start' and names[-1] == 'game_end'
     summary = [e for e in sent if e['name'] == 'level_summary'][-1]['params']
-    for key in ('swaps', 'eggs_dropped', 'eggs_taken', 'eggs_lost', 'gear_max', 'gear_avg', 'seconds'):
+    for key in ('swaps', 'eggs_dropped', 'eggs_taken', 'eggs_lost', 'gear_max', 'gear_avg', 'seconds', 'bat_abilities'):
         assert key in summary
     for e in sent:
         assert len(e['name']) <= 40 and len(e['params']) <= 25, e['name']
+
+
+def test_wave_bats_hits_to_ko_life_and_the_backlog_at_the_boss(monkeypatch):
+    from src.core import state
+    from src.services import analytics
+    from tests.harness import Simulation
+
+    sent = []
+    monkeypatch.setattr(analytics, 'event', lambda name, **params: sent.append((name, params)))
+    with Simulation(seed=3, level=3, key_rate=0) as sim:
+        analytics._new_level()
+        now = analytics._now()
+        bat = {'wave': 1, 'spawn_ts': now - 20.0}
+        for _ in range(4):
+            analytics._on_bat_hit(bat=bat)
+        analytics._on_bat_killed(bat=bat)
+        monkeypatch.setattr('src.engine.logic.waves.remaining', lambda: 7)
+        analytics._on_boss_waiting()
+        monkeypatch.setattr('src.engine.logic.waves.remaining', lambda: 2)
+        analytics._on_boss_waiting()  # only the first stop counts
+        analytics._on_boss_spawned(boss_type='normal')
+        analytics._level_summary(ended='level_up')
+        assert sim.state is state
+    boss = dict(sent)['boss_reached']
+    assert boss['backlog'] == 7 and boss['wait'] >= 0
+    summary = dict(sent)['level_summary']
+    assert summary['bat_hits'] == 4.0 and summary['bat_life'] >= 20.0 and summary['bats_killed'] == 1
