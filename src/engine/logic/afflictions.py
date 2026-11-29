@@ -5,7 +5,7 @@ the bird's ``affliction_chance`` (its kind's ``boosted_chance`` while its
 power is active); against bosses the chance is multiplied by
 ``combat.boss_affliction_factor``.
 
-- Frozen (``frosty``): the target moves ``freeze_slow`` times as fast and
+- Frozen (``frosty``): the target moves ``freeze_slow`` times as fast (0: it stands still) and
   loses ``armor_reduction`` armor, for ``freeze_duration`` seconds.
 - Poisoned (``poison``): ``damage_per_second`` for ``effect_duration`` s.
 - Bleeding (``berserk``): ``damage_per_second`` for ``effect_duration`` s and

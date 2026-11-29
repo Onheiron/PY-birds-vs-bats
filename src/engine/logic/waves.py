@@ -99,7 +99,8 @@ def update():
     plan = state.enemies.level_waves
     if plan is None or plan.get('level') != state.game.level:
         plan = state.enemies.level_waves = {'level': state.game.level, 'planned': 0, 'next_at': now}
-    if plan['planned'] < per_level() and now >= plan['next_at']:
+    waiting = remaining() >= int(_by_world('max_left_by_world', [99]))  # too many left: the next waits
+    if plan['planned'] < per_level() and now >= plan['next_at'] and not waiting:
         _plan(float(_cfg('countdown', 5.0)))
         plan['planned'] += 1
         plan['next_at'] = now + float(_by_world('interval_by_world', [0, 30, 27, 24, 21, 18]))

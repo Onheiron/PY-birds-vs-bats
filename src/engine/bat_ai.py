@@ -37,8 +37,14 @@ def _move_horizontally(bat):
 def update_bat_positions():
     """Update positions of all bats (horizontal wave + vertical descent) and their abilities."""
     for bat in state.enemies.bats[:]:
-        # Frozen bats move at a fraction of their speed
+        # Frozen bats stand still (freeze_slow 0: no move, no ability, their plan's clock stopped),
+        # or move at a fraction of their speed
         slow = afflictions.slow_factor(bat)
+        if slow <= 0:
+            bat.setdefault('frozen_since', clock.now())
+            continue
+        if 'frozen_since' in bat:
+            _thaw(bat)
         if slow < 1 and state.game.frame_count % max(1, round(1 / slow)) != 0:
             continue
 
@@ -61,6 +67,15 @@ def update_bat_positions():
         vert_interval = max(1, int(enemy_stats.get(bat, 'descent_interval')))
         if state.game.frame_count % vert_interval == 0 and bat['y_pos'] < bat['target_y'] and can_descend(bat):
             bat['y_pos'] += 1
+
+
+def _thaw(bat):
+    """Out of the ice: the time spent frozen is added to its plan (it holds as long as it had left)."""
+    stopped = clock.now() - bat.pop('frozen_since')
+    plan = bat.get('plan') or {}
+    for key in ('until', 'hold_end'):
+        if key in plan:
+            plan[key] += stopped
 
 
 # Kind -> ability run every tick

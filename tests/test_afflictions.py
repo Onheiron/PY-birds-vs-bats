@@ -19,7 +19,7 @@ def afflict(bird, color, target, is_boss=False):
     return afflictions.try_afflict(bird, target, is_boss)
 
 
-def test_frozen_bats_move_slower_and_lose_armor():
+def test_frozen_bats_stand_still_and_lose_armor():
     with Simulation(seed=1, key_rate=0) as sim:
         # On their way to a far spot, no bird around
         for i in range(len(sim.state.birds.colors)):
@@ -37,7 +37,12 @@ def test_frozen_bats_move_slower_and_lose_armor():
             for b in (frozen, free):
                 moved[id(b)] += abs(b['x_pos'] - last[id(b)])
                 last[id(b)] = b['x_pos']
-        assert 0 < moved[id(frozen)] < moved[id(free)] * 0.6
+        assert moved[id(frozen)] == 0 < moved[id(free)]
+        # Thawed, it goes on with its plan, holding as long as it had left
+        sim.state.special.frozen_enemies.clear()
+        for _ in range(int(2 / FRAME_DT)):
+            sim.step(key=None, render=False)
+        assert frozen['x_pos'] != 0 and 'frozen_since' not in frozen
 
 
 def test_poison_damage_and_xp_go_to_the_bird_that_applied_it():

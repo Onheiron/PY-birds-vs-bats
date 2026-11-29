@@ -208,3 +208,19 @@ def test_wave_bats_are_few_and_tough():
         bat = waves.wave_bats()[0]
         mult = waves._by_world('hp_mult_by_world', [1])
         assert mult > 1 and bat['max_hp'] >= int(spawning._bat_hp(bat['tier'], state.game.level) * mult) - 1
+
+
+def test_with_too_many_bats_left_the_next_wave_waits():
+    with Simulation(seed=2, key_rate=0) as sim:
+        state = sim.state
+        start_wave(sim)
+        cap = waves._by_world('max_left_by_world', [99])
+        state.enemies.waves[0]['size'] = cap + 2  # plenty left
+        planned = state.enemies.level_waves['planned']
+        clock.resume_at(clock.now() + waves._by_world('interval_by_world', [30]) + 0.1)
+        tick(state)
+        assert state.enemies.level_waves['planned'] == planned  # its time came, but it waits
+        state.enemies.waves[0]['size'] = state.enemies.waves[0]['spawned'] = 0
+        state.enemies.bats.clear()
+        tick(state)
+        assert state.enemies.level_waves['planned'] == planned + 1
