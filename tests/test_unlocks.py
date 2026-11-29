@@ -19,9 +19,9 @@ def new_run(upgrades=None, **profile):
 
 def test_upgrade_levels_add_up():
     with Simulation(seed=1, key_rate=0):
-        new_run({'gold_digger': 5, 'extra_life': 3})
+        new_run({'gold_digger': 5, 'rerolls': 3})
         assert meta.upgrade_value('gold_pct') == 50
-        assert meta.upgrade_value('lives') == 3
+        assert meta.upgrade_value('rerolls') == 3
 
 
 def test_a_chosen_formation_is_the_starting_flock():

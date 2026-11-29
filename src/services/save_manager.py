@@ -98,7 +98,20 @@ def load_profile():
                 profile.update(json.load(f))
         except (OSError, ValueError):
             pass
+    _refund_removed_upgrades(profile)
     return profile
+
+
+# Upgrades taken out of the tree: the feathers spent on them come back (costs level by level)
+REMOVED_UPGRADES = {'extra_life': (25, 60, 120)}
+
+
+def _refund_removed_upgrades(profile):
+    owned = profile.get('upgrades', {})
+    for uid, costs in REMOVED_UPGRADES.items():
+        level = int(owned.pop(uid, 0) or 0)
+        if level:
+            profile['gold'] = profile.get('gold', 0) + sum(costs[:level])
 
 
 def save_discovery():

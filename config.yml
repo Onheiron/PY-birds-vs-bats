@@ -1143,10 +1143,8 @@ upgrades:
                     costs: [30, 50, 80], requires: {steady: 2}, effects: [{stat: fear_duration_mult, pct: -8}]}
     fearless:      {name: Fearless,      branch: Nerve,   desc: Some scares miss,
                     costs: [45, 70, 110], requires: {short_fear: 1}, effects: [{stat: fear_immunity, add: 0.05}]}
-    extra_life:    {name: Extra Life,    branch: Nest,    desc: Start with one more life,
-                    costs: [25, 60, 120], effects: [{lives: 1}]}
     safety_net:    {name: Safety Net,    branch: Nest,    desc: Birds may bounce back from the floor,
-                    costs: [40, 70, 110], requires: {extra_life: 1}, effects: [{stat: floor_save, add: 0.03}]}
+                    costs: [40, 70, 110], effects: [{stat: floor_save, add: 0.03}]}
     wide_nest:     {name: Wide Nest,     branch: Nest,    desc: Every egg offers one more card,
                     costs: [180], requires: {safety_net: 1}, effects: [{stat: choices, add: 1}]}
     gold_digger:   {name: Gold Digger,   branch: Fortune, desc: More gold at the end of every run,
@@ -1170,7 +1168,7 @@ upgrades:
     training:      {name: Training,      branch: Flock,   desc: Every bird starts one grade higher,
                     costs: [80, 150], requires: {formation: 1}, effects: [{start_grade: 1}]}
     mastery:       {name: Mastery,       branch: Nest,    desc: Take each card type one more time,
-                    costs: [60, 110, 180, 280], requires: {extra_life: 1}, effects: [{stat: card_max_level, add: 1}]}
+                    costs: [60, 110, 180, 280], effects: [{stat: card_max_level, add: 1}]}
     breadth:       {name: Breadth,       branch: Nest,    desc: Follow one more card type per run,
                     costs: [90, 160, 260], requires: {mastery: 1}, effects: [{stat: card_types, add: 1}]}
     renown:        {name: Renown,        branch: Fortune, desc: Start with more prestige,

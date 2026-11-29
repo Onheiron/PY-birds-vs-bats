@@ -134,8 +134,7 @@ what it had).
 | Nerve | **Steady** | Scared birds fall less fast | +5% fear resistance per level (max 4: +20% fear resistance) | 15, 25, 40, 65 | — |
 | Nerve | **Short Fear** | Scares wear off sooner | −8% fear duration per level (max 3: −24% fear duration) | 30, 50, 80 | Steady 2 |
 | Nerve | **Fearless** | Some scares miss | +5% fear immunity per level (max 3: +15% fear immunity) | 45, 70, 110 | Short Fear 1 |
-| Nest | **Extra Life** | Start with one more life | +1 starting lives per level (max 3: +1 starting lives) | 25, 60, 120 | — |
-| Nest | **Safety Net** | Birds may bounce back from the floor | +3% floor save per level (max 3: +9% floor save) | 40, 70, 110 | Extra Life 1 |
+| Nest | **Safety Net** | Birds may bounce back from the floor | +3% floor save per level (max 3: +9% floor save) | 40, 70, 110 | — |
 | Nest | **Wide Nest** | Every egg offers one more card | +1 choice per egg per level (max 1: +1 choice per egg) | 180 | Safety Net 1 |
 | Fortune | **Gold Digger** | More gold at the end of every run | +10% gold per level (max 5: +10% gold) | 15, 25, 40, 60, 90 | — |
 | Fortune | **Lucky Eggs** | Enemies drop rarer eggs | +2% luck (rarer drops) per level (max 3: +6% luck (rarer drops)) | 30, 50, 80 | Gold Digger 1 |
@@ -164,7 +163,7 @@ and goes (`upgrades.tree` in config.yml):
   the merchant below.
 - **Rerolls** and **Skips** go up to 5 levels.
 
-Every level of an upgrade adds its effect again (Extra Life 3 is +3 lives,
+Every level of an upgrade adds its effect again (Rerolls 3 is +3 rerolls,
 Gold Digger 5 is +50% gold).
 
 ### The merchant

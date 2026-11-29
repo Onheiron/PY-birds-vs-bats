@@ -89,16 +89,12 @@ def test_upgrades_need_gold_and_requirements_and_apply_to_new_runs():
         assert meta.buy('sharp_talons', save=False) and meta.buy('sharp_talons', save=False)
         assert meta.buy('piercing', save=False)
         assert meta.profile()['gold'] == 1000 - 15 - 25 - 30
-        meta.buy('extra_life', save=False)
-        lives = state.game.lives
         base = stats.bird(0, 'damage_mult')
         state.game.meta_applied = False
         meta.start_run()
-        assert state.game.lives == lives + 1
         assert abs(stats.bird(0, 'damage_mult') - base * 1.08) < 1e-9
         # Upgrades apply once per run, even if the run is resumed
         meta.start_run()
-        assert state.game.lives == lives + 1
 
 
 def test_profile_is_saved_and_loaded(tmp_path, monkeypatch):
@@ -179,3 +175,16 @@ def test_wipe_save_moves_the_progress_to_a_backup(tmp_path, monkeypatch):
     assert (backup / 'profile.json').exists() and not (base / 'profile.json').exists()
     assert (base / 'settings.json').exists()
     assert state.meta.profile.get('gold', 0) == 0 and not state.discovery.birds
+
+
+def test_feathers_spent_on_a_removed_upgrade_come_back(tmp_path, monkeypatch):
+    import json
+
+    from src.services import save_manager
+
+    path = tmp_path / 'profile.json'
+    path.write_text(json.dumps({'gold': 10, 'upgrades': {'extra_life': 2, 'sharp_talons': 1}}))
+    monkeypatch.setattr(save_manager, 'get_profile_path', lambda: path)
+    profile = save_manager.load_profile()
+    assert profile['gold'] == 10 + 25 + 60
+    assert profile['upgrades'] == {'sharp_talons': 1}

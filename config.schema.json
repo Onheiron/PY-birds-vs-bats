@@ -6160,37 +6160,6 @@
               },
               "type": "object"
             },
-            "extra_life": {
-              "properties": {
-                "branch": {
-                  "type": "string"
-                },
-                "costs": {
-                  "items": {
-                    "type": "number"
-                  },
-                  "type": "array"
-                },
-                "desc": {
-                  "type": "string"
-                },
-                "effects": {
-                  "items": {
-                    "properties": {
-                      "lives": {
-                        "type": "number"
-                      }
-                    },
-                    "type": "object"
-                  },
-                  "type": "array"
-                },
-                "name": {
-                  "type": "string"
-                }
-              },
-              "type": "object"
-            },
             "fearless": {
               "properties": {
                 "branch": {
@@ -6558,14 +6527,6 @@
                 },
                 "name": {
                   "type": "string"
-                },
-                "requires": {
-                  "properties": {
-                    "extra_life": {
-                      "type": "number"
-                    }
-                  },
-                  "type": "object"
                 }
               },
               "type": "object"
@@ -6785,14 +6746,6 @@
                 },
                 "name": {
                   "type": "string"
-                },
-                "requires": {
-                  "properties": {
-                    "extra_life": {
-                      "type": "number"
-                    }
-                  },
-                  "type": "object"
                 }
               },
               "type": "object"
