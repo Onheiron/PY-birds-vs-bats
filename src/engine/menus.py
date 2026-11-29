@@ -410,6 +410,8 @@ def _replay_items():
     games = online.my_games()
     if games == 'offline':
         rows = [Item('OFFLINE', 'info'), Item('(SETTINGS > ONLINE)', 'info')]
+    elif games == 'refused':
+        rows = [Item('CANNOT READ THEM NOW', 'info'), Item('(the server said no)', 'info')]
     elif games is None:
         rows = [Item('LOADING...', 'info')]
     elif not games:

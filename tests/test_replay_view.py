@@ -38,6 +38,8 @@ def test_the_list_shows_the_games_and_marks_the_old_ones(monkeypatch):
     assert items[-1].back
     monkeypatch.setattr(online, 'my_games', lambda: 'offline')
     assert menus._replay_items()[0].name == 'OFFLINE'
+    monkeypatch.setattr(online, 'my_games', lambda: 'refused')
+    assert menus._replay_items()[0].name == 'CANNOT READ THEM NOW'
     monkeypatch.setattr(online, 'my_games', list)
     assert menus._replay_items()[0].name == 'NO GAMES SENT YET'
 

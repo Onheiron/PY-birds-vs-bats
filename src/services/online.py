@@ -280,7 +280,8 @@ def _remember_sent(sid, recording_path):
 
 def my_games():
     """This player's games on Firebase, newest first: [{sid, version, difficulty, score, level,
-    status, reason, created}]; None while not read, 'offline' when it cannot be read."""
+    status, reason, created}]; None while not read, 'offline' without a network, 'refused' when
+    Firebase does not give them."""
     if not enabled():
         return 'offline'
     if time.time() - _games['read_at'] > GAMES_TTL:
@@ -315,6 +316,8 @@ def _read_my_games():
             data['created'] = doc.get('createTime', '')
             entries.append(data)
         entries.sort(key=lambda e: e['created'], reverse=True)
+    except urllib.error.HTTPError:
+        entries = 'refused'  # online, but Firebase said no (its rules)
     except (urllib.error.URLError, OSError, KeyError, ValueError, TypeError):
         entries = 'offline'
     _games['entries'] = entries
