@@ -4,6 +4,10 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.6.8
+
+- Momentum grows by world and difficulty: slow in the first world, faster in the last.
+
 ## 2.6.7
 
 - Far fewer bats: 2 small waves a level (12 a world in worlds 2 and 3), no pile-up.

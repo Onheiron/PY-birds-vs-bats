@@ -275,6 +275,20 @@ def compute_momentum_factor(y_pos):
     return 2.0
 
 
+DIFFICULTY_KEYS = ('peaceful', 'adventure', 'survival', 'legendary')
+
+
+def momentum_gain_by_world():
+    """The momentum gain's multiplier for this difficulty and world (speed.momentum_gain_by_world)."""
+    table = getattr(constants.speed, 'momentum_gain_by_world', None)
+    if table is None:
+        return 1.0
+    table = table if isinstance(table, dict) else vars(table)
+    key = DIFFICULTY_KEYS[max(0, min(3, int(state.settings.difficulty)))]
+    row = list(table.get(key) or [1.0])
+    return float(row[min(max(1, state.game.level_group), len(row)) - 1])
+
+
 def update_momentum(momentum_factor):
     """Update momentum based on center of mass momentum factor.
 
@@ -283,6 +297,7 @@ def update_momentum(momentum_factor):
     """
     gain_mult = getattr(constants.speed, 'momentum_gain_multiplier', 1.0)
     loss_mult = getattr(constants.speed, 'momentum_loss_multiplier', gain_mult)
+    gain_mult *= momentum_gain_by_world()
 
     # Apply momentum factor directly (already centered at 0): growing and falling have their own pace
     delta = momentum_factor * (gain_mult if momentum_factor >= 0 else loss_mult)

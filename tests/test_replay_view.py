@@ -19,7 +19,7 @@ def golden():
 def game(**fields):
     base = {
         'sid': 'u-1',
-        'version': '2.6.7',
+        'version': '2.6.8',
         'difficulty': 1,
         'score': 12340,
         'level': 5,

@@ -5708,6 +5708,35 @@
         "min_speed": {
           "type": "number"
         },
+        "momentum_gain_by_world": {
+          "properties": {
+            "adventure": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "legendary": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "peaceful": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "survival": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
         "momentum_gain_multiplier": {
           "type": "number"
         },

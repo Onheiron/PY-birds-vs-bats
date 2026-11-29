@@ -79,3 +79,22 @@ def test_every_bird_type_round_trips_through_its_colour():
 def test_sentinel_bird_colours():
     assert get_color_for_bird_type(BirdType.STEALTH) == 'STEALTH'
     assert get_color_for_bird_type(BirdType.RAINBOW) == 'RAINBOW'
+
+
+def test_the_momentum_gain_follows_the_difficulty_and_the_world():
+    from src.core import state
+    from src.engine import progression
+
+    state.init(1)
+    state.settings.difficulty, state.game.level_group = 1, 1
+    first = progression.momentum_gain_by_world()
+    state.game.level_group = 6
+    last = progression.momentum_gain_by_world()
+    state.settings.difficulty = 3
+    legendary = progression.momentum_gain_by_world()
+    assert first < 1 <= last < legendary
+    state.game.level_group, state.settings.difficulty = 1, 1
+    state.game.momentum = 1000.0
+    progression.update_momentum(1.0)
+    gain = progression.constants.speed.momentum_gain_multiplier
+    assert abs(state.game.momentum - (1000.0 + gain * first)) < 1e-6
