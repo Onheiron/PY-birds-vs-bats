@@ -312,7 +312,7 @@ def _on_boss_waiting(**_fields):
     if _level and 'waiting' not in _level:
         from src.engine.logic import waves
 
-        _level['waiting'] = (_now(), waves.remaining())
+        _level['waiting'] = (_now(), waves.bats_left())
 
 
 def _bird_kind(color):

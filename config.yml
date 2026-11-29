@@ -154,15 +154,18 @@ bat_enemy:
   # then its bats come in from the top, at most max_bats wave bats on screen (one every
   # spawn_interval ticks). A world's boss comes only once every wave of its level is dead
   waves:
-    per_level_by_world: [0, 3, 3, 4, 4, 5]
+    per_level_by_world: [0, 2, 2, 2, 3, 3]
     interval_by_world: [0, 30, 27, 24, 21, 18]   # seconds between two waves of a level
     countdown: 5                 # seconds the card counts down before a wave starts
-    max_left_by_world: [0, 6, 6, 8, 8, 10]   # with this many bats left (alive or to come) the next wave waits
-    # Few bats, each one tough and able to do something (not a crowd that piles up)
-    size_by_world: [0, 3, 3, 4, 4, 5]   # bats in a wave...
-    size_per_level: 1            # ...+ this for each level of the world after the first...
+    max_left_by_world: [0, 5, 5, 7, 9, 12]   # with this many bats left (alive or to come) the next wave waits
+    # Few bats, each one tough and able to do something (not a crowd that piles up):
+    # 12 a world in worlds 2 and 3, then 18, 27, 36
+    size_by_world: [0, 2, 2, 3, 3, 4]   # bats in a wave...
+    size_per_level: 0            # ...+ this for each level of the world after the first...
     size_cut_per_tier: 0         # ...- this for each tier above 1
     min_size: 2
+    split_chance: 0.35           # a wave may swap one of its bats for two weaker ones...
+    weak_hp_mult: 0.5            # ...with this share of the HP (and a tier lower)
     hp_mult_by_world: [1, 2.5, 2.5, 2.2, 2.2, 2.2]      # wave bats' HP (on top of enemy_stats)
     kind_mult_by_world: [1, 1.5, 1.5, 1.5, 1.5, 1.5]    # special kinds (healer, bomber...) this much likelier
     stuck_time: 1.5              # a wave bat that cannot move sideways this long flies out the top and comes back

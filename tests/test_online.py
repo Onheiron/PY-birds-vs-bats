@@ -153,9 +153,9 @@ def test_wave_bats_hits_to_ko_life_and_the_backlog_at_the_boss(monkeypatch):
         for _ in range(4):
             analytics._on_bat_hit(bat=bat)
         analytics._on_bat_killed(bat=bat)
-        monkeypatch.setattr('src.engine.logic.waves.remaining', lambda: 7)
+        monkeypatch.setattr('src.engine.logic.waves.bats_left', lambda: 7)
         analytics._on_boss_waiting()
-        monkeypatch.setattr('src.engine.logic.waves.remaining', lambda: 2)
+        monkeypatch.setattr('src.engine.logic.waves.bats_left', lambda: 2)
         analytics._on_boss_waiting()  # only the first stop counts
         analytics._on_boss_spawned(boss_type='normal')
         analytics._level_summary(ended='level_up')

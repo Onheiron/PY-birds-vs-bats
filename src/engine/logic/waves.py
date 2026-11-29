@@ -52,11 +52,15 @@ def _plan(pause):
     world = enemy_stats.world_table()
     tier = enemy_stats.roll_tier(world)
     state.enemies.wave_count += 1
+    size = wave_size(tier)
+    # Some waves swap one of their bats for two weaker ones (a bit more, a bit softer)
+    weak = 2 if size >= 2 and random.random() < float(_cfg('split_chance', 0.0)) else 0
     wave = {
         'number': state.enemies.wave_count,
         'world': state.game.level_group,
         'tier': tier,
-        'size': wave_size(tier),
+        'size': size + (1 if weak else 0),
+        'weak': weak,  # the last ``weak`` bats of the wave are the weaker ones
         'spawned': 0,
         'starts_at': clock.now() + pause,
     }
@@ -75,6 +79,11 @@ def wave_bats(wave=None):
 
 def per_level():
     return int(_by_world('per_level_by_world', [0, 3, 3, 4, 4, 5]))
+
+
+def bats_left():
+    """Bats of the waves under way still to beat: on screen, plus those still to come in."""
+    return sum(w['size'] - w['spawned'] + len(wave_bats(w)) for w in state.enemies.waves)
 
 
 def remaining():
@@ -99,7 +108,7 @@ def update():
     plan = state.enemies.level_waves
     if plan is None or plan.get('level') != state.game.level:
         plan = state.enemies.level_waves = {'level': state.game.level, 'planned': 0, 'next_at': now}
-    waiting = remaining() >= int(_by_world('max_left_by_world', [99]))  # too many left: the next waits
+    waiting = bats_left() >= int(_by_world('max_left_by_world', [99]))  # too many left: the next waits
     if plan['planned'] < per_level() and now >= plan['next_at'] and not waiting:
         _plan(float(_cfg('countdown', 5.0)))
         plan['planned'] += 1
@@ -121,9 +130,10 @@ def update():
     if state.enemies.bat_spawn_timer > 0 or on_screen >= max_bats:
         return
     state.enemies.bat_spawn_timer = max(1, int(world.get('spawn_interval', 60) or 60))
-    bat = new_bat(feeding['tier'], _wave_world(world))
+    weak = feeding['spawned'] >= feeding['size'] - feeding.get('weak', 0)
+    bat = new_bat(max(1, feeding['tier'] - 1) if weak else feeding['tier'], _wave_world(world))
     bat['wave'] = feeding['number']
-    _toughen(bat)
+    _toughen(bat, weak)
     from src.engine.logic import bat_behaviour
 
     bat_behaviour.start(bat)  # in above the spot it wants
@@ -144,9 +154,13 @@ def _wave_world(world):
     return {**world, 'kinds': kinds}
 
 
-def _toughen(bat):
-    """Wave bats are few and tough: ``hp_mult_by_world`` times the HP."""
+def _toughen(bat, weak=False):
+    """Wave bats are few and tough: ``hp_mult_by_world`` times the HP (× ``weak_hp_mult``
+    for the weaker pair a split wave brings, a tier lower too)."""
     mult = float(_by_world('hp_mult_by_world', [1.0]))
+    if weak:
+        mult *= float(_cfg('weak_hp_mult', 0.5))
+        bat['weak'] = True
     if mult != 1:
         bat['hp'] = bat['max_hp'] = max(1, int(bat['hp'] * mult))
 
@@ -174,7 +188,7 @@ def card():
         }
     if not state.enemies.waves:
         return None
-    left = sum(w['size'] - w['spawned'] + len(wave_bats(w)) for w in state.enemies.waves)
+    left = bats_left()
     numbers = [w['number'] for w in state.enemies.waves]
     title = f'Wave {numbers[0]}' if len(numbers) == 1 else f'Waves {numbers[0]}-{numbers[-1]}'
     from src.engine.logic.bosses import director

@@ -224,3 +224,32 @@ def test_with_too_many_bats_left_the_next_wave_waits():
         state.enemies.bats.clear()
         tick(state)
         assert state.enemies.level_waves['planned'] == planned + 1
+
+
+def test_a_split_wave_brings_one_more_bat_and_the_last_two_are_weaker(monkeypatch):
+    from src.core import constants
+
+    monkeypatch.setattr(
+        waves, '_cfg', lambda name, default: 1.0 if name == 'split_chance' else _real_cfg(name, default)
+    )
+    with Simulation(seed=2, key_rate=0) as sim:
+        state = sim.state
+        wave = start_wave(sim)
+        state.enemies.level_waves['next_at'] = 1e18
+        normal = waves.wave_size(wave['tier'])
+        assert wave['size'] == normal + 1 and wave['weak'] == 2
+        seen = []
+        for _ in range(200):
+            tick(state, 120)
+            for b in waves.wave_bats(wave):
+                if id(b) not in {id(x) for x in seen}:
+                    seen.append(b)
+            state.enemies.bats.clear()
+            if wave['spawned'] >= wave['size']:
+                break
+        assert [bool(b.get('weak')) for b in seen] == [False] * (normal - 1) + [True, True]
+        assert seen[-1]['max_hp'] < seen[0]['max_hp'] or seen[-1]['tier'] < seen[0]['tier']
+        assert constants.bat_enemy.waves.weak_hp_mult < 1
+
+
+_real_cfg = waves._cfg

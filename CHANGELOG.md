@@ -4,6 +4,13 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.6.7
+
+- Far fewer bats: 2 small waves a level (12 a world in worlds 2 and 3), no pile-up.
+- Some waves bring one bat and two weaker ones instead of two.
+- Frozen bats stand still while the ice lasts.
+- Eggs rise more slowly.
+
 ## 2.6.6
 
 - A jumpscare's scream sends the rising birds near it back down, with a shriek.
