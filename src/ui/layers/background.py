@@ -2,7 +2,7 @@
 
 from src.core import constants, state
 from src.entities.sprites import TREE_BOSS_BACKGROUND, get_biome_bg
-from src.ui.colors import apply_faint, get_biome_colors, get_shimmer_color
+from src.ui.colors import MOD_BOLD, MOD_FAINT, apply_faint, get_biome_colors, get_shimmer_color
 from src.ui.framebuffer import BLANK
 from src.ui.layout import GAME_X_OFFSET, HEADER_HEIGHT, SIDE_PANEL_WIDTH
 
@@ -197,6 +197,27 @@ def draw_background(fb):
         row = rows[screen_y + HEADER_HEIGHT]
         row[GAME_X_OFFSET:game_end] = game_cells
         row[right_panel_start:right_panel_end] = panel_cells
+
+
+def _lit(color):
+    """A background mark a step brighter: no longer faint (or bold when it was not)."""
+    return color.replace(MOD_FAINT, '') if MOD_FAINT in color else MOD_BOLD + color
+
+
+def light_columns(fb, columns):
+    """Brighten the scrolling background's marks in some columns of the game area (the
+    cursor's lanes); what is drawn over the background there keeps its colours."""
+    composed = _frame_memo[1]
+    if not composed or not state.settings.background_enabled:
+        return
+    width = constants.layout.width
+    for screen_y, (game_cells, _panel) in enumerate(composed):
+        row = fb.current[screen_y + HEADER_HEIGHT]
+        for x in columns:
+            if 0 <= x < width:
+                cell = row[GAME_X_OFFSET + x]
+                if cell == game_cells[x] and cell[0] != ' ':
+                    row[GAME_X_OFFSET + x] = (cell[0], _lit(cell[1]))
 
 
 def draw_cloud_banks(fb):

@@ -1014,6 +1014,9 @@
             "spawn_chance": {
               "type": "number"
             },
+            "turn_back_above": {
+              "type": "number"
+            },
             "visible_duration": {
               "type": "number"
             }

@@ -3,7 +3,7 @@
 import random
 
 from src.core import constants, state
-from src.engine import bird_kinds, clock, enemy_stats
+from src.engine import bird_kinds, clock, enemy_stats, events
 from src.engine.birds import scare_bird, set_ball_vy, stun_bird
 from src.engine.logic.damage import calculate_bird_damage, handle_mini_bat_death
 from src.engine.progression import award_damage_xp
@@ -114,13 +114,17 @@ def activate_jumpscare_scary_face(jumpscare_bat):
     min_lane = max(0, bat_lane - half_range)
     max_lane = min(constants.layout.num_lanes - 1, bat_lane + half_range)
 
-    # Apply fear to birds in affected lanes
+    # Apply fear to birds in affected lanes: the rising ones under it (or just above) turn back
+    reach = int(getattr(jumpscare_cfg, 'turn_back_above', 3) if jumpscare_cfg else 3)
     for i in range(constants.layout.num_balls):
         if state.birds.lost[i]:
             continue
         bird_lane = state.birds.random_lanes[i]
         if min_lane <= bird_lane <= max_lane:
-            scare_bird(i, fear_duration * enemy_stats.get(jumpscare_bat, 'fear_strength'))
+            scared = scare_bird(i, fear_duration * enemy_stats.get(jumpscare_bat, 'fear_strength'))
+            if scared and state.birds.vy[i] == -1 and state.birds.y[i] >= jumpscare_bat['y_pos'] - reach:
+                set_ball_vy(i, 1)
+    events.emit('jumpscare_scream', bat=jumpscare_bat)
 
     # Set scary face timer on bat
     scary_face_duration = getattr(jumpscare_cfg, 'scary_face_duration', 0.5) if jumpscare_cfg else 0.5

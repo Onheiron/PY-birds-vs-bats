@@ -167,6 +167,7 @@ _SOUND_FOR_EVENT = {
     'bird_lost': 'bird_lost',
     'level_up': 'level_up',
     'swap': 'swap',
+    'jumpscare_scream': 'jumpscare',
 }
 
 

@@ -233,6 +233,24 @@ def draw_center_of_mass(fb):
             fb.put(GAME_X_OFFSET + x, screen_y, '-', line_color)
 
 
+CURSOR_CEILING = '\033[38;5;229m'  # the ceiling over the cursor's lanes: light yellow
+
+
+def draw_cursor_column(fb):
+    """Where the cursor is, seen from the top too: the ceiling over its lanes is lit, and the
+    background's marks in their column a little brighter."""
+    from src.ui.layers.background import light_columns
+
+    top = HEADER_HEIGHT - 1
+    positions = constants.layout.lane_positions
+    columns = []
+    for lane in get_affected_lanes():
+        if 0 <= lane < len(positions):
+            fb.put_string(GAME_X_OFFSET + positions[lane] - 1, top, '===', CURSOR_CEILING)
+            columns.extend(range(positions[lane] - 1, positions[lane] + 2))
+    light_columns(fb, columns)
+
+
 def draw_floor_and_cursor(fb):
     """Render floor and cursor to framebuffer."""
     floor_y = constants.layout.height + HEADER_HEIGHT

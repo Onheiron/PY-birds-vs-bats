@@ -78,6 +78,33 @@ def _discover_current_birds():
             save_manager.discover_bird(bird_type)
 
 
+class KeyGuard:
+    """Keys pressed just as egg cards or a tutorial tip come up were meant for the game (a
+    swap mashed with B, a bounce): for GRACE_SECONDS they are dropped, so a card is never
+    skipped (or the tutorial left) by mistake. Dropped before the recorder sees them: a
+    replay never meets them."""
+
+    GRACE_SECONDS = 1.2
+    ALWAYS = ('QUIT', 'p', 'P')  # quitting and pausing are never a mistake to drop
+
+    def __init__(self, clock=time.monotonic):
+        self.clock = clock
+        self.since = None
+        self.shown = None  # what is on screen: a new card offer or tip starts the wait again
+
+    def filter(self, keys):
+        choice, tip = state.choice.active, state.ui.tip
+        if choice is None and tip is None:
+            self.since = self.shown = None
+            return keys
+        shown = (id(choice), (tip or {}).get('id'))
+        if shown != self.shown:
+            self.shown, self.since = shown, self.clock()
+        if self.clock() - self.since < self.GRACE_SECONDS:
+            return [k for k in keys if k in self.ALWAYS]
+        return keys
+
+
 def run_title_screen():
     """Show the title screen until a game starts. Returns False if the user quit."""
     state.ui.show_title = True
@@ -129,11 +156,12 @@ def run_session():
     clock = FrameClock()
     last_autosave = time.time()
 
+    guard = KeyGuard()
     try:
         while not state.game.game_over:
             held = state.game.paused or state.choice.active is not None
             now = frame_time.tick(held)
-            keys = read_keys()
+            keys = guard.filter(read_keys())
             record.frame(now, keys, held)
             for key in keys:
                 input_handler.process_input(key)

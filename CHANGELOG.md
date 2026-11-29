@@ -4,6 +4,13 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.6.6
+
+- A jumpscare's scream sends the rising birds near it back down, with a shriek.
+- Cards and tips ignore keys for a moment: no more skipping them by mistake.
+- The ceiling over the cursor is lit: you see where it is from the top too.
+- Replays of games before 2.6.6 can no longer be watched.
+
 ## 2.6.5
 
 - REPLAYS: watch your finished games again, at any speed.

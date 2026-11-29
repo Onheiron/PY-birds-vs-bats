@@ -46,6 +46,7 @@ def test_a_reference_recording_ends_as_it_did(path):
 def test_replay_versions_of_app_versions():
     assert replays.of_app_version('2.6.3') == 0
     assert replays.of_app_version('2.6.4') == 1
+    assert replays.of_app_version('2.6.6') == 2
     assert replays.of_recording({'version': '2.6.4'}) == 1
     assert replays.of_recording({'version': '9.0.0', 'replay': 7}) == 7
     assert replays.playable(replays.REPLAY_VERSION)

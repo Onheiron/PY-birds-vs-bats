@@ -91,6 +91,15 @@ def boss_scream():
     ]
 
 
+def jumpscare():
+    """A jumpscare's scream: a shrill squeal sliding down over a dissonant tremolo, a hit."""
+    return [
+        (sampler.glide('square', N('D7'), N('F5'), 0.4, 0.5, 115), 0.8, -0.15),
+        (sampler.glide('tremolo', N('C#6'), N('C5'), 0.4, 0.5, 110), 0.7, 0.15),
+        (_notes('drums', [(0, 0.3, [49], 105)], 0.5), 0.5, 0),
+    ]
+
+
 def boss_death():
     """A timpani roll into a big major chord, a crash, a harp run up."""
     roll = [(i * 0.07, 0.1, [N('C2')], 70 + i * 5) for i in range(10)] + [(0.75, 1, [N('C2')], 125)]
@@ -220,6 +229,7 @@ EFFECTS = {
     'bird_lost': bird_lost,
     'bat_death': bat_death,
     'boss_scream': boss_scream,
+    'jumpscare': jumpscare,
     'boss_death': boss_death,
     'tree_arrive': tree_arrive,
     'wind_arrive': wind_arrive,

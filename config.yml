@@ -200,6 +200,7 @@ bat_enemy:
     fear_duration: 2.0             # Base fear duration in seconds
     affected_lanes: 3              # Number of lanes affected by scary face (centered on bat)
     random_scream_chance: 0.02     # Chance per frame to scream again while visible
+    turn_back_above: 3             # A rising bird up to this many rows above it turns back down
 boss:
   # HP for the boss (high HP, requires sustained effort)
   hp: 2000
