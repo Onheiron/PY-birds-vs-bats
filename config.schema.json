@@ -1158,7 +1158,19 @@
             "countdown": {
               "type": "number"
             },
+            "hp_mult_by_world": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
             "interval_by_world": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "kind_mult_by_world": {
               "items": {
                 "type": "number"
               },

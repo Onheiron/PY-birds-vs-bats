@@ -4,6 +4,11 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.6.3
+
+- Bat waves: fewer bats, much tougher, more of them healers, bombers, casters.
+- They no longer pile up before the boss.
+
 ## 2.6.2
 
 - Extra Life is gone from the upgrades: the feathers spent on it come back.

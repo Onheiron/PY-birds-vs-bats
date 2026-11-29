@@ -3,7 +3,8 @@
 Every level has a number of waves (``bat_enemy.waves.per_level_by_world``): they come one
 every ``interval_by_world`` seconds whether the ones before are dead or not, so they add up.
 Before a wave a card in the right panel counts down the seconds to its start and says how
-many bats it has and their tier. Then its bats come in from the top a few at a time: never
+many bats it has and their tier. Waves are small and their bats tough (``hp_mult_by_world``,
+special kinds likelier by ``kind_mult_by_world``): a few bats that do things, not a crowd. Then its bats come in from the top a few at a time: never
 more than the world's ``max_bats`` wave bats on screen at once (the oldest wave first), a new
 one every ``spawn_interval`` ticks while there is room. How a wave bat moves (picking spots,
 holding them, flying out and back in with the HP it has left) is in logic/bat_behaviour.py;
@@ -118,13 +119,34 @@ def update():
     if state.enemies.bat_spawn_timer > 0 or on_screen >= max_bats:
         return
     state.enemies.bat_spawn_timer = max(1, int(world.get('spawn_interval', 60) or 60))
-    bat = new_bat(feeding['tier'], world)
+    bat = new_bat(feeding['tier'], _wave_world(world))
     bat['wave'] = feeding['number']
+    _toughen(bat)
     from src.engine.logic import bat_behaviour
 
     bat_behaviour.start(bat)  # in above the spot it wants
     feeding['spawned'] += 1
     state.enemies.spawn_queue.append({'type': 'bat', 'data': bat})
+
+
+def _wave_world(world):
+    """The world's table with its special kinds ``kind_mult_by_world`` times as likely
+    (wave bats are few: more of them do something)."""
+    mult = float(_by_world('kind_mult_by_world', [1.0]))
+    if mult == 1 or not world.get('kinds'):
+        return world
+    kinds = {k: float(v) * mult for k, v in dict(world['kinds']).items()}
+    total = sum(kinds.values())
+    if total > 0.9:  # some plain bats are left
+        kinds = {k: v * 0.9 / total for k, v in kinds.items()}
+    return {**world, 'kinds': kinds}
+
+
+def _toughen(bat):
+    """Wave bats are few and tough: ``hp_mult_by_world`` times the HP."""
+    mult = float(_by_world('hp_mult_by_world', [1.0]))
+    if mult != 1:
+        bat['hp'] = bat['max_hp'] = max(1, int(bat['hp'] * mult))
 
 
 def free_column(bat):

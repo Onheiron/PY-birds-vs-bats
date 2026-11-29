@@ -157,10 +157,13 @@ bat_enemy:
     per_level_by_world: [0, 3, 3, 4, 4, 5]
     interval_by_world: [0, 30, 27, 24, 21, 18]   # seconds between two waves of a level
     countdown: 5                 # seconds the card counts down before a wave starts
-    size_by_world: [0, 6, 8, 10, 12, 14]   # bats in a wave of tier 1...
+    # Few bats, each one tough and able to do something (not a crowd that piles up)
+    size_by_world: [0, 3, 3, 4, 4, 5]   # bats in a wave...
     size_per_level: 1            # ...+ this for each level of the world after the first...
-    size_cut_per_tier: 1         # ...- this for each tier above 1
-    min_size: 3
+    size_cut_per_tier: 0         # ...- this for each tier above 1
+    min_size: 2
+    hp_mult_by_world: [1, 2.5, 2.5, 2.2, 2.2, 2.2]      # wave bats' HP (on top of enemy_stats)
+    kind_mult_by_world: [1, 1.5, 1.5, 1.5, 1.5, 1.5]    # special kinds (healer, bomber...) this much likelier
     stuck_time: 1.5              # a wave bat that cannot move sideways this long flies out the top and comes back
     # How wave bats move (logic/bat_behaviour.py): in above a spot, down to their row, hold,
     # move a few lanes, ... after `stops` spots out from the top for `out` s, then back in

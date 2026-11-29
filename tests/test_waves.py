@@ -1,7 +1,7 @@
 """Bat waves: a countdown, then the wave's bats a few at a time, until all are dead."""
 
 from src.engine import bat_ai, clock, enemy_stats
-from src.engine.logic import bat_behaviour, waves
+from src.engine.logic import bat_behaviour, spawning, waves
 from src.engine.logic.spawning import process_spawn_queue, spawn_bat
 from tests.harness import Simulation
 
@@ -43,6 +43,7 @@ def test_a_wave_never_has_more_than_max_bats_at_once_and_ends_when_all_are_dead(
         wave = start_wave(sim)
         state.enemies.level_waves['next_at'] = 1e18  # no other wave meanwhile
         max_bats = enemy_stats.world_table()['max_bats']
+        wave['size'] = max_bats + 3  # bigger than the screen holds
         tick(state, 2000)
         assert len(waves.wave_bats()) == max_bats
         assert wave['spawned'] == max_bats < wave['size']
@@ -195,3 +196,15 @@ def test_a_bat_never_moves_under_a_bird():
         assert not bat_ai.can_descend(bat)
         birds.y[0] = 20  # the bird is far below: free to come down and across
         assert bat_ai.can_descend(bat)
+
+
+def test_wave_bats_are_few_and_tough():
+    with Simulation(seed=2, key_rate=0) as sim:
+        state = sim.state
+        wave = start_wave(sim)
+        state.enemies.level_waves['next_at'] = 1e18
+        assert wave['size'] < 6
+        tick(state, 2000)
+        bat = waves.wave_bats()[0]
+        mult = waves._by_world('hp_mult_by_world', [1])
+        assert mult > 1 and bat['max_hp'] >= int(spawning._bat_hp(bat['tier'], state.game.level) * mult) - 1
