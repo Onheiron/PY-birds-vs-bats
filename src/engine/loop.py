@@ -8,7 +8,18 @@ import copy
 import time
 
 from src.core import state
-from src.engine import clock, events, input_handler, menus, meta, progression, recorder, systems, tutorial
+from src.engine import (
+    clock,
+    events,
+    input_handler,
+    menus,
+    meta,
+    progression,
+    recorder,
+    replay_view,
+    systems,
+    tutorial,
+)
 from src.engine.timing import FrameClock, frames_per_update
 from src.entities.bird_types import get_bird_type_by_color
 from src.services import analytics, save_manager, sound
@@ -71,6 +82,8 @@ def run_title_screen():
     """Show the title screen until a game starts. Returns False if the user quit."""
     state.ui.show_title = True
     menus.open_title()
+    if replay_view.back_to_list():
+        menus._open('replays')
     menus.ask_consent()
     if not _started['app']:
         _started['app'] = True
@@ -160,6 +173,11 @@ def run_game():
     """
     if not run_title_screen():
         return 'exit'
+
+    replay = replay_view.take()
+    if replay is not None:  # TITLE > REPLAYS: watch a recorded game, then back to the list
+        replay_view.watch(*replay)
+        return 'quit' if state.game.quit_requested else 'retry'
 
     run_session()
 

@@ -364,11 +364,13 @@ class Window:
                     self.controllers[pad.as_joystick().get_instance_id()] = pad
 
     def _context(self):
-        """'play', 'choice', 'menu' or 'text': what the gamepad buttons mean now."""
+        """'play', 'choice', 'menu', 'replay' or 'text': what the gamepad buttons mean now."""
         from src.core import state
 
         if self._text:
             return 'text'
+        if getattr(state, '_replaying', False):
+            return 'replay'  # watching a recorded game (src/engine/replay_view.py)
         if (state.choice.active is not None or state.ui.tip is not None) and not state.game.paused:
             return 'choice'
         if state.ui.show_title or state.game.paused or state.choice.active is not None or state.game.game_over:
@@ -393,6 +395,8 @@ class Window:
             return 'DOWN'
         if button in (self.START, self.BACK):
             return 'p' if context != 'text' else 'ENTER'
+        if context == 'replay':
+            return {self.A: 'ENTER', self.X: 'ENTER', self.B: 'ESC'}.get(button)  # pause, back
         if context == 'text':
             return {self.A: 'PICK', self.B: 'BACKSPACE'}.get(button)  # A types the on-screen key
         if context == 'choice':

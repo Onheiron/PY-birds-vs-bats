@@ -1,0 +1,51 @@
+"""Recorded games replay the same with today's code (src/engine/replays.py).
+
+A failure here means the code now makes the same keys give another game: raise
+REPLAY_VERSION in src/engine/replays.py (and SINCE: the app version it starts from), then
+make new reference recordings with tools/replay_goldens.py.
+"""
+
+import gzip
+import json
+from pathlib import Path
+
+import pytest
+
+from src.core import state
+from src.engine import replays
+from src.sim import runner
+
+GOLDENS = sorted((Path(__file__).parent / 'data' / 'replays').glob('*.json.gz'))
+
+
+def test_there_are_reference_recordings_of_the_current_replay_version():
+    assert GOLDENS
+    for path in GOLDENS:
+        assert path.name.startswith(f'v{replays.REPLAY_VERSION}-'), (
+            f'{path.name}: make the references again (tools/replay_goldens.py)'
+        )
+
+
+@pytest.mark.parametrize('path', GOLDENS, ids=lambda p: p.name)
+def test_a_reference_recording_ends_as_it_did(path):
+    data = json.loads(gzip.decompress(path.read_bytes()))
+    runner.replay(data)
+    got = {
+        'level': state.game.level,
+        'score': int(state.game.score),
+        'miles': state.game.miles,
+        'lives': state.game.lives,
+        'birds': [bool(x) for x in state.birds.lost],
+    }
+    assert got == data['result'], (
+        'the code changed what a recorded game does: raise REPLAY_VERSION in src/engine/replays.py '
+        'and run tools/replay_goldens.py'
+    )
+
+
+def test_replay_versions_of_app_versions():
+    assert replays.of_app_version('2.6.3') == 0
+    assert replays.of_app_version('2.6.4') == 1
+    assert replays.of_recording({'version': '2.6.4'}) == 1
+    assert replays.of_recording({'version': '9.0.0', 'replay': 7}) == 7
+    assert replays.playable(replays.REPLAY_VERSION)

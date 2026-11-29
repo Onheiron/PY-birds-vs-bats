@@ -81,6 +81,21 @@ allow on `submissions`) and, if one is and no verifier run is queued or running,
 repository only, with *Actions: Read and write* (it expires: renew it on GitHub and paste
 it in the Worker again). Opening the Worker's URL only says whether a game is waiting.
 
+## REPLAYS: a player's own games
+
+TITLE > REPLAYS lists the games this player sent (a query on `submissions` with their uid:
+the rules let a player list only their own) and plays one again on screen
+(src/engine/replay_view.py). The recording comes from this computer when it is there
+(`~/.bvb/recordings/sent.json` names the file of each game sent), else from the verified
+games' archive on GitHub (the pre-release `recordings-YYYY-Www`).
+
+A replay runs the game again with today's code and the configuration it was played with:
+balance changes in config.yml do not spoil it, a code change that makes the same keys give
+another game does. `REPLAY_VERSION` (src/engine/replays.py) counts those changes; the tests
+replay the reference recordings in tests/data/replays at every change and fail when one
+ends otherwise: then raise REPLAY_VERSION (with the app version it starts from) and run
+`tools/replay_goldens.py`. Games of an older replay version are listed but cannot be watched.
+
 ## Consent and play statistics
 
 At the first start the game asks: PLAY ONLINE or PLAY OFFLINE (src/engine/menus.py,

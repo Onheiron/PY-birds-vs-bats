@@ -366,6 +366,108 @@ def _leaderboard_items():
     ]
 
 
+# ----------------------------------------------------------------------------- REPLAYS
+
+REPLAY_ROWS = 12  # the newest games listed
+_DIFFICULTY_SHORT = ('PEA', 'ADV', 'SUR', 'LEG')
+_STATUS_MARK = {'verified': '✓', 'pending': '…'}
+OLD_MARK = '-'  # played with an older replay version (src/engine/replays.py): cannot be watched
+
+
+def _level_name(level):
+    level = max(1, int(level))
+    return f'{(level - 1) // 3 + 1}-{(level - 1) % 3 + 1}'
+
+
+def replay_line(game):
+    """One game of REPLAYS: date, difficulty, level, score, verified or not (26 columns)."""
+    from src.services import online
+
+    when = online.created_at(game).astimezone().strftime('%d/%m')
+    difficulty = _DIFFICULTY_SHORT[max(0, min(3, int(game.get('difficulty', 1))))]
+    mark = _STATUS_MARK.get(game.get('status'), ' ')
+    return f"{when} {difficulty} {_level_name(game.get('level', 1)):>4} {int(game.get('score', 0)):>9,} {mark}"
+
+
+def _watch(game):
+    from src.engine import replay_view, replays
+    from src.services import online
+
+    data = online.recording_of(game)
+    if data is None:
+        notify('Not on this computer, and not archived yet: verified games are, in a few minutes.', title='Replay:')
+        return
+    if not replays.playable(replays.of_recording(data)):
+        notify('Played with an older version of the game: it cannot be replayed.', title='Replay:')
+        return
+    replay_view.request(data, replay_line(game))
+
+
+def _replay_items():
+    from src.engine import replays
+    from src.services import online
+
+    games = online.my_games()
+    if games == 'offline':
+        rows = [Item('OFFLINE', 'info'), Item('(SETTINGS > ONLINE)', 'info')]
+    elif games is None:
+        rows = [Item('LOADING...', 'info')]
+    elif not games:
+        rows = [Item('NO GAMES SENT YET', 'info'), Item('(finished games appear', 'info')]
+        rows.append(Item('here once sent)', 'info'))
+    else:
+        rows = []
+        for game in games[:REPLAY_ROWS]:
+            if replays.playable(replays.of_app_version(game.get('version', '0'))):
+                rows.append(Item(replay_line(game), on_enter=lambda g=game: _watch(g)))
+            else:
+                rows.append(Item(replay_line(game)[:-1] + OLD_MARK, 'info'))
+        rows.append(Item('', 'info'))
+        rows.append(Item('✓ verified  … to verify', 'info'))
+        if any(r.name.endswith(OLD_MARK) for r in rows):
+            rows.append(Item(f'{OLD_MARK} older version: no replay', 'info'))
+    return [*rows, _back_item()]
+
+
+# ----------------------------------------------------------------------------- CREDITS
+
+LINKS = (
+    ('ITCH.IO', 'https://onheiron.itch.io/birds-vs-bats'),
+    ('GITHUB', 'https://github.com/Onheiron/PY-birds-vs-bats'),
+    ('PYPI', 'https://pypi.org/project/birds-vs-bats/'),
+    ('REPORT A BUG', 'https://github.com/Onheiron/PY-birds-vs-bats/issues'),
+    ('PRIVACY', 'https://github.com/Onheiron/PY-birds-vs-bats/blob/main/docs/privacy.md'),
+)
+
+
+def _open_link(name, url):
+    """Open a link in the browser (on a Steam Deck in Game Mode, over the game); the address
+    is shown too, for when no browser opens."""
+    import contextlib
+    import webbrowser
+
+    with contextlib.suppress(Exception):  # no browser: the address is on screen all the same
+        webbrowser.open(url, new=2)
+    notify(url.split('://', 1)[-1], title=f'{name}:')
+
+
+def _credits_items():
+    from src import __version__
+
+    return [
+        Item(f'BIRDS vs BATS  v{__version__}', 'info'),
+        Item('by Onheiron', 'info'),
+        Item('', 'info'),
+        *[Item(name, on_enter=lambda n=name, u=url: _open_link(n, u)) for name, url in LINKS],
+        Item('', 'info'),
+        Item('Made with Python, pygame', 'info'),
+        Item('and numpy', 'info'),
+        Item('Music and sound: made', 'info'),
+        Item('by the game as it plays', 'info'),
+        _back_item(),
+    ]
+
+
 def _title_items():
     return [
         *_update_items(),
@@ -375,8 +477,10 @@ def _title_items():
         Item('FLOCK', value=_gold_text, opens='flock_meta'),
         Item('ACHIEVEMENTS', opens='achievements'),
         Item('LEADERBOARDS', opens='leaderboards'),
+        Item('REPLAYS', opens='replays'),
         Item('BIRDPEDIA', opens='birdpedia'),
         Item('SETTINGS', opens='settings'),
+        Item('CREDITS', opens='credits'),
         Item('QUIT', on_enter=_quit),
     ]
 
@@ -765,6 +869,8 @@ SCREENS = {
         Screen('leaderboards', 'LEADERBOARDS', _leaderboard_items, hint='select'),
         *[_page(f'leaderboard_{period}', f'board_{period}') for period in ('week', 'month', 'all')],
         Screen('achievements', 'ACHIEVEMENTS', _achievements_items, hint='select'),
+        Screen('replays', 'REPLAYS', _replay_items, hint='select'),
+        Screen('credits', 'CREDITS', _credits_items, hint='select'),
     )
 }
 
@@ -821,7 +927,23 @@ def close_submenus():
 def _open(screen_id):
     if screen_id not in SCREENS:
         _add_meta_screens()
+    if screen_id == 'replays':
+        from src.services import online
+
+        online.refresh_my_games()  # a game may have been verified meanwhile
     state.ui.menu_stack.append([screen_id, 0])
+    _skip_info(state.ui.menu_stack[-1], SCREENS[screen_id].items(), 1)
+
+
+def _skip_info(entry, items, step):
+    """Move the cursor off text lines ('info'): they cannot be chosen."""
+    if not items:
+        return
+    entry[1] %= len(items)
+    for _ in range(len(items)):
+        if items[entry[1]].kind != 'info':
+            break
+        entry[1] = (entry[1] + step) % len(items)
 
 
 def _back():
@@ -870,10 +992,7 @@ def handle_key(key):
     if key in ('UP', 'DOWN'):
         step = 1 if key == 'DOWN' else -1
         entry[1] = (entry[1] + step) % len(items)
-        for _ in range(len(items)):  # text lines ('info') are passed over
-            if items[entry[1]].kind != 'info':
-                break
-            entry[1] = (entry[1] + step) % len(items)
+        _skip_info(entry, items, step)
     elif key in ('LEFT', 'RIGHT'):
         item = items[entry[1]]
         if item.on_change:

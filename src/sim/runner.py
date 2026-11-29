@@ -156,6 +156,33 @@ class _Replayer:
         return keys
 
 
+def setup_replay(data, virtual):
+    """Set the game up as the recording started (on the ``virtual`` clock, already in use as
+    time.time); returns (frame times, the keys player, the session to step)."""
+    constants.configure(data['difficulty'], base=data['config'])
+    if data.get('save'):
+        # A continued game: start from the game it loaded, as it was when the session began
+        from src.services import save_manager
+
+        virtual.now = data['start_time']
+        save_manager.apply_save_data(copy.deepcopy(data['save']))
+    else:
+        state.meta.profile = copy.deepcopy(data['profile'])  # before init: the lanes come from it
+        state.init(data['seed'])
+    state.settings.power_button = False  # recordings older than the setting
+    state.settings.tutorial = False  # (and older than the tutorial)
+    for key, value in data['settings'].items():
+        setattr(state.settings, key, copy.deepcopy(value))
+    state.meta.profile = copy.deepcopy(data['profile'])
+    meta.start_run()  # the run counters (a continued game has its upgrades already)
+    state.ui.show_title = False
+    state.ui.menu_stack = []
+    times = data['times']
+    virtual.now = times[0] if times else data['start_time']
+    state.game.start_time = state.game.last_mile_update = data['start_time']
+    return times, _Replayer(data['keys']), loop.Session()
+
+
 def replay(data):
     """Play a recording (src/engine/recorder.py) again, exactly; returns its RunStats.
 
@@ -167,32 +194,9 @@ def replay(data):
     real_time = time.time
     time.time = virtual
     try:
-        constants.configure(data['difficulty'], base=data['config'])
-        if data.get('save'):
-            # A continued game: start from the game it loaded, as it was when the session began
-            from src.services import save_manager
-
-            virtual.now = data['start_time']
-            save_manager.apply_save_data(copy.deepcopy(data['save']))
-        else:
-            state.meta.profile = copy.deepcopy(data['profile'])  # before init: the lanes come from it
-            state.init(data['seed'])
-        state.settings.power_button = False  # recordings older than the setting
-        state.settings.tutorial = False  # (and older than the tutorial)
-        for key, value in data['settings'].items():
-            setattr(state.settings, key, copy.deepcopy(value))
-        state.meta.profile = copy.deepcopy(data['profile'])
-        meta.start_run()  # the run counters (a continued game has its upgrades already)
-        state.ui.show_title = False
-        state.ui.menu_stack = []
-        times = data['times']
-        virtual.now = times[0] if times else data['start_time']
-        state.game.start_time = state.game.last_mile_update = data['start_time']
-
+        times, player, session = setup_replay(data, virtual)
         config = RunConfig(seed=data['seed'], difficulty=data['difficulty'], skill=None)
         stats = RunStats(config, progression.get_level_milestones())
-        player = _Replayer(data['keys'])
-        session = loop.Session()
         end = 'end of recording'
         with stats.recording():
             for frame, now in enumerate(times):

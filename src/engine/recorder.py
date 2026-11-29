@@ -75,6 +75,7 @@ class Recorder:
         self.header = {
             'format': FORMAT,
             'version': _version(),
+            'replay': _replay_version(),  # which code can replay it (src/engine/replays.py)
             'commit': code_commit(),
             'date': datetime.datetime.now().isoformat(timespec='seconds'),
             'seed': state.game_seed,
@@ -157,6 +158,12 @@ def code_commit():
     except (OSError, subprocess.SubprocessError):
         return None
     return commit + ('+' if dirty else '') if commit else None
+
+
+def _replay_version():
+    from src.engine import replays
+
+    return replays.REPLAY_VERSION
 
 
 def _version():

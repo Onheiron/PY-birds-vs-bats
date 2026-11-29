@@ -1,0 +1,46 @@
+"""Which recorded games this code can replay.
+
+A recording (src/engine/recorder.py) holds the seed, the configuration and every key of a
+game: replaying it runs the game again with the code at hand. The configuration comes with
+the recording, so a change of numbers in config.yml never spoils a replay; a change in the
+code that makes the same keys give another game does (bats moving another way, a new
+random draw, a power working differently...).
+
+``REPLAY_VERSION`` counts those changes. The recordings in tests/data/replays are played
+again by the tests at every change (tests/test_replays.py): when one of them no longer ends
+as it did, the code changed what a game does, and the change must come with a new
+REPLAY_VERSION (with the app version it starts from in ``SINCE``) and new reference
+recordings (tools/replay_goldens.py). Games of an older replay version can no longer be
+watched; all the others can, whatever app version played them.
+"""
+
+from src import __version__
+
+REPLAY_VERSION = 1
+# Replay version -> the first app version that plays games of it
+SINCE = {1: '2.6.4'}
+
+
+def _tuple(version):
+    return tuple(int(''.join(c for c in part if c.isdigit()) or 0) for part in str(version).split('.'))
+
+
+def of_app_version(app_version):
+    """The replay version of the games an app version plays (0: before replay versions)."""
+    found = 0
+    for replay, first in sorted(SINCE.items()):
+        if _tuple(app_version) >= _tuple(first):
+            found = replay
+    return found
+
+
+def of_recording(data):
+    """The replay version of a recording (its own field, else from its app version)."""
+    return int(data.get('replay') or of_app_version(data.get('version', '0')))
+
+
+def playable(replay_version):
+    return int(replay_version) == REPLAY_VERSION
+
+
+assert of_app_version(__version__) == REPLAY_VERSION, 'SINCE must name the app version of the current REPLAY_VERSION'

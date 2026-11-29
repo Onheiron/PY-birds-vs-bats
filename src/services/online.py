@@ -24,6 +24,7 @@ bot, the tests) or SETTINGS > ONLINE off stop all of it.
 """
 
 import base64
+import contextlib
 import datetime
 import json
 import os
@@ -228,6 +229,7 @@ def send_game(recording_path, name):
                 token,
             )
         _request(_docs_url(f'/submissions?documentId={sid}'), _fields(document), token)
+        _remember_sent(sid, recording_path)
         if name and name.strip():
             _request(_docs_url(f'/players/{uid}'), _fields({'name': name.strip()[:20]}), token, method='PATCH')
         last_status = 'sent: on the leaderboards once verified (a few minutes)'
@@ -249,6 +251,149 @@ def wait_for_sending(timeout=20.0):
     end = time.monotonic() + timeout
     for thread in _sending:
         thread.join(max(0.0, end - time.monotonic()))
+
+
+# --------------------------------------------------------------------------- the player's games (REPLAYS)
+
+GAMES_TTL = 60  # seconds the list of the player's games is kept
+_games = {'read_at': 0.0, 'entries': None}
+ARCHIVE = 'https://github.com/{repository}/releases/download/recordings-{week}/{name}'
+
+
+def _sent_file():
+    from src.engine import recorder
+
+    return recorder.recordings_dir() / 'sent.json'
+
+
+def _remember_sent(sid, recording_path):
+    """The local recording of a game sent (sid -> file name): REPLAYS plays it from disk."""
+    path = _sent_file()
+    try:
+        known = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        known = {}
+    known[sid] = Path(recording_path).name
+    with contextlib.suppress(OSError):
+        path.write_text(json.dumps(known), encoding='utf-8')
+
+
+def my_games():
+    """This player's games on Firebase, newest first: [{sid, version, difficulty, score, level,
+    status, reason, created}]; None while not read, 'offline' when it cannot be read."""
+    if not enabled():
+        return 'offline'
+    if time.time() - _games['read_at'] > GAMES_TTL:
+        _games['read_at'] = time.time()
+        threading.Thread(target=_read_my_games, daemon=True).start()
+    return _games['entries']
+
+
+def refresh_my_games():
+    _games['read_at'] = 0.0
+
+
+def _read_my_games():
+    try:
+        token = id_token()
+        uid = account()['uid']
+        query = {
+            'structuredQuery': {
+                'from': [{'collectionId': 'submissions'}],
+                'where': {'fieldFilter': {'field': {'fieldPath': 'uid'}, 'op': 'EQUAL', 'value': {'stringValue': uid}}},
+                'limit': 300,
+            }
+        }
+        rows = _request(_docs_url(':runQuery'), query, token)
+        entries = []
+        for row in rows if isinstance(rows, list) else []:
+            doc = row.get('document')
+            if not doc:
+                continue
+            data = _plain({'mapValue': {'fields': doc.get('fields', {})}})
+            data['sid'] = doc['name'].rsplit('/', 1)[-1]
+            data['created'] = doc.get('createTime', '')
+            entries.append(data)
+        entries.sort(key=lambda e: e['created'], reverse=True)
+    except (urllib.error.URLError, OSError, KeyError, ValueError, TypeError):
+        entries = 'offline'
+    _games['entries'] = entries
+
+
+def _local_recording(game):
+    """The file of a game on this computer: from the games sent, else by its score and level."""
+    from src.engine import recorder
+
+    folder = recorder.recordings_dir()
+    try:
+        name = json.loads(_sent_file().read_text(encoding='utf-8')).get(game.get('sid'))
+    except (OSError, ValueError):
+        name = None
+    if name and (folder / name).exists():
+        return folder / name
+    level = int(game.get('level', -1))
+    for path in sorted(folder.glob(f'*-L{level}.json.gz'), reverse=True):
+        try:
+            data = recorder.load(path)
+        except (OSError, ValueError):
+            continue
+        result = data.get('result') or {}
+        if (
+            data.get('version') == game.get('version')
+            and int(data.get('difficulty', -1)) == int(game.get('difficulty', -2))
+            and int(result.get('score', -1)) == int(game.get('score', -2))
+        ):
+            return path
+    return None
+
+
+def created_at(game):
+    """When a game was sent (UTC; Firestore gives up to nanoseconds: the seconds are enough)."""
+    try:
+        return datetime.datetime.fromisoformat(game.get('created', '')[:19]).replace(tzinfo=datetime.timezone.utc)
+    except ValueError:
+        return datetime.datetime.fromtimestamp(0, datetime.timezone.utc)
+
+
+def archive_url(game):
+    """Where the verifier archived a verified game (tools/verify_runs.py), or None."""
+    from src.services.updater import REPOSITORY
+
+    created = game.get('created', '')
+    if game.get('status') != 'verified' or not created:
+        return None
+    year, week, _day = created_at(game).isocalendar()
+    names = ('peaceful', 'adventure', 'survival', 'legendary')
+    difficulty = names[max(0, min(3, int(game.get('difficulty', 1))))]
+    name = f"{difficulty}-{int(game.get('score', 0)):09d}-{game['sid']}.json.gz"
+    return ARCHIVE.format(repository=REPOSITORY, week=f'{year}-W{week:02d}', name=name)
+
+
+def recording_of(game):
+    """The recording (as recorder.load gives it) of one of the player's games, or None.
+    From this computer when it is here, else from the verified games' archive on GitHub."""
+    import gzip
+
+    from src.engine import recorder
+
+    path = _local_recording(game)
+    if path is not None:
+        try:
+            return recorder.load(path)
+        except (OSError, ValueError):
+            pass
+    url = archive_url(game)
+    if url is None or disabled:
+        return None
+    from src.services import net
+
+    try:
+        request = urllib.request.Request(url, headers={'User-Agent': f'BVB/{__version__}'})
+        with net.urlopen(request, timeout=TIMEOUT) as response:
+            data = json.loads(gzip.decompress(response.read()))
+    except (urllib.error.URLError, OSError, ValueError):
+        return None
+    return data if data.get('format') == recorder.FORMAT else None
 
 
 # --------------------------------------------------------------------------- leaderboards

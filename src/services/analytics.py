@@ -62,6 +62,7 @@ def enabled():
 
     return (
         not online.disabled
+        and not getattr(state, '_replaying', False)  # watching a replay (REPLAYS) counts nothing
         and getattr(state.settings, 'data_consent', None) is True
         and getattr(state.settings, 'online_enabled', True)
         and bool(_measurement_id())
