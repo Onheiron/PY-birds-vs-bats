@@ -54,6 +54,7 @@ def test_endless_games_have_their_own_leaderboards():
     from tools.verify_runs import boards_of
 
     assert boards_of(when, 1, '2.7.0', 'endless')[0] == 'all-endless-adventure'
+    assert boards_of(when, 1, '2.7.0a1', 'endless')[0] == 'alpha-all-endless-adventure'
 
 
 def test_endless_is_on_the_title_menu_and_starts_an_endless_game():

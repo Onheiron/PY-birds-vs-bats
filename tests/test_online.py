@@ -29,13 +29,16 @@ def test_a_game_is_cut_in_parts(tmp_path, monkeypatch):
 
 def test_leaderboard_names_and_pages(monkeypatch):
     when = datetime.datetime(2026, 11, 25, tzinfo=datetime.timezone.utc)
-    assert online.board_id('week', 1, when) == 'week-2026-W48-adventure'
-    assert online.board_id('month', 3, when) == 'month-2026-11-legendary'
-    assert online.board_id('all', 0, when) == 'all-peaceful'
+    alpha = online.channel_prefix()  # '' in a release, 'alpha-' in an alpha build
+    assert online.board_id('week', 1, when) == alpha + 'week-2026-W48-adventure'
+    assert online.board_id('month', 3, when) == alpha + 'month-2026-11-legendary'
+    assert online.board_id('all', 0, when) == alpha + 'all-peaceful'
     assert not online.enabled()  # the tests never go online
     with Simulation(seed=1, key_rate=0):
         assert 'Offline' in pages.leaderboard_page('week')['lines'][0]
-        monkeypatch.setattr(online, 'board', lambda period: [{'uid': 'u', 'name': 'Ann', 'score': 1234, 'level': 7}])
+        monkeypatch.setattr(
+            online, 'board', lambda period, mode='normal': [{'uid': 'u', 'name': 'Ann', 'score': 1234, 'level': 7}]
+        )
         lines = pages.leaderboard_page('all')['lines']
         assert 'Ann' in lines[1] and '1,234' in lines[1]
 
