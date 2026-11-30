@@ -19,6 +19,15 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / 'challenges'
 FIELDS = {'title': str, 'theme': str, 'seed': int, 'difficulty': int}
+OPTIONAL = {'birds': dict, 'flock': list}  # the challenge's rules (src/engine/challenge.py)
+FLOCK_SIZE = 9
+
+
+def _kinds():
+    sys.path.insert(0, str(ROOT))
+    from src.entities.bird_types import BirdType
+
+    return {name for name in vars(BirdType) if name.isupper()} - {'ZOMBIE'}
 
 
 def week_id(when=None):
@@ -43,9 +52,23 @@ def load(week):
             raise ValueError(f'{path.name}: {name} must be {kind.__name__}')
     if not 0 <= data['difficulty'] <= 3:
         raise ValueError(f'{path.name}: difficulty is 0-3')
-    unknown = set(data) - set(FIELDS)
+    unknown = set(data) - set(FIELDS) - set(OPTIONAL)
     if unknown:
         raise ValueError(f'{path.name}: unknown fields {sorted(unknown)}')
+    for name, kind in OPTIONAL.items():
+        if name in data and not isinstance(data[name], kind):
+            raise ValueError(f'{path.name}: {name} must be {kind.__name__}')
+    kinds = _kinds()
+    for bird, weight in (data.get('birds') or {}).items():
+        if str(bird).upper() not in kinds or not isinstance(weight, int | float) or weight <= 0:
+            raise ValueError(f'{path.name}: birds: {bird}: {weight} (a bird kind, a weight above 0)')
+    if 'birds' in data:
+        data['birds'] = {str(k).upper(): v for k, v in data['birds'].items()}
+    if 'flock' in data:
+        flock = [str(k).upper() for k in data['flock']]
+        if len(flock) != FLOCK_SIZE or any(k not in kinds for k in flock):
+            raise ValueError(f'{path.name}: flock: {FLOCK_SIZE} bird kinds')
+        data['flock'] = flock
     start, end = week_bounds(week)
     return {**data, 'id': week, 'starts': start.isoformat(), 'ends': end.isoformat()}
 

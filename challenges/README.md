@@ -10,7 +10,14 @@ theme: >-                    # what it is about (a few lines on the CHALLENGE sc
   The same icy world for everyone. How far does your flock fly?
 seed: 49001                  # the world everyone plays (any whole number)
 difficulty: 1                # 0 PEACEFUL, 1 ADVENTURE, 2 SURVIVAL, 3 LEGENDARY
+# Optional rules:
+birds: {FROSTY: 3, BLUE: 2}  # only these birds hatch from eggs, with these weights
+                             # (each at its usual rarity: a rarity with none of them hatches none)
+flock: [BLUE, FROSTY, BLUE, FROSTY, YELLOW, FROSTY, BLUE, FROSTY, BLUE]   # the starting flock (9)
 ```
+
+Bird kinds: YELLOW RED BLUE PATCHWORK PURPLE CLOCKWORK WHITE ORANGE GOLD COOKIE STEALTH
+DINOSAUR GLITCH RAINBOW TWISTER FROSTY POISON BERSERK ROCK.
 
 The week runs from Monday 00:00 to the next Monday 00:00 (UTC). A week without a file
 keeps last week's challenge, ended.
