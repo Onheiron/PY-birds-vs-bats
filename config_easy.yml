@@ -10,6 +10,10 @@ game:
   life_recovery_on_spawn: true  # Lives recovered when new birds spawn
 
 bat_enemy:
+  # Fewer wave bats: 12 a world up to the fourth, then 18 (ADVENTURE: 12, 12, 18, 27, 36)
+  waves:
+    per_level_by_world: [0, 2, 2, 2, 2, 2]
+    size_by_world: [0, 2, 2, 2, 3, 3]
   # Lower HP - bats die faster
   hp_by_tier:
     1: 120      # ADVENTURE: 240
@@ -74,8 +78,8 @@ eggs:
       glitch_egg: 1          # Virtually impossible
 
 progression:
-  # Faster grade progression - birds level up slower
-  grade_exp_factor: 1.2      # ADVENTURE: 1.07 (lower = faster leveling)
+  # Faster grade progression - birds level up sooner
+  grade_exp_factor: 1.05     # ADVENTURE: 1.07 (lower = faster leveling)
 
 speed:
   # Lower momentum threshold - easier to gain momentum

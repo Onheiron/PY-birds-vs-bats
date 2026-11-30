@@ -119,3 +119,17 @@ def test_a_continued_game_is_recorded_and_replays_exactly():
 def test_a_recording_keeps_the_code_commit():
     data, _ = record_bot_game(frames=60)
     assert data['commit'] is None or len(data['commit'].rstrip('+')) == 40
+
+
+def test_a_replay_uses_the_recordings_own_configuration_not_todays_preset(monkeypatch):
+    from src.core import constants as c
+
+    data, result = record_bot_game(seed=9, frames=60 * 20)
+    data['difficulty'] = 2  # as if played on SURVIVAL, its preset already in data['config']
+    calls = []
+    real = c.configure
+    monkeypatch.setattr(
+        c, 'configure', lambda d=1, base=None, overrides=None: (calls.append(d), real(d, base, overrides))
+    )
+    runner.replay(data)
+    assert calls[0] == runner.NO_PRESET

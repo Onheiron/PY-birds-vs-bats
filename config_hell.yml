@@ -10,6 +10,11 @@ game:
   life_recovery_on_spawn: false  # NO life recovery when new birds spawn!
 
 bat_enemy:
+  # More wave bats: one wave more a level (ADVENTURE: 12, 12, 18, 27, 36 a world)
+  waves:
+    per_level_by_world: [0, 3, 3, 3, 4, 4]
+    size_by_world: [0, 2, 3, 3, 3, 4]
+    max_left_by_world: [0, 8, 9, 10, 12, 14]
   # Massive HP - bats are bullet sponges
   hp_by_tier:
     1: 600      # ADVENTURE: 240
@@ -77,8 +82,8 @@ eggs:
 
 
 progression:
-  # Glacial grade progression - birds barely level up
-  grade_exp_factor: 1.15     # ADVENTURE: 1.07 (much higher = much slower leveling)
+  # Slow grade progression - birds level up late
+  grade_exp_factor: 1.12     # ADVENTURE: 1.07 (higher = slower leveling)
 
 speed:
   # Sky-high momentum threshold - need to be in top third of screen

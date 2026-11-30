@@ -11,5 +11,11 @@ game:
 
 speed:
   momentum_gain_multiplier: 115.0  # ADVENTURE: 90 (faster gears)
-# All other values are same as ADVENTURE (config.yml)
-# The only difference is life_recovery_on_spawn: false
+bat_enemy:
+  # As many wave bats as ADVENTURE, but tougher (×1.3) and more often special kinds
+  waves:
+    hp_mult_by_world: [1, 3.25, 3.25, 2.85, 2.85, 2.85]   # ADVENTURE: [1, 2.5, 2.5, 2.2, 2.2, 2.2]
+    kind_mult_by_world: [1, 2.0, 2.0, 2.0, 2.0, 2.0]      # ADVENTURE: 1.5
+progression:
+  grade_exp_factor: 1.09     # ADVENTURE: 1.07 (birds level up a little slower)
+# Otherwise as ADVENTURE (config.yml)

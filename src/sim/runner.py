@@ -156,10 +156,15 @@ class _Replayer:
         return keys
 
 
+NO_PRESET = -1  # a difficulty index without a preset file (constants.DIFFICULTY_CONFIG_FILES)
+
+
 def setup_replay(data, virtual):
     """Set the game up as the recording started (on the ``virtual`` clock, already in use as
     time.time); returns (frame times, the keys player, the session to step)."""
-    constants.configure(data['difficulty'], base=data['config'])
+    # The recording's configuration already holds its difficulty's preset: applied again it
+    # would bring today's preset (the verifier passes no configuration: the version's own)
+    constants.configure(NO_PRESET if data.get('config') else data['difficulty'], base=data['config'])
     if data.get('save'):
         # A continued game: start from the game it loaded, as it was when the session began
         from src.services import save_manager

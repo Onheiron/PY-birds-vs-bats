@@ -163,3 +163,21 @@ def test_config_files_only_use_known_bat_settings():
         text = (ROOT / name).read_text()
         yaml.safe_load(text)
         assert not any(key in text for key in stale), name
+
+
+def test_harder_difficulties_bring_more_and_tougher_bats_and_slower_grades():
+    from src.core import constants
+
+    def waves_of(d):
+        constants.configure(d)
+        w = constants.bat_enemy.waves
+        bats = [p * s for p, s in zip(w.per_level_by_world, w.size_by_world, strict=True)]
+        return bats, list(w.hp_mult_by_world), constants.progression.grade_exp_factor
+
+    try:
+        peaceful, adventure, survival, legendary = (waves_of(d) for d in range(4))
+    finally:
+        constants.configure(1)
+    assert sum(peaceful[0]) < sum(adventure[0]) == sum(survival[0]) < sum(legendary[0])
+    assert survival[1][1] > adventure[1][1]
+    assert peaceful[2] < adventure[2] < survival[2] < legendary[2]

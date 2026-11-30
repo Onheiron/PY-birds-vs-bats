@@ -4,6 +4,12 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.6.9
+
+- Difficulties differ more: PEACEFUL brings fewer bats, LEGENDARY more.
+- SURVIVAL bats are tougher and more often special.
+- Birds grade up faster on easier difficulties (PEACEFUL was the slowest).
+
 ## 2.6.8
 
 - Momentum grows by world and difficulty: slow in the first world, faster in the last.
