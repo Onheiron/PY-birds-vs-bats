@@ -173,7 +173,11 @@ def setup_replay(data, virtual):
         save_manager.apply_save_data(copy.deepcopy(data['save']))
     else:
         state.meta.profile = copy.deepcopy(data['profile'])  # before init: the lanes come from it
-        state.init(data['seed'])
+        state.init(data['seed'], flock=(data.get('challenge_rules') or {}).get('flock'))
+        # ENDLESS and the weekly challenge play by their own rules (src/engine/endless.py, challenge.py)
+        state.game.mode = data.get('mode') or 'normal'
+        state.game.challenge = data.get('challenge')
+        state.game.challenge_rules = copy.deepcopy(data.get('challenge_rules') or {})
     state.settings.power_button = False  # recordings older than the setting
     state.settings.tutorial = False  # (and older than the tutorial)
     for key, value in data['settings'].items():

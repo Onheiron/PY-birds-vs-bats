@@ -2,7 +2,9 @@
 
 A challenge comes from Firebase (``challenges/current``, written by the workflow
 .github/workflows/challenge.yml from the file of the week in challenges/): an id
-(``2026-W49``), a title, a theme (a few lines), a seed, a difficulty, and when it ends.
+(``2026-W49``), a title, a theme (a few lines), a seed, a difficulty, and when it ends;
+optionally the birds that hatch from eggs (``birds``: kind -> weight) and the starting
+flock (``flock``: nine kinds).
 Everyone plays the same world (the seed) on the same difficulty; the week's games have a
 leaderboard of their own (``challenge-<id>``), checked by the verifier like every other.
 
@@ -50,9 +52,24 @@ def start(challenge):
 
     difficulty = int(challenge.get('difficulty', 1))
     constants.reload_for_difficulty(difficulty)
-    state.init(int(challenge['seed']))
+    rules = rules_of(challenge)
+    state.init(int(challenge['seed']), flock=rules.get('flock'))
     save_manager.load_default_settings()
     state.settings.difficulty = difficulty
     state.game.mode = 'challenge'
     state.game.challenge = str(challenge['id'])
+    state.game.challenge_rules = rules
     state.ui.show_title = False
+
+
+def rules_of(challenge):
+    """The rules a challenge changes: 'birds' (the kinds that hatch, with their weights) and
+    'flock' (the starting flock, the same for everyone). Only what is there."""
+    rules = {}
+    birds = (challenge or {}).get('birds')
+    if isinstance(birds, dict) and birds:
+        rules['birds'] = {str(k).upper(): float(v) for k, v in birds.items() if float(v) > 0}
+    flock = (challenge or {}).get('flock')
+    if isinstance(flock, list) and flock:
+        rules['flock'] = [str(k).upper() for k in flock]
+    return rules

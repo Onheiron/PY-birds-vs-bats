@@ -4,6 +4,11 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.0a2
+
+- Weekly challenges can name the birds that hatch and set the starting flock.
+- Replays of ENDLESS and challenge games play by their rules.
+
 ## 2.7.0a1
 
 - ALPHA build: new modes being tried out, on their own leaderboards.

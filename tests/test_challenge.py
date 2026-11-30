@@ -88,3 +88,46 @@ def test_the_challenge_files_are_valid():
     for path in sorted(publish_challenge.FOLDER.glob('*-W*.yml')):
         data = publish_challenge.load(path.stem)
         assert data['ends'] > data['starts']
+
+
+def test_a_challenge_can_set_the_starting_flock_and_the_birds_that_hatch(monkeypatch):
+    from src.engine import cards
+    from src.entities.bird_types import get_color_for_bird_type
+
+    flock = ['BLUE', 'FROSTY', 'BLUE', 'FROSTY', 'YELLOW', 'FROSTY', 'BLUE', 'FROSTY', 'BLUE']
+    week = dict(WEEK, birds={'frosty': 3, 'BLUE': 2}, flock=flock)
+    monkeypatch.setattr(online, 'challenge', lambda: week)
+    with Simulation(seed=1, key_rate=0) as sim:
+        challenge.start(week)
+        assert sim.state.birds.colors == [get_color_for_bird_type(k) for k in flock]
+        sim.state.birds.lost[0] = True  # a free slot: birds can hatch
+        assert cards._bird_candidates('common') == {'BLUE': 2.0}  # Yellow, Red... not in the pool
+        assert cards._bird_candidates('uncommon') == {'FROSTY': 3.0}
+        assert cards._bird_candidates('rare') == {}
+
+
+def test_a_replay_plays_by_the_rules_of_its_mode():
+    from src.sim import runner
+
+    with Simulation(seed=1, key_rate=0):
+        data = {
+            'seed': 7,
+            'difficulty': 1,
+            'config': None,
+            'profile': {},
+            'settings': {},
+            'keys': [],
+            'times': [],
+            'init_time': 0.0,
+            'start_time': 0.0,
+            'mode': 'challenge',
+            'challenge': '2026-W51',
+            'challenge_rules': {'flock': ['RED'] * 9, 'birds': {'RED': 1}},
+        }
+        clock = runner._VirtualTime(0.0)
+        runner.setup_replay(data, clock)
+        from src.core import state
+        from src.entities.bird_types import get_color_for_bird_type
+
+        assert state.game.mode == 'challenge' and state.game.challenge_rules['birds'] == {'RED': 1}
+        assert state.birds.colors == [get_color_for_bird_type('RED')] * 9

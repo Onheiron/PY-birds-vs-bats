@@ -232,6 +232,7 @@ def _new_game():
         last_mile_update=None,  # Timestamp for mile calculation
         mode='normal',  # 'normal', 'endless' (src/engine/endless.py) or 'challenge' (challenge.py)
         challenge=None,  # the weekly challenge's id, in a challenge game
+        challenge_rules={},  # its rules: 'birds' {kind: weight} from the eggs, 'flock' [9 kinds]
         loop=1,  # endless: how many times round the six worlds (1: the first)
     )
 
@@ -420,7 +421,7 @@ def _reset(namespace, factory, keep=()):
     vars(namespace).update(defaults)
 
 
-def init(seed=None):
+def init(seed=None, flock=None):
     """Start a new game: reset every per-session namespace and deal the flock.
 
     Args:
@@ -453,6 +454,8 @@ def init(seed=None):
         lanes = meta_progression.formation()
     if lanes:
         formation = lanes
+    if flock:  # a weekly challenge's starting flock: the same for everyone
+        formation = list(flock)[:num_birds] + [BirdType.YELLOW] * (num_birds - len(flock))
 
     birds.colors = [get_color_for_bird_type(bird_type) for bird_type in formation]
     birds.speeds = [get_default_speed(bird_type) for bird_type in formation]

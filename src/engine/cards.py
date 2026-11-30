@@ -396,11 +396,18 @@ def _bird_candidates(rarity):
         return {}
     table = _as_dict(_as_dict(getattr(_cfg('eggs'), 'rarity_candidates', None)).get(rarity))
     living = {state.birds.colors[i] for i in range(constants.layout.num_balls) if not state.birds.lost[i]}
+    # A weekly challenge may name the birds that hatch, with their weights (only those, at
+    # their usual rarity; a rarity without any of them hatches none)
+    pool = (getattr(state.game, 'challenge_rules', None) or {}).get('birds')
     out = {}
     for egg, weight in table.items():
         bird_type = get_bird_type_from_egg(egg)
         if bird_type is None:
             continue
+        if pool:
+            if bird_type not in pool:
+                continue
+            weight = pool[bird_type]
         if bird_type in UNIQUE_BIRDS and get_color_for_bird_type(bird_type) in living:
             continue
         out[bird_type] = float(weight)

@@ -610,6 +610,7 @@ def _build_game_dict():
         'mode': getattr(state.game, 'mode', 'normal'),
         'loop': getattr(state.game, 'loop', 1),
         'challenge': getattr(state.game, 'challenge', None),
+        'challenge_rules': dict(getattr(state.game, 'challenge_rules', None) or {}),
         'game_time': clock.now(),
     }
 
@@ -766,6 +767,7 @@ def _restore_game_state(data):
         'mode',
         'loop',
         'challenge',
+        'challenge_rules',
     ]:
         if key in data:
             setattr(state.game, key, data[key])
