@@ -51,6 +51,11 @@ def draw_header(fb):
 
     # Biome name
     biome_name = get_biome_name(state.game.level_group)
+    from src.engine import endless
+
+    if endless.active():  # ENDLESS: the loop next to the world, e.g. "The Borders ∞2"
+        mark = f' ∞{endless.loop()}'
+        biome_name = biome_name[: 16 - len(mark)] + mark
 
     # The header owns rows 0-3: reuse them while the displayed values are unchanged
     cache_key = (prestige_display, score_display, state.game.lives, biome_name)

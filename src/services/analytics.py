@@ -235,7 +235,13 @@ def game_started(continued):
     _game['start'] = time.monotonic()
     _game['top_gear'] = int(state.game.speed)
     _new_level()
-    event('game_start', difficulty=_difficulty(), continued=bool(continued), level=int(state.game.level))
+    event(
+        'game_start',
+        difficulty=_difficulty(),
+        continued=bool(continued),
+        level=int(state.game.level),
+        mode=getattr(state.game, 'mode', 'normal'),
+    )
 
 
 def game_ended():
@@ -251,6 +257,8 @@ def game_ended():
         minutes=round(minutes, 1) if minutes is not None else None,
         top_gear=_game['top_gear'],
         difficulty=_difficulty(),
+        mode=getattr(state.game, 'mode', 'normal'),
+        loop=int(getattr(state.game, 'loop', 1)),
     )
 
 

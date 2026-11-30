@@ -65,8 +65,9 @@ def test_every_submenu_is_reachable_from_a_root():
         reachable.add(screen_id)
         todo.extend(item.opens for item in menus.SCREENS[screen_id].items() if item.opens)
     game_state.meta.profile = None
-    # The ONLINE question opens by itself at the first start (menus.ask_consent)
-    assert reachable | {'consent'} == set(menus.SCREENS)
+    # The ONLINE question opens by itself at the first start (menus.ask_consent); the weekly
+    # challenge's leaderboard is offered once the challenge has been read (online)
+    assert reachable | {'consent', 'leaderboard_challenge'} == set(menus.SCREENS)
 
 
 def test_cursor_wraps_and_back_returns_to_the_opening_item(sim):
@@ -147,7 +148,7 @@ def test_title_settings_are_saved_as_defaults_but_pause_settings_are_not(sim):
     press_all(sim, ['ESC', 'ESC', 'ESC'])
 
     open_title(sim)
-    press_all(sim, ['DOWN'] * 8 + ['ENTER', 'ENTER', 'RIGHT'], title=True)  # SETTINGS > SOUND > toggle SFX
+    press_all(sim, ['DOWN'] * 10 + ['ENTER', 'ENTER', 'RIGHT'], title=True)  # SETTINGS > SOUND > toggle SFX
     assert state.settings.sfx_enabled is True
     assert defaults_file()['sfx_enabled'] is True
     press_all(sim, ['LEFT'], title=True)

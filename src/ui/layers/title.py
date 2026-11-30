@@ -145,14 +145,22 @@ def _draw_main_menu(fb, selected):
     box(fb, MENU_X, BOXES_Y, MENU_W, BOXES_H, 'MAIN MENU')
     inner = MENU_W - 4
     items = menus.SCREENS[menus.TITLE].items()
-    for i, item in enumerate(items[: BOXES_H - 4]):
+    # More items than rows: the list scrolls with the cursor (arrows mark what is hidden)
+    rows = BOXES_H - 4
+    first = 0 if selected < rows else min(selected - rows + 1, len(items) - rows)
+    if first > 0:
+        fb.put_string(MENU_X + MENU_W - 3, BOXES_Y + 1, '▲', TEXT)
+    if first + rows < len(items):
+        fb.put_string(MENU_X + MENU_W - 3, BOXES_Y + rows, '▼', TEXT)
+    for row, item in enumerate(items[first : first + rows]):
+        i = first + row
         # A value with LEFT / RIGHT (NEW GAME's difficulty) is shown; others are in the submenus
         label = f'{item.name}  < {item.value()} >' if item.value and item.on_change else item.name
         if item.value and not item.on_change and item.kind == 'option':
             label = f'{item.name}  {item.value()}'  # UPDATING 45%
         on = i == selected
         color = MENU_SELECTED_COLOR if on else TEXT
-        text(fb, MENU_X + 2, BOXES_Y + 1 + i, ('▶ ' if on else '  ') + label, inner, color)
+        text(fb, MENU_X + 2, BOXES_Y + 1 + row, ('▶ ' if on else '  ') + label, inner - 1, color)
     feathers = (state.meta.profile or {}).get('gold', 0)
     text(fb, MENU_X + 2, BOXES_Y + BOXES_H - 2, f'❖ {feathers} feathers', inner, FEATHER)
 

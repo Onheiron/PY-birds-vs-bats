@@ -630,6 +630,14 @@ speed:
     legendary: [0.5, 0.8, 1.1, 1.2, 1.3, 1.4]
   momentum_zero_height: 0.33      # Height fraction where momentum factor = 0 (0.0 = bottom, 1.0 = top)
 
+# ENDLESS (src/engine/endless.py): after the last world the flock starts again from the
+# first, one loop higher; every loop after the first makes the enemies tougher
+endless:
+  loop_hp: 0.25        # bats, obstacles and bosses: +25% HP a loop
+  loop_armor: 3        # bats and obstacles: + this armor a loop (bosses: × 2)
+  loop_waves: 1        # one more bat wave a level, a loop
+  gear_cap: 10         # the highest gear in every world from the second loop
+
 # Score calculation settings
 score:
   score_breakeven_height: 0.33    # Height fraction where score multiplier = 1.0 (0.0 = bottom, 1.0 = top)

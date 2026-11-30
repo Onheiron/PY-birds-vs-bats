@@ -197,6 +197,9 @@ def check_bird_boss_collision():
             # Bosses of later worlds are better armored (combat.boss_armor_per_world)
             per_world = float(getattr(constants.combat, 'boss_armor_per_world', 0))
             armor_reduction += per_world * (max(1, state.game.level_group) - 1)
+            from src.engine import endless
+
+            armor_reduction += 2 * endless.armor_bonus()  # ENDLESS: bosses gain twice the loop armor
         if armor_reduction > 0:
             armor_reduction = max(0, armor_reduction - afflictions.armor_cut(boss) - stats.bird(i, 'armor_pierce'))
         if bird_color != ORANGE:

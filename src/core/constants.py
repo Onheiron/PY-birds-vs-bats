@@ -25,6 +25,7 @@ SECTIONS = (
     'merchant',
     'unlocks',
     'online',
+    'endless',
     'upgrades',
     'cards',
     'pacts',

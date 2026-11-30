@@ -607,6 +607,9 @@ def _build_game_dict():
         'swaps_used': state.game.swaps_used,
         'frame_count': state.game.frame_count,
         'meta_applied': getattr(state.game, 'meta_applied', False),
+        'mode': getattr(state.game, 'mode', 'normal'),
+        'loop': getattr(state.game, 'loop', 1),
+        'challenge': getattr(state.game, 'challenge', None),
         'game_time': clock.now(),
     }
 
@@ -760,6 +763,9 @@ def _restore_game_state(data):
         'swaps_used',
         'frame_count',
         'meta_applied',
+        'mode',
+        'loop',
+        'challenge',
     ]:
         if key in data:
             setattr(state.game, key, data[key])

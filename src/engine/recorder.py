@@ -79,6 +79,8 @@ class Recorder:
             'commit': code_commit(),
             'date': datetime.datetime.now().isoformat(timespec='seconds'),
             'seed': state.game_seed,
+            'mode': getattr(state.game, 'mode', 'normal'),  # ENDLESS games have leaderboards of their own
+            'challenge': getattr(state.game, 'challenge', None),  # and the weekly challenge's
             'difficulty': state.settings.difficulty,
             'settings': {k: copy.deepcopy(getattr(state.settings, k)) for k in GAMEPLAY_SETTINGS},
             'profile': copy.deepcopy(profile),

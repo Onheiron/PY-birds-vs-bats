@@ -37,6 +37,11 @@ service cloud.firestore {
       allow list: if resource.data.status == 'pending' && request.query.limit <= 1;
       allow list: if request.auth != null && resource.data.uid == request.auth.uid;
     }
+    // The weekly challenge (tools/publish_challenge.py): everyone reads it
+    match /challenges/{week} {
+      allow read: if true;
+      allow write: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }

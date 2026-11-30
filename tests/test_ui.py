@@ -57,8 +57,11 @@ def test_title_screen_navigation(sim):
     menus.open_title()
     sim.press(None, title=True)
     text = sim.screen.text()
-    for option in ('NEW GAME', 'LOAD', 'BIRDPEDIA', 'SETTINGS', 'QUIT'):
+    for option in ('NEW GAME', 'ENDLESS', 'CHALLENGE', 'LOAD', 'BIRDPEDIA'):
         assert option in text
+    assert '▼' in text  # more below: the list scrolls
+    sim.press('UP', title=True)  # round to the last item: QUIT shows
+    assert 'QUIT' in sim.screen.text()
     # CONTINUE only while there is a game to continue (the autosave)
     from src.services import save_manager
 

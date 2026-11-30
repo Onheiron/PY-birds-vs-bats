@@ -146,6 +146,9 @@ def resolve(family, tier, kinds=(), affixes=(), elite=False, extra=None, world=N
     if family == 'bats':
         for layer in state.stats.enemy_layers:
             _apply(values, layer)
+    from src.engine import endless
+
+    _apply(values, endless.enemy_layer())  # ENDLESS: tougher every loop
     elites = getattr(constants, 'elites', None)
     if elite:
         _apply(values, _node(elites, 'stats'))

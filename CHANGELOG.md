@@ -4,6 +4,13 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.0a1
+
+- ALPHA build: new modes being tried out, on their own leaderboards.
+- ENDLESS: the six worlds over and over, tougher every loop.
+- WEEKLY CHALLENGE: the same world for everyone, a new one every Monday.
+- The main menu scrolls when it has more items than fit.
+
 ## 2.6.9
 
 - Difficulties differ more: PEACEFUL brings fewer bats, LEGENDARY more.

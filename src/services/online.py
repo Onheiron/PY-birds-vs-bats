@@ -402,10 +402,13 @@ def recording_of(game):
 # --------------------------------------------------------------------------- leaderboards
 
 
-def board_id(period, difficulty, when=None):
-    """The document of a leaderboard: <period>-<difficulty>, e.g. week-2026-W48-adventure."""
+def board_id(period, difficulty, when=None, mode='normal'):
+    """The document of a leaderboard: <period>-<difficulty>, e.g. week-2026-W48-adventure
+    (ENDLESS games: week-2026-W48-endless-adventure)."""
     when = when or datetime.datetime.now(datetime.timezone.utc)
     name = ('PEACEFUL', 'ADVENTURE', 'SURVIVAL', 'LEGENDARY')[max(0, min(3, int(difficulty)))].lower()
+    if mode == 'endless':
+        name = f'endless-{name}'
     if period == 'week':
         year, week, _day = when.isocalendar()
         board = f'week-{year}-W{week:02d}-{name}'
@@ -423,12 +426,55 @@ def channel_prefix(version=__version__):
     return 'alpha-' if is_prerelease(version) else ''
 
 
-def board(period, difficulty=None):
+def board(period, difficulty=None, mode='normal'):
     """The entries of a leaderboard ([{name, score, level, ...}], best first); None while not read,
     'offline' when it cannot be read. Reads in the background and keeps it BOARD_TTL seconds."""
     if difficulty is None:
         difficulty = state.settings.difficulty
-    bid = board_id(period, difficulty)
+    bid = board_id(period, difficulty, mode=mode)
+    read_at, entries = _boards.get(bid, (0, None))
+    if time.time() - read_at > BOARD_TTL and enabled():
+        _boards[bid] = (time.time(), entries)
+        threading.Thread(target=_read_board, args=(bid,), daemon=True).start()
+    if not enabled():
+        return 'offline'
+    return entries
+
+
+CHALLENGE_TTL = 600  # seconds the challenge of the week is kept
+_challenge = {'read_at': 0.0, 'value': None}
+
+
+def challenge():
+    """The weekly challenge (src/engine/challenge.py) as a dict; None while not read,
+    'offline' when it cannot be read (or there is none this week)."""
+    if not enabled():
+        return 'offline'
+    if time.time() - _challenge['read_at'] > CHALLENGE_TTL:
+        _challenge['read_at'] = time.time()
+        threading.Thread(target=_read_challenge, daemon=True).start()
+    return _challenge['value']
+
+
+def _read_challenge():
+    try:
+        doc = _request(_docs_url('/challenges/current'))
+        value = _plain({'mapValue': {'fields': doc.get('fields', {})}})
+        if not value.get('id') or value.get('seed') is None:
+            value = 'offline'
+    except (urllib.error.URLError, OSError, ValueError):
+        value = 'offline'
+    _challenge['value'] = value
+
+
+def challenge_board_id(challenge_id):
+    """The leaderboard of a weekly challenge: challenge-<id> (alpha builds: alpha-challenge-<id>)."""
+    return f'{channel_prefix()}challenge-{challenge_id}'
+
+
+def challenge_board(challenge_id):
+    """The entries of a challenge's leaderboard (as board())."""
+    bid = challenge_board_id(challenge_id)
     read_at, entries = _boards.get(bid, (0, None))
     if time.time() - read_at > BOARD_TTL and enabled():
         _boards[bid] = (time.time(), entries)

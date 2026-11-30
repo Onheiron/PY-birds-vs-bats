@@ -3778,6 +3778,23 @@
       },
       "type": "object"
     },
+    "endless": {
+      "properties": {
+        "gear_cap": {
+          "type": "number"
+        },
+        "loop_armor": {
+          "type": "number"
+        },
+        "loop_hp": {
+          "type": "number"
+        },
+        "loop_waves": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
     "enemy_stats": {
       "properties": {
         "bats": {

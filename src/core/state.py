@@ -230,6 +230,9 @@ def _new_game():
         start_time=None,
         clock_offset=0.0,  # wall-clock seconds spent paused (see src/engine/clock.py)
         last_mile_update=None,  # Timestamp for mile calculation
+        mode='normal',  # 'normal', 'endless' (src/engine/endless.py) or 'challenge' (challenge.py)
+        challenge=None,  # the weekly challenge's id, in a challenge game
+        loop=1,  # endless: how many times round the six worlds (1: the first)
     )
 
 

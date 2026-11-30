@@ -169,6 +169,15 @@ def _new_game():
     _start_game(selected)
 
 
+def _new_endless():
+    """ENDLESS: a new game that never ends, tougher every loop (src/engine/endless.py)."""
+    from src.engine import endless
+
+    _new_game()
+    if not state.ui.show_title:  # started (not a locked difficulty)
+        endless.start(state.settings.difficulty)
+
+
 def _change_new_game_difficulty(delta):
     # Picking the difficulty for one game is not a settings change
     state.settings.difficulty = (state.settings.difficulty + delta) % len(DIFFICULTY_NAMES)
@@ -356,12 +365,25 @@ def _flock_meta_items():
     ]
 
 
+_board = {'mode': 'normal'}
+
+
+def board_mode():
+    """'normal' or 'endless': the leaderboards shown in LEADERBOARDS."""
+    return _board['mode']
+
+
+def _change_board_mode(_delta):
+    _board['mode'] = 'endless' if _board['mode'] == 'normal' else 'normal'
+
+
 def _leaderboard_items():
     from src.services import online
 
     return [
         *[Item(online.PERIOD_NAMES[p], opens=f'leaderboard_{p}') for p in online.PERIODS],
         Item('DIFFICULTY', 'option', _difficulty_name, on_change=_change_new_game_difficulty),
+        Item('MODE', 'option', lambda: board_mode().upper(), on_change=_change_board_mode),
         _back_item(),
     ]
 
@@ -431,6 +453,50 @@ def _replay_items():
     return [*rows, _back_item()]
 
 
+# ----------------------------------------------------------------------------- CHALLENGE
+
+
+def _wrap(text, width=26):
+    import textwrap
+
+    return textwrap.wrap(str(text or ''), width) or ['']
+
+
+def _play_challenge():
+    from src.engine import challenge
+
+    current = challenge.current()
+    if isinstance(current, dict) and challenge.time_left(current) != 'ended':
+        challenge.start(current)
+
+
+def _challenge_items():
+    from src.engine import challenge
+
+    current = challenge.current()
+    if current == 'offline':
+        rows = [Item('NO CHALLENGE NOW', 'info'), Item('(it needs SETTINGS > ONLINE)', 'info')]
+    elif current is None:
+        rows = [Item('LOADING...', 'info')]
+    else:
+        left = challenge.time_left(current)
+        rows = [Item(line, 'info') for line in _wrap(str(current.get('title', '')).upper())]
+        rows += [Item(line, 'info') for line in _wrap(current.get('theme', ''))]
+        rows.append(Item(f"{DIFFICULTY_NAMES[int(current.get('difficulty', 1))]}  ·  {left or 'this week'}", 'info'))
+        rows.append(Item('', 'info'))
+        if left != 'ended':
+            rows.append(Item('PLAY', on_enter=_play_challenge))
+        rows.append(Item('LEADERBOARD', opens='leaderboard_challenge'))
+    return [*rows, _back_item()]
+
+
+def _challenge_value():
+    from src.engine import challenge
+
+    current = challenge.current()
+    return challenge.time_left(current) if isinstance(current, dict) else ''
+
+
 # ----------------------------------------------------------------------------- CREDITS
 
 LINKS = (
@@ -475,6 +541,8 @@ def _title_items():
         *_update_items(),
         *([Item('CONTINUE', on_enter=_continue)] if save_manager.get_save_path(0).exists() else []),
         Item('NEW GAME', value=_difficulty_name, on_enter=_new_game, on_change=_change_new_game_difficulty),
+        Item('ENDLESS', value=_difficulty_name, on_enter=_new_endless, on_change=_change_new_game_difficulty),
+        Item('CHALLENGE', 'option', _challenge_value, opens='challenge'),
         Item('LOAD', opens='load'),
         Item('FLOCK', value=_gold_text, opens='flock_meta'),
         Item('ACHIEVEMENTS', opens='achievements'),
@@ -872,6 +940,8 @@ SCREENS = {
         *[_page(f'leaderboard_{period}', f'board_{period}') for period in ('week', 'month', 'all')],
         Screen('achievements', 'ACHIEVEMENTS', _achievements_items, hint='select'),
         Screen('replays', 'REPLAYS', _replay_items, hint='select'),
+        Screen('challenge', 'WEEKLY CHALLENGE', _challenge_items, hint='select'),
+        _page('leaderboard_challenge', 'board_challenge'),
         Screen('credits', 'CREDITS', _credits_items, hint='select'),
     )
 }

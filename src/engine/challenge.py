@@ -1,0 +1,58 @@
+"""CHALLENGE: the weekly challenge, the same for every player.
+
+A challenge comes from Firebase (``challenges/current``, written by the workflow
+.github/workflows/challenge.yml from the file of the week in challenges/): an id
+(``2026-W49``), a title, a theme (a few lines), a seed, a difficulty, and when it ends.
+Everyone plays the same world (the seed) on the same difficulty; the week's games have a
+leaderboard of their own (``challenge-<id>``), checked by the verifier like every other.
+
+Only online: without the challenge read from Firebase there is nothing to play.
+"""
+
+import datetime
+
+from src.core import state
+
+
+def current():
+    """The challenge of the week (a dict), None while not read, 'offline' when it cannot be."""
+    from src.services import online
+
+    return online.challenge()
+
+
+def active():
+    return getattr(state.game, 'mode', 'normal') == 'challenge'
+
+
+def time_left(challenge, now=None):
+    """'3d 4h' left until the challenge ends ('' without an end, 'ended' past it)."""
+    ends = str((challenge or {}).get('ends') or '')
+    if not ends:
+        return ''
+    try:
+        end = datetime.datetime.fromisoformat(ends.replace('Z', '+00:00'))
+    except ValueError:
+        return ''
+    if end.tzinfo is None:
+        end = end.replace(tzinfo=datetime.timezone.utc)
+    seconds = (end - (now or datetime.datetime.now(datetime.timezone.utc))).total_seconds()
+    if seconds <= 0:
+        return 'ended'
+    days, rest = divmod(int(seconds), 86400)
+    return f'{days}d {rest // 3600}h' if days else f'{rest // 3600}h {rest % 3600 // 60}m'
+
+
+def start(challenge):
+    """A new game of the challenge: its seed, its difficulty."""
+    from src.core import constants
+    from src.services import save_manager
+
+    difficulty = int(challenge.get('difficulty', 1))
+    constants.reload_for_difficulty(difficulty)
+    state.init(int(challenge['seed']))
+    save_manager.load_default_settings()
+    state.settings.difficulty = difficulty
+    state.game.mode = 'challenge'
+    state.game.challenge = str(challenge['id'])
+    state.ui.show_title = False

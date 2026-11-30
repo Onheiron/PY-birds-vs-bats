@@ -52,11 +52,14 @@ def client():
     return firestore.client()
 
 
-def boards_of(created, difficulty, version=''):
-    """The leaderboards a verified game enters (an alpha build's: their own, prefixed alpha-)."""
+def boards_of(created, difficulty, version='', mode='normal'):
+    """The leaderboards a verified game enters (an alpha build's: their own, prefixed alpha-;
+    an ENDLESS game's: <period>-endless-<difficulty>)."""
     when = created.astimezone(datetime.timezone.utc)
     year, week, _day = when.isocalendar()
     name = DIFFICULTIES[max(0, min(3, int(difficulty)))]
+    if mode == 'endless':
+        name = f'endless-{name}'
     prefix = 'alpha-' if any(tag in str(version) for tag in ('a', 'b', 'rc')) else ''
     boards = [f'all-{name}', f'month-{when.year}-{when.month:02d}-{name}', f'week-{year}-W{week:02d}-{name}']
     return [prefix + board for board in boards]
@@ -124,6 +127,29 @@ def check(doc, raw):
     if (level, score) != (int(doc.get('level', -1)), int(doc.get('score', -1))):
         return f'replay ends at level {level} with {score}, not {doc.get("level")} / {doc.get("score")}'
     return None
+
+
+def challenge_boards(db, raw, version):
+    """A weekly challenge game: its challenge's leaderboard, if it was played with that
+    challenge's seed and difficulty (else none: it was not that challenge)."""
+    data = json.loads(gzip.decompress(raw))
+    cid = str(data.get('challenge') or '')
+    snap = db.collection('challenges').document(cid).get() if cid else None
+    challenge = (snap.to_dict() or {}) if snap is not None and snap.exists else {}
+    if not challenge or int(challenge.get('seed', -1)) != int(data.get('seed', -2)):
+        return []
+    if int(challenge.get('difficulty', 1)) != int(data.get('difficulty', -1)):
+        return []
+    prefix = 'alpha-' if any(tag in str(version) for tag in ('a', 'b', 'rc')) else ''
+    return [f'{prefix}challenge-{cid}']
+
+
+def recording_mode(raw):
+    """'normal' or 'endless': what the recording says it was (older recordings: normal)."""
+    try:
+        return json.loads(gzip.decompress(raw)).get('mode') or 'normal'
+    except (OSError, ValueError):
+        return 'normal'
 
 
 def add_to_board(db, board, entry):
@@ -198,7 +224,11 @@ def verify(db):
                 'version': doc['version'],
                 'date': snap.create_time.strftime('%Y-%m-%d'),
             }
-            for board in boards_of(snap.create_time, doc['difficulty'], doc.get('version', '')):
+            mode = recording_mode(raw)
+            boards = boards_of(snap.create_time, doc['difficulty'], doc.get('version', ''), mode)
+            if mode == 'challenge':
+                boards = challenge_boards(db, raw, doc.get('version', ''))
+            for board in boards:
                 add_to_board(db, board, entry)
             snap.reference.update({'status': 'verified'})
             when = snap.create_time.astimezone(datetime.timezone.utc)

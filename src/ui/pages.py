@@ -180,6 +180,8 @@ def page(content_type):
         return feathers_page()
     if content_type == 'flock_birds':
         return flock_birds_page()
+    if content_type == 'board_challenge':
+        return challenge_board_page()
     if content_type.startswith('board_'):
         return leaderboard_page(content_type.split('_', 1)[1])
     if content_type.startswith('flock_'):
@@ -244,12 +246,14 @@ def achievement_page(content_type):
 
 def leaderboard_page(period):
     """An online leaderboard of the difficulty chosen at NEW GAME (src/services/online.py)."""
+    from src.engine import menus
     from src.engine.menus import DIFFICULTY_NAMES
     from src.services import online
 
     difficulty = DIFFICULTY_NAMES[state.settings.difficulty]
-    title = f'{online.PERIOD_NAMES[period]} · {difficulty}'
-    entries = online.board(period)
+    mode = menus.board_mode()
+    title = f'{online.PERIOD_NAMES[period]} · {difficulty}' + (' · ENDLESS' if mode == 'endless' else '')
+    entries = online.board(period, mode=mode)
     if entries == 'offline':
         lines = ['Offline: the leaderboards could not', 'be read.', '', 'SETTINGS > ONLINE turns them on.']
     elif entries is None:
@@ -264,6 +268,37 @@ def leaderboard_page(period):
             name = str(entry.get('name', '?'))[:13]
             lines.append(f"{mark}{rank:>2} {name:<14}{int(entry.get('score', 0)):>10,} {entry.get('level', '')}")
     return {'title': title, 'lines': lines}
+
+
+def challenge_board_page():
+    """The leaderboard of the weekly challenge."""
+    from src.engine import challenge
+    from src.services import online
+
+    current = challenge.current()
+    if not isinstance(current, dict):
+        return {'title': 'WEEKLY CHALLENGE', 'lines': ['No challenge now (SETTINGS > ONLINE).']}
+    entries = online.challenge_board(current['id'])
+    title = f"{str(current.get('title', '')).upper()} · {current['id']}"
+    return {'title': title, 'lines': _board_lines(entries)}
+
+
+def _board_lines(entries):
+    from src.services import online
+
+    if entries == 'offline':
+        return ['Offline: the leaderboards could not', 'be read.', '', 'SETTINGS > ONLINE turns them on.']
+    if entries is None:
+        return ['Loading...']
+    if not entries:
+        return ['Nobody yet: be the first!', '', 'Finished games appear here once', 'verified (a few minutes).']
+    mine = (online.account() or {}).get('uid')
+    lines = [f"{'#':>3} {'NAME':<14}{'SCORE':>10} LV"]
+    for rank, entry in enumerate(entries[:15], 1):
+        mark = '>' if entry.get('uid') == mine else ' '
+        name = str(entry.get('name', '?'))[:13]
+        lines.append(f"{mark}{rank:>2} {name:<14}{int(entry.get('score', 0)):>10,} {entry.get('level', '')}")
+    return lines
 
 
 def feathers_page():

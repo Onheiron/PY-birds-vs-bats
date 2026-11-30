@@ -78,7 +78,10 @@ def wave_bats(wave=None):
 
 
 def per_level():
-    return int(_by_world('per_level_by_world', [0, 3, 3, 4, 4, 5]))
+    from src.engine import endless
+
+    base = int(_by_world('per_level_by_world', [0, 3, 3, 4, 4, 5]))
+    return base + endless.extra_waves() if base else 0
 
 
 def bats_left():

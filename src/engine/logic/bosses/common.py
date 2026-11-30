@@ -83,4 +83,6 @@ def scaled_hp(hp):
     per_world = float(getattr(constants.combat, 'boss_hp_per_world', 0.0))
     world = max(1, state.game.level_group)
     mult = float(getattr(constants.combat, 'boss_hp_mult', 1.0)) * (1 + per_world * (world - 1))
-    return max(1, int(hp * mult))
+    from src.engine import endless
+
+    return max(1, int(hp * mult * endless.hp_mult()))

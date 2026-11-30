@@ -26,7 +26,9 @@ def gear_cap():
     if by_world:
         by_world = list(by_world)
         max_gear = min(max_gear, int(by_world[min(max(1, state.game.level_group), len(by_world)) - 1]))
-    return max_gear
+    from src.engine import endless
+
+    return min(getattr(constants.speed, 'max_speed', 10), endless.gear_cap(max_gear))
 
 
 def momentum_cap():
@@ -42,12 +44,8 @@ def compute_gear_from_momentum(momentum):
 
     Gear controls game speed. Uses exponential progression.
     """
-    max_gear = getattr(constants.speed, 'max_speed', 10)
     # Each world can cap the gear (speed.max_gear_by_world): speed ramps up world by world
-    by_world = getattr(constants.speed, 'max_gear_by_world', None)
-    if by_world:
-        by_world = list(by_world)
-        max_gear = min(max_gear, int(by_world[min(max(1, state.game.level_group), len(by_world)) - 1]))
+    max_gear = gear_cap()
 
     gear = 1
     while momentum >= calculate_gear_threshold(gear + 1):
@@ -148,6 +146,9 @@ def update_miles(delta_time):
     if point is not None and before <= point < state.game.miles and director.waiting_for_waves():
         state.game.miles = point  # the boss waits for the level's waves: so do the miles
         events.emit('boss_waiting')
+    from src.engine import endless
+
+    endless.next_loop_if_due(get_level_milestones()[-1])  # ENDLESS: round again from the first world
 
     # Check if level changed
     old_level = state.game.level
