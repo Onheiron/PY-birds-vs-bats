@@ -1,0 +1,16 @@
+# Weekly challenges
+
+One file a week, named after its ISO week (`2026-W49.yml`). Every Monday the workflow
+`.github/workflows/challenge.yml` publishes the week's file to Firebase
+(`challenges/<week>` and `challenges/current`): the game's CHALLENGE screen reads it.
+
+```yaml
+title: Frozen Start          # a few words
+theme: >-                    # what it is about (a few lines on the CHALLENGE screen)
+  The same icy world for everyone. How far does your flock fly?
+seed: 49001                  # the world everyone plays (any whole number)
+difficulty: 1                # 0 PEACEFUL, 1 ADVENTURE, 2 SURVIVAL, 3 LEGENDARY
+```
+
+The week runs from Monday 00:00 to the next Monday 00:00 (UTC). A week without a file
+keeps last week's challenge, ended.
