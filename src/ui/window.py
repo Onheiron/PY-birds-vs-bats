@@ -32,7 +32,17 @@ import time
 from pathlib import Path
 
 _FONT_DIR = Path(__file__).resolve().parents[2] / 'media' / 'fonts'
-ICON = Path(__file__).resolve().parents[2] / 'media' / 'icons' / 'bvb_256.png'
+
+
+def _icon():
+    """The window's icon: an alpha build has its own (tools/make_alpha_icon.py)."""
+    from src.services.updater import is_prerelease
+
+    name = 'bvb_alpha_256.png' if is_prerelease() else 'bvb_256.png'
+    return Path(__file__).resolve().parents[2] / 'media' / 'icons' / name
+
+
+ICON = _icon()
 FONT_FILES = ('DejaVuSansMono.ttf', 'DejaVuSansMono-Bold.ttf')
 
 DEFAULT_FG = (204, 204, 204)

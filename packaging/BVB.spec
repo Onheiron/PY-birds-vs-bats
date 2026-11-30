@@ -23,6 +23,9 @@ ROOT = os.path.abspath(os.path.join(SPECPATH, '..'))
 sys.path.insert(0, ROOT)
 from src import __version__  # noqa: E402
 
+# Alpha builds (2.7.0a1...) wear their own icon (tools/make_alpha_icon.py)
+ICON_NAME = 'bvb_alpha' if any(tag in __version__ for tag in ('a', 'b', 'rc')) else 'bvb'
+
 DATA_FILES = [
     'config.yml',
     'config_easy.yml',
@@ -57,7 +60,8 @@ a = Analysis(
     datas=[(os.path.join(ROOT, name), '.') for name in DATA_FILES]
     + [(os.path.join(ROOT, 'media', 'fonts', name), os.path.join('media', 'fonts')) for name in FONTS]
     + [(os.path.join(ROOT, 'media', 'music'), os.path.join('media', 'music'))]
-    + [(os.path.join(ROOT, 'media', 'icons', 'bvb_256.png'), os.path.join('media', 'icons'))]
+    + [(os.path.join(ROOT, 'media', 'icons', name), os.path.join('media', 'icons'))
+       for name in ('bvb_256.png', 'bvb_alpha_256.png')]
     + [(BUILD_FILE, '.')],
     # The loop, services and the window are imported lazily by game.py
     hiddenimports=[
@@ -102,7 +106,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=os.path.join(ROOT, 'media', 'icons', 'bvb.ico'),
+    icon=os.path.join(ROOT, 'media', 'icons', ICON_NAME + '.ico'),
 )
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='BVB')
 
@@ -110,7 +114,7 @@ if sys.platform == 'darwin':
     app = BUNDLE(
         coll,
         name='BVB.app',
-        icon=os.path.join(ROOT, 'media', 'icons', 'bvb.icns'),
+        icon=os.path.join(ROOT, 'media', 'icons', ICON_NAME + '.icns'),
         bundle_identifier='io.github.onheiron.bvb',
         version=__version__,
         info_plist={
