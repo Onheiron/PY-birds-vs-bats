@@ -244,7 +244,7 @@ def formation():
 
 def _count(name, amount=1):
     run = state.meta.run
-    if run is None:
+    if run is None or state.meta.profile is None:  # no profile (headless tools): nothing to count
         return
     run[name] = run.get(name, 0) + amount
     _check_run()
@@ -252,7 +252,7 @@ def _count(name, amount=1):
 
 def _set_best(name, value):
     run = state.meta.run
-    if run is None:
+    if run is None or state.meta.profile is None:
         return
     if value > run.get(name, 0):
         run[name] = value

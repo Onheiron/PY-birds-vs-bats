@@ -49,12 +49,20 @@ class _VirtualTime:
 
 
 def _quiet_services():
-    """No sound, no telemetry during simulations."""
-    sound._backend = None
-    online.disabled = True  # bot games are never sent
+    """No sound, no telemetry during simulations. Returns what to give back (_restore_services)."""
     from src.services import save_manager
 
+    before = (sound._backend, online.disabled, save_manager.checkpoints_enabled)
+    sound._backend = None
+    online.disabled = True  # bot games are never sent
     save_manager.checkpoints_enabled = False
+    return before
+
+
+def _restore_services(before):
+    from src.services import save_manager
+
+    sound._backend, online.disabled, save_manager.checkpoints_enabled = before
 
 
 def run(config):
@@ -198,7 +206,7 @@ def replay(data):
     The result matches the recorded one when the game code and the
     configuration are the same as when it was recorded.
     """
-    _quiet_services()
+    services = _quiet_services()
     virtual = _VirtualTime(data['init_time'])
     real_time = time.time
     time.time = virtual
@@ -223,6 +231,7 @@ def replay(data):
         return stats
     finally:
         time.time = real_time
+        _restore_services(services)
 
 
 def constants_merge(base, extra):
