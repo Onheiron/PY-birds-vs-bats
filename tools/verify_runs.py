@@ -52,11 +52,14 @@ def client():
     return firestore.client()
 
 
-def boards_of(created, difficulty):
+def boards_of(created, difficulty, version=''):
+    """The leaderboards a verified game enters (an alpha build's: their own, prefixed alpha-)."""
     when = created.astimezone(datetime.timezone.utc)
     year, week, _day = when.isocalendar()
     name = DIFFICULTIES[max(0, min(3, int(difficulty)))]
-    return [f'all-{name}', f'month-{when.year}-{when.month:02d}-{name}', f'week-{year}-W{week:02d}-{name}']
+    prefix = 'alpha-' if any(tag in str(version) for tag in ('a', 'b', 'rc')) else ''
+    boards = [f'all-{name}', f'month-{when.year}-{when.month:02d}-{name}', f'week-{year}-W{week:02d}-{name}']
+    return [prefix + board for board in boards]
 
 
 def worktree(version, cache={}):  # noqa: B006 (a cache on purpose)
@@ -195,7 +198,7 @@ def verify(db):
                 'version': doc['version'],
                 'date': snap.create_time.strftime('%Y-%m-%d'),
             }
-            for board in boards_of(snap.create_time, doc['difficulty']):
+            for board in boards_of(snap.create_time, doc['difficulty'], doc.get('version', '')):
                 add_to_board(db, board, entry)
             snap.reference.update({'status': 'verified'})
             when = snap.create_time.astimezone(datetime.timezone.utc)

@@ -408,10 +408,19 @@ def board_id(period, difficulty, when=None):
     name = ('PEACEFUL', 'ADVENTURE', 'SURVIVAL', 'LEGENDARY')[max(0, min(3, int(difficulty)))].lower()
     if period == 'week':
         year, week, _day = when.isocalendar()
-        return f'week-{year}-W{week:02d}-{name}'
-    if period == 'month':
-        return f'month-{when.year}-{when.month:02d}-{name}'
-    return f'all-{name}'
+        board = f'week-{year}-W{week:02d}-{name}'
+    elif period == 'month':
+        board = f'month-{when.year}-{when.month:02d}-{name}'
+    else:
+        board = f'all-{name}'
+    return channel_prefix() + board
+
+
+def channel_prefix(version=__version__):
+    """'alpha-' for the games of an alpha build: they have leaderboards of their own."""
+    from src.services.updater import is_prerelease
+
+    return 'alpha-' if is_prerelease(version) else ''
 
 
 def board(period, difficulty=None):

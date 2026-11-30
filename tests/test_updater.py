@@ -119,3 +119,12 @@ def test_a_failed_check_is_shown(monkeypatch):
     updater._check()
     assert updater.status['state'] == 'check_failed'
     assert 'no update check' in title.version_line()[0]
+
+
+def test_alpha_versions_come_before_their_release_and_have_their_own_boards():
+    from src.services import online, updater
+
+    v = updater.version_tuple
+    assert v('2.6.9') < v('2.7.0a1') < v('2.7.0a2') < v('2.7.0b1') < v('2.7.0rc1') < v('2.7.0') < v('2.7.1')
+    assert updater.is_prerelease('2.7.0a1') and not updater.is_prerelease('2.7.0')
+    assert online.channel_prefix('2.7.0a1') == 'alpha-' and online.channel_prefix('2.7.0') == ''

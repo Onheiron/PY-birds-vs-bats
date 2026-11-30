@@ -35,7 +35,8 @@ from pathlib import Path
 from src import __version__
 
 REPOSITORY = 'Onheiron/PY-birds-vs-bats'
-LATEST = f'https://api.github.com/repos/{REPOSITORY}/releases/latest'
+LATEST = f'https://api.github.com/repos/{REPOSITORY}/releases/latest'  # never a pre-release
+RELEASES = f'https://api.github.com/repos/{REPOSITORY}/releases?per_page=20'
 OLD_SUFFIX = '.old-bvb'
 TIMEOUT = 10
 
@@ -73,11 +74,22 @@ def enabled():
 
 
 def version_tuple(text):
-    parts = []
-    for piece in str(text).lstrip('vV').split('.'):
-        digits = ''.join(ch for ch in piece if ch.isdigit())
-        parts.append(int(digits) if digits else 0)
-    return tuple(parts)
+    """'2.7.0' -> (2, 7, 0, 3, 0); '2.7.0a3' -> (2, 7, 0, 0, 3): alpha, beta, rc, then the release."""
+    import re
+
+    match = re.match(r'(\d+(?:\.\d+)*)(?:\s*(a|b|rc)(\d*))?', str(text).strip().lstrip('vV'))
+    if not match:
+        return (0, 0, 0, 3, 0)
+    numbers = [int(n) for n in match.group(1).split('.')][:3]
+    numbers += [0] * (3 - len(numbers))
+    pre, n = match.group(2), match.group(3)
+    rank = {'a': 0, 'b': 1, 'rc': 2}.get(pre, 3)
+    return (*numbers, rank, int(n or 0) if pre else 0)
+
+
+def is_prerelease(version=__version__):
+    """An alpha (or beta) build: it updates to the newest pre-release or release."""
+    return version_tuple(version)[3] < 3
 
 
 def newer(latest, current=__version__):
@@ -118,8 +130,14 @@ def check_in_background():
 
 def _check():
     try:
-        with _get(LATEST, 'application/vnd.github+json') as response:
-            release = json.load(response)
+        if is_prerelease():
+            # An alpha build follows the alpha channel: the newest release, pre-releases included
+            with _get(RELEASES, 'application/vnd.github+json') as response:
+                releases = [r for r in json.load(response) if not r.get('draft')]
+            release = max(releases, key=lambda r: version_tuple(r.get('tag_name', '')), default={})
+        else:
+            with _get(LATEST, 'application/vnd.github+json') as response:
+                release = json.load(response)
     except Exception as error:
         reason = getattr(error, 'reason', error)
         with _lock:  # shown, dimmed, on the title: an update that never shows has a reason

@@ -30,6 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -40,7 +41,11 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - name: Read version
         id: version
-        run: echo "version=$(python game.py --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+        run: |
+          version=$(python game.py --version | cut -d' ' -f2)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # 2.7.0a1, 2.7.0b2, 2.7.0rc1: the alpha channel (a GitHub pre-release, nowhere else)
+          if echo "$version" | grep -Eq '(a|b|rc)[0-9]*$'; then echo "prerelease=true"; else echo "prerelease=false"; fi >> "$GITHUB_OUTPUT"
       - name: Tag must match the code version
         if: startsWith(github.ref, 'refs/tags/')
         run: |
@@ -195,10 +200,13 @@ jobs:
           target_commitish: ${{ github.sha }}
           body_path: notes.md
           files: artifacts/*
+          prerelease: ${{ needs.verify.outputs.prerelease == 'true' }}
+          make_latest: ${{ needs.verify.outputs.prerelease == 'true' && 'false' || 'true' }}
 
   pypi:
     name: Publish to PyPI
     needs: [verify, publish]
+    if: needs.verify.outputs.prerelease != 'true'  # alpha builds stay on GitHub
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -217,7 +225,7 @@ jobs:
   itch:
     name: Publish to itch.io
     needs: [verify, publish]
-    if: vars.ITCH_GAME != ''
+    if: vars.ITCH_GAME != '' && needs.verify.outputs.prerelease != 'true'
     runs-on: ubuntu-latest
     env:
       BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}

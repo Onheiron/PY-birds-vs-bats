@@ -24,7 +24,9 @@ SINCE = {1: '2.6.4', 2: '2.6.6', 3: '2.6.7', 4: '2.6.8'}
 
 
 def _tuple(version):
-    return tuple(int(''.join(c for c in part if c.isdigit()) or 0) for part in str(version).split('.'))
+    from src.services.updater import version_tuple
+
+    return version_tuple(version)
 
 
 def of_app_version(app_version):
