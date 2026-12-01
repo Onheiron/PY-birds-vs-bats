@@ -130,7 +130,7 @@ After every biome boss the game stops again and offers 3 of that
 boss's pacts (5–6 per boss), or **Refuse**. A pact is permanent: a boon and a
 bane, multiplied by the boss's intensity (×1 / ×1.5 / ×2 / ×2.7 / ×3.5 / ×4.5
 for bosses 1–6), so the pacts of later bosses are more extreme. Banes can also
-change every bat that spawns from then on (more HP, defence, fear) or bring
+change every bat that spawns from then on (more HP, armor, fear) or bring
 more elites.
 
 | Pact | After boss | What it does | Boon (×1) | Bane (×1) |
@@ -147,7 +147,7 @@ more elites.
 | **Bat Plague** | 3, 5, 6 | More XP and score from tougher, more numerous elites. | +20% XP<br>+15% score | +12% bat HP<br>+3% elite bats |
 | **Reaper** | 3, 4, 6 | Cut through armor, reach less far. | +5 armor pierce | −0.3 pickup radius |
 | **Midas** | 3, 5, 6 | Gold and luck at the cost of damage. | +25% score<br>+3% lucky finds (a collected egg turns rarer) | −8% damage |
-| **Wealth** | 4, 5 | Fortune favours you; bats grow thicker skin. | +5% lucky finds (a collected egg turns rarer)<br>+2% luck (rarer drops) | +4 bat defence |
+| **Wealth** | 4, 5 | Fortune favours you; bats grow thicker skin. | +5% lucky finds (a collected egg turns rarer)<br>+2% luck (rarer drops) | +4 bat armor |
 | **Last Stand** | 5, 6 | Birds may survive the floor, but fight worse. | +5% floor save | −5% damage<br>+8% fear duration |
 
 ## Simulator

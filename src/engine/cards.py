@@ -91,7 +91,6 @@ _LABELS = {
 _LOWER_IS_BETTER = {'fall_speed_bonus', 'impact_stun', 'fear_duration_mult', 'elite_chance'}
 _ENEMY_LABELS = {
     'hp_mult': 'bat HP',
-    'defense': 'bat defence',
     'armor': 'bat armor',
     'regen': 'bat regeneration',
     'fear_strength': 'bat fear',

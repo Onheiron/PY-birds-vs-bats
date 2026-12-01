@@ -16,11 +16,11 @@ watched; all the others can, whatever app version played them.
 
 from src import __version__
 
-REPLAY_VERSION = 4
+REPLAY_VERSION = 5
 # Replay version -> the first app version that plays games of it
 # 2: a jumpscare's scream turns rising birds back; 3: smaller waves, frozen bats stand still;
-# 4: the momentum gain by difficulty and world
-SINCE = {1: '2.6.4', 2: '2.6.6', 3: '2.6.7', 4: '2.6.8'}
+# 4: the momentum gain by difficulty and world; 5: defense is armor, and shots meet armor
+SINCE = {1: '2.6.4', 2: '2.6.6', 3: '2.6.7', 4: '2.6.8', 5: '2.7.1a1'}
 
 
 def _tuple(version):

@@ -26,10 +26,9 @@ from src.engine import clock
 ENEMY_STATS = {
     # Toughness
     'hp_mult': (1.0, 'multiplier on spawn HP'),
-    'defense': (0, 'damage removed from every hit'),
-    'contact_defense': (0, 'damage removed from bird contact hits'),
-    'projectile_defense': (0, 'damage removed from projectile hits'),
-    'armor': (0, 'damage removed from contact hits; lowered by freeze, bleed and armor pierce'),
+    'armor': (0, 'damage removed from every hit; lowered by freeze, bleed and armor pierce'),
+    'contact_armor': (0, 'more armor against bird contact hits (below 0: they hit harder)'),
+    'projectile_armor': (0, 'more armor against shots (below 0: they hit harder)'),
     'damage_taken': (1.0, 'multiplier on damage received'),
     'regen': (0, 'HP regenerated per second (up to max HP)'),
     # Threat
@@ -169,30 +168,45 @@ def get(enemy, name):
     return ENEMY_STATS[name][0]
 
 
-def mitigate(enemy, damage, hit='contact', bird=None, armor_cut=0, scaled=True):
-    """Damage left after the enemy's defences (never below 1).
+def _legacy(enemy, name):
+    """A stat of the old flat defense, in an enemy saved before it became armor (0 otherwise)."""
+    return (enemy.get('stats') or {}).get(name, 0)
 
-    ``hit`` is 'contact' or 'projectile'; armor only stops contact hits and is
-    lowered by ``armor_cut`` (debuffs) and the hitting bird's armor pierce.
-    Against bats (``scaled``) defense, armor, armor cuts and pierce are in base
-    points, like a bird's damage stat: they count × combat.hp_scale, the scale
-    of damage and HP. Obstacles keep them as they are (``scaled=False``).
+
+def mitigate(enemy, damage, hit='contact', bird=None, armor_cut=0, scaled=True):
+    """Damage left after the enemy's armor (never below 1).
+
+    ``hit`` is 'contact' or 'projectile'. The armor is ``armor`` plus the armor
+    against that kind of hit (``contact_armor`` / ``projectile_armor``), lowered
+    by ``armor_cut`` (freeze, bleed) and by the hitting bird's armor pierce. A
+    shot ignores ``combat.shot_armor_ignore`` of the armor, and the armor pierce
+    the cards gave its bird counts ``combat.shot_card_pierce`` times. Armor
+    against a kind of hit below 0 makes those hits stronger instead.
+
+    Against bats (``scaled``) armor, armor cuts and pierce are in base points,
+    like a bird's damage stat: they count × combat.hp_scale, the scale of
+    damage and HP. Obstacles keep them as they are (``scaled=False``).
     """
+    from src.engine import stats
     from src.engine.progression import hp_scale
 
     scale = hp_scale() if scaled else 1
-    reduction = (get(enemy, 'defense') + get(enemy, f'{hit}_defense')) * scale
-    if hit == 'contact':
-        armor = get(enemy, 'armor') - armor_cut
+    against = get(enemy, f'{hit}_armor') + _legacy(enemy, 'defense') + _legacy(enemy, f'{hit}_defense')
+    armor = get(enemy, 'armor') + max(0, against) - armor_cut
+    pierce = 0
+    if hit == 'projectile':
+        combat = constants.combat
+        armor *= 1 - getattr(combat, 'shot_armor_ignore', 0.0)
         if bird is not None:
-            from src.engine import stats
-
-            armor -= stats.bird(bird, 'armor_pierce')
-        reduction += max(0, armor) * scale
+            cards = stats.bird(bird, 'armor_pierce') - stats.base(bird, 'armor_pierce')
+            pierce = max(0, cards) * getattr(combat, 'shot_card_pierce', 1.0)
+    elif bird is not None:
+        pierce = stats.bird(bird, 'armor_pierce')
+    reduction = max(0, armor - pierce) * scale + min(0, against) * scale
     taken = get(enemy, 'damage_taken')
     if taken != 1:
         damage = round(damage * taken)
-    return max(1, damage - reduction)
+    return max(1, round(damage - reduction))
 
 
 def elite_chance():

@@ -3444,6 +3444,12 @@
         "scared_duration": {
           "type": "number"
         },
+        "shot_armor_ignore": {
+          "type": "number"
+        },
+        "shot_card_pierce": {
+          "type": "number"
+        },
         "stealth_tangible_dmg_boost": {
           "type": "number"
         }
@@ -3732,7 +3738,7 @@
                 },
                 "stats": {
                   "properties": {
-                    "projectile_defense": {
+                    "projectile_armor": {
                       "type": "number"
                     }
                   },
@@ -3907,7 +3913,7 @@
                     "move_step": {
                       "type": "number"
                     },
-                    "projectile_defense": {
+                    "projectile_armor": {
                       "type": "number"
                     },
                     "score_mult": {
@@ -3956,7 +3962,7 @@
                     "ability_chance": {
                       "type": "number"
                     },
-                    "contact_defense": {
+                    "contact_armor": {
                       "type": "number"
                     },
                     "fear_strength": {
@@ -4017,7 +4023,7 @@
                     "hp_mult": {
                       "type": "number"
                     },
-                    "projectile_defense": {
+                    "projectile_armor": {
                       "type": "number"
                     },
                     "score_mult": {
@@ -4069,7 +4075,7 @@
                     "ability_interval": {
                       "type": "number"
                     },
-                    "contact_defense": {
+                    "contact_armor": {
                       "type": "number"
                     },
                     "fear_radius": {
@@ -4081,7 +4087,7 @@
                     "hp_mult": {
                       "type": "number"
                     },
-                    "projectile_defense": {
+                    "projectile_armor": {
                       "type": "number"
                     },
                     "score_mult": {
@@ -5490,7 +5496,7 @@
                     "properties": {
                       "enemy": {
                         "properties": {
-                          "defense": {
+                          "armor": {
                             "type": "number"
                           }
                         },

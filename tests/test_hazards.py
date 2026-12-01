@@ -86,16 +86,16 @@ def test_peaks_are_hard_and_knock_birds_down():
         peak = enemy_stats.equip_obstacle({'tier': 4, 'hp': 320, 'kind': 'peak'})
         assert peak['hp'] == 640
         assert enemy_stats.get(peak, 'knock') == 2
-        assert enemy_stats.get(peak, 'armor') == 8 + 15
+        assert enemy_stats.get(peak, 'armor') == 10 + 15
 
 
 def test_rocks_are_harder_in_the_cave():
     with Simulation(seed=3, key_rate=0) as sim:
         in_world(sim, 5)
         rock = enemy_stats.equip_obstacle({'tier': 2, 'hp': 80})
-        # HP: x1.5 for cave rocks, x2.2 for world 5; defense: tier, cave rocks, world 5; armor: world 5
-        assert rock['hp'] == int(80 * 1.5 * 2.2) and enemy_stats.get(rock, 'defense') == 3 + 3 + 4
-        assert enemy_stats.get(rock, 'armor') == 9
+        # HP: x1.5 for cave rocks, x2.2 for world 5; armor: tier, cave rocks, world 5
+        assert rock['hp'] == int(80 * 1.5 * 2.2)
+        assert enemy_stats.get(rock, 'armor') == 3 + 3 + 13
 
 
 def test_fog_only_in_the_mountains():

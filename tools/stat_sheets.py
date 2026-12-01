@@ -87,9 +87,8 @@ PERCENT = {
 }
 ENEMY_COLUMNS = [
     ('hp', 'HP'),
-    ('defense', 'Defence'),
-    ('contact_defense', 'Contact def'),
-    ('projectile_defense', 'Projectile def'),
+    ('contact_armor', 'Contact armor'),
+    ('projectile_armor', 'Shot armor'),
     ('armor', 'Armor'),
     ('damage_taken', 'Dmg taken ×'),
     ('regen', 'Regen/s'),

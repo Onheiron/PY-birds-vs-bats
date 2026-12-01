@@ -30,7 +30,7 @@ value = (default + kind value + grade growth + flat modifiers)
 `S` moves one cell every `max(1, 6 − S/10)` ticks (speed 20 → every 4 ticks,
 50+ → every tick), so a bird at 21 is a little faster than one at 20. Damage,
 enemy HP are on a ×10 scale too (`combat.hp_scale: 10`): XP from damage and
-score from kills divide by it, so they did not change. Armor, defences, armor
+score from kills divide by it, so they did not change. Armor, armor
 cuts and armor pierce of bats and bosses are written in base points (like a
 bird's damage stat) and count × hp_scale; those of obstacles count as written.
 
@@ -148,10 +148,9 @@ from the world hazards (`hazards` section, `src/engine/hazards.py`) and from bom
 | Stat | Default | Combines | Meaning |
 |---|:-:|:-:|---|
 | `hp_mult` | 1 | × | multiplier on spawn HP |
-| `defense` | 0 | + | damage removed from every hit |
-| `contact_defense` | 0 | + | damage removed from bird contact hits |
-| `projectile_defense` | 0 | + | damage removed from projectile hits |
-| `armor` | 0 | + | damage removed from contact hits; lowered by freeze, bleed and armor pierce |
+| `contact_armor` | 0 | + | more armor against bird contact hits (below 0: they hit harder) |
+| `projectile_armor` | 0 | + | more armor against shots (below 0: they hit harder) |
+| `armor` | 0 | + | damage removed from every hit; lowered by freeze, bleed and armor pierce |
 | `damage_taken` | 1 | × | multiplier on damage received |
 | `regen` | 0 | + | HP regenerated per second (up to max HP) |
 | `fear_strength` | 1 | × | multiplier on how long its scare lasts |
@@ -201,9 +200,12 @@ from the world hazards (`hazards` section, `src/engine/hazards.py`) and from bom
 | `score_mult` | 1 | × | multiplier on kill score |
 | `loot_rarity_bonus` | 0 | + | rarity steps added to its drop |
 
-**Damage taken:** `max(1, round(damage × damage_taken) − (defense + <contact|projectile>_defense
-+ max(0, armor − debuffs − armor_pierce)) × hp_scale)`; armor only counts against contact hits
-(obstacles: the same without × hp_scale).
+**Damage taken:** `max(1, round(damage × damage_taken) − (max(0, A − pierce) + min(0, K)) × hp_scale)`,
+with `K` = `contact_armor` or `projectile_armor` (the kind of hit) and `A` = `armor` + `max(0, K)` −
+freeze and bleed cuts. A contact hit's `pierce` is the bird's `armor_pierce`. A shot (Red, Purple)
+ignores `combat.shot_armor_ignore` (30%) of `A`, and its `pierce` is the armor pierce the cards gave
+its bird × `combat.shot_card_pierce` (1.5). Obstacles: the same without × hp_scale. (Up to 2.7.0
+bats and obstacles also had a flat `defense`: it is now part of their armor.)
 
 ### Elite bats
 
@@ -219,11 +221,11 @@ A spawning bat becomes an elite with chance `elites.chance_by_biome[biome − 1]
 
 | Affix | Effect |
 |---|---|
-| Ironclad | +4 armor (−40 damage from contact hits) |
+| Ironclad | +4 armor (−40 damage from contact hits, −28 from shots) |
 | Regenerating | heals 20 HP per second |
 | Terrifying | scares 1.5× longer, and the lanes next to the hit bird too |
 | Swift | moves 1.5× faster |
-| Warded | +5 projectile defense (−50 damage) |
+| Warded | +5 armor against shots (−35 damage from a shot) |
 | Hulking | ×1.5 HP, takes 20% less damage |
 | Bountiful | ×1.5 XP, drop one more rarity higher |
 
@@ -245,7 +247,7 @@ Generated with `python3 tools/stat_sheets.py`.
 | Clockwork | 20 | 0 | 0 | 0 | 1 | 1.3 | 1 | 5 | 2 |
 | White | 40 | 0 | 0 | 0 | 1 | 1.2 | 1 | 5 | 2 |
 | Orange | 50 | 0 | 0 | 0 | 1 | 1 | 1 | 5 | 2 |
-| Gold | 58 | 0 | 3 | 0 | 1 | 0.7 | 1 | 5 | 2 |
+| Gold | 68 | 0 | 3 | 0 | 1 | 0.7 | 1 | 5 | 2 |
 | Cookie | 29 | 0 | 0 | 0 | 1 | 1 | 1 | 5 | 2 |
 | Stealth | 31 | 0 | 0 | 0 | 1 | 0.9 | 1 | 5 | 2 |
 | Dinosaur | 38 | 0 | 6 | 0 | 1 | 2.5 | 15 | 9 | 3 |
@@ -337,40 +339,40 @@ Generated with `python3 tools/stat_sheets.py`.
 
 #### Bats
 
-| Enemy | HP | Defence | Contact def | Projectile def | Armor | Dmg taken × | Regen/s | Fear × | Fear radius | Speed × | Descent | Fear push | Stays (s) | Stun (s) | Knock | Fall (ticks/row) | XP × | Score × | Drop + |
-|:--|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| Mini bat T0 | 160 | 0 | 0 | 0 | 0 | 1 | 0 | 1.2 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
-| Bat T1 | 240 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
-| Bat T2 | 480 | 1 | 0 | 0 | 0 | 1 | 0 | 1.1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
-| Bat T3 | 960 | 2 | 0 | 0 | 0 | 1 | 5 | 1.2 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
-| Bat T4 | 1920 | 4 | 0 | 0 | 0 | 1 | 10 | 1.3 | 0 | 0.9 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
-| Armored T2 | 624 | 1 | 0 | -5 | 0 | 1 | 0 | 1.32 | 0 | 0.6 | 6 | 2 | 150 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
-| Armored T3 | 1248 | 2 | 0 | -5 | 0 | 1 | 5 | 1.44 | 0 | 0.6 | 6 | 2 | 150 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
-| Armored T4 | 2496 | 4 | 0 | -5 | 0 | 1 | 10 | 1.56 | 0 | 0.54 | 6 | 2 | 150 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
-| Diver T1 | 192 | 0 | -3 | 0 | 0 | 1 | 0 | 1.3 | 0 | 1.3 | 5 | 1 | 60 | 1 | 0 | 5 | 1.2 | 1 | 0 |
-| Diver T2 | 384 | 1 | -3 | 0 | 0 | 1 | 0 | 1.43 | 0 | 1.3 | 5 | 1 | 60 | 1 | 0 | 5 | 1.2 | 1 | 0 |
-| Diver T3 | 768 | 2 | -3 | 0 | 0 | 1 | 5 | 1.56 | 0 | 1.3 | 5 | 1 | 60 | 1 | 0 | 5 | 1.2 | 1 | 0 |
-| Diver T4 | 1536 | 4 | -3 | 0 | 0 | 1 | 10 | 1.69 | 0 | 1.17 | 5 | 1 | 60 | 1 | 0 | 5 | 1.2 | 1 | 0 |
-| Spellcaster T2 | 336 | 1 | -2 | 5 | 0 | 1 | 0 | 1.65 | 1 | 0.9 | 5 | 1 | 60 | 1 | 0 | 5 | 1.4 | 1.4 | 0 |
-| Spellcaster T3 | 672 | 2 | -2 | 5 | 0 | 1 | 5 | 1.8 | 1 | 0.9 | 5 | 1 | 60 | 1 | 0 | 5 | 1.4 | 1.4 | 0 |
-| Spellcaster T4 | 1344 | 4 | -2 | 5 | 0 | 1 | 10 | 1.95 | 1 | 0.81 | 5 | 1 | 60 | 1 | 0 | 5 | 1.4 | 1.4 | 0 |
-| Healer T2 | 384 | 1 | 0 | 0 | 0 | 1 | 0 | 0.88 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
-| Healer T3 | 768 | 2 | 0 | 0 | 0 | 1 | 5 | 0.96 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
-| Healer T4 | 1536 | 4 | 0 | 0 | 0 | 1 | 10 | 1.04 | 0 | 0.9 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
-| Bomber T2 | 432 | 1 | 0 | 0 | 0 | 1 | 0 | 1.1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
-| Bomber T3 | 864 | 2 | 0 | 0 | 0 | 1 | 5 | 1.2 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
-| Bomber T4 | 1728 | 4 | 0 | 0 | 0 | 1 | 10 | 1.3 | 0 | 0.9 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
-| Plague T2 | 432 | 1 | 0 | 0 | 0 | 1 | 0 | 1.1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
-| Plague T3 | 864 | 2 | 0 | 0 | 0 | 1 | 5 | 1.2 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
-| Plague T4 | 1728 | 4 | 0 | 0 | 0 | 1 | 10 | 1.3 | 0 | 0.9 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
-| Necromancer T3 | 1056 | 2 | 0 | 3 | 0 | 1 | 5 | 1.44 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1.5 | 1.5 | 0 |
-| Necromancer T4 | 2112 | 4 | 0 | 3 | 0 | 1 | 10 | 1.56 | 0 | 0.9 | 5 | 1 | 60 | 1 | 0 | 5 | 1.5 | 1.5 | 0 |
+| Enemy | HP | Contact armor | Shot armor | Armor | Dmg taken × | Regen/s | Fear × | Fear radius | Speed × | Descent | Fear push | Stays (s) | Stun (s) | Knock | Fall (ticks/row) | XP × | Score × | Drop + |
+|:--|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Mini bat T0 | 160 | 0 | 0 | 0 | 1 | 0 | 1.2 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
+| Bat T1 | 240 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
+| Bat T2 | 480 | 0 | 0 | 1 | 1 | 0 | 1.1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
+| Bat T3 | 960 | 0 | 0 | 2 | 1 | 5 | 1.2 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
+| Bat T4 | 1920 | 0 | 0 | 4 | 1 | 10 | 1.3 | 0 | 0.9 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
+| Armored T2 | 624 | 0 | -5 | 1 | 1 | 0 | 1.32 | 0 | 0.6 | 6 | 2 | 150 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
+| Armored T3 | 1248 | 0 | -5 | 2 | 1 | 5 | 1.44 | 0 | 0.6 | 6 | 2 | 150 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
+| Armored T4 | 2496 | 0 | -5 | 4 | 1 | 10 | 1.56 | 0 | 0.54 | 6 | 2 | 150 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
+| Diver T1 | 192 | -3 | 0 | 0 | 1 | 0 | 1.3 | 0 | 1.3 | 5 | 1 | 60 | 1 | 0 | 5 | 1.2 | 1 | 0 |
+| Diver T2 | 384 | -3 | 0 | 1 | 1 | 0 | 1.43 | 0 | 1.3 | 5 | 1 | 60 | 1 | 0 | 5 | 1.2 | 1 | 0 |
+| Diver T3 | 768 | -3 | 0 | 2 | 1 | 5 | 1.56 | 0 | 1.3 | 5 | 1 | 60 | 1 | 0 | 5 | 1.2 | 1 | 0 |
+| Diver T4 | 1536 | -3 | 0 | 4 | 1 | 10 | 1.69 | 0 | 1.17 | 5 | 1 | 60 | 1 | 0 | 5 | 1.2 | 1 | 0 |
+| Spellcaster T2 | 336 | -2 | 5 | 1 | 1 | 0 | 1.65 | 1 | 0.9 | 5 | 1 | 60 | 1 | 0 | 5 | 1.4 | 1.4 | 0 |
+| Spellcaster T3 | 672 | -2 | 5 | 2 | 1 | 5 | 1.8 | 1 | 0.9 | 5 | 1 | 60 | 1 | 0 | 5 | 1.4 | 1.4 | 0 |
+| Spellcaster T4 | 1344 | -2 | 5 | 4 | 1 | 10 | 1.95 | 1 | 0.81 | 5 | 1 | 60 | 1 | 0 | 5 | 1.4 | 1.4 | 0 |
+| Healer T2 | 384 | 0 | 0 | 1 | 1 | 0 | 0.88 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
+| Healer T3 | 768 | 0 | 0 | 2 | 1 | 5 | 0.96 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
+| Healer T4 | 1536 | 0 | 0 | 4 | 1 | 10 | 1.04 | 0 | 0.9 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
+| Bomber T2 | 432 | 0 | 0 | 1 | 1 | 0 | 1.1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
+| Bomber T3 | 864 | 0 | 0 | 2 | 1 | 5 | 1.2 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
+| Bomber T4 | 1728 | 0 | 0 | 4 | 1 | 10 | 1.3 | 0 | 0.9 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
+| Plague T2 | 432 | 0 | 0 | 1 | 1 | 0 | 1.1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
+| Plague T3 | 864 | 0 | 0 | 2 | 1 | 5 | 1.2 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
+| Plague T4 | 1728 | 0 | 0 | 4 | 1 | 10 | 1.3 | 0 | 0.9 | 5 | 1 | 60 | 1 | 0 | 5 | 1.3 | 1.3 | 0 |
+| Necromancer T3 | 1056 | 0 | 3 | 2 | 1 | 5 | 1.44 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1.5 | 1.5 | 0 |
+| Necromancer T4 | 2112 | 0 | 3 | 4 | 1 | 10 | 1.56 | 0 | 0.9 | 5 | 1 | 60 | 1 | 0 | 5 | 1.5 | 1.5 | 0 |
 
 #### Bat abilities (highest tier, world 1 values; worlds change them)
 
 | Kind | Ability stats |
 |:--|:-:|
-| Armored | armor 0; fear_push 2; linger 150; move_step 1 |
+| Armored | armor 4; fear_push 2; linger 150; move_step 1 |
 | Diver | ability_chance 0.2; ability_interval 0; dive_rows 10; dive_interval 2; dive_stun 1.5; return_interval 6; dive_push 1; dive_push_time 0.5 |
 | Spellcaster | ability_chance 0.1; ability_interval 3; cast_time 0.5; spells 3; silence_time 5; wind_time 4.5; wind_push 1 |
 | Healer | ability_chance 1; ability_interval 3; heal_pct 0.1; heal_range 12 |
@@ -380,11 +382,11 @@ Generated with `python3 tools/stat_sheets.py`.
 
 #### Obstacles
 
-| Enemy | HP | Defence | Contact def | Projectile def | Armor | Dmg taken × | Regen/s | Fear × | Fear radius | Speed × | Descent | Fear push | Stays (s) | Stun (s) | Knock | Fall (ticks/row) | XP × | Score × | Drop + |
-|:--|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| Tree T1 | 50 (+10%/level) | 0 | 0 | -3 | 0 | 1 | 0 | 1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
-| Rock T2 | 80 (+10%/level) | 3 | 0 | 3 | 0 | 1 | 0 | 1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
-| Cloud T3 | 160 (+10%/level) | 0 | 0 | 5 | 0 | 1.2 | 0 | 1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
-| Barrier T4 | 320 (+10%/level) | 2 | 0 | 0 | 8 | 1 | 0 | 1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
-| Stalactite (T1 base) | 50 (+10%/level) | 0 | 0 | -3 | 0 | 1 | 0 | 1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 3 | 1 | 1 | 0 |
-| Peak (T4 base) | 640 (+10%/level) | 2 | 0 | 0 | 23 | 1 | 0 | 1 | 0 | 1 | 5 | 1 | 60 | 1 | 2 | 5 | 1 | 1 | 0 |
+| Enemy | HP | Contact armor | Shot armor | Armor | Dmg taken × | Regen/s | Fear × | Fear radius | Speed × | Descent | Fear push | Stays (s) | Stun (s) | Knock | Fall (ticks/row) | XP × | Score × | Drop + |
+|:--|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Tree T1 | 50 (+10%/level) | 0 | -3 | 0 | 1 | 0 | 1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
+| Rock T2 | 80 (+10%/level) | 0 | 3 | 3 | 1 | 0 | 1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
+| Cloud T3 | 160 (+10%/level) | 0 | 5 | 0 | 1.2 | 0 | 1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
+| Barrier T4 | 320 (+10%/level) | 0 | 0 | 10 | 1 | 0 | 1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 5 | 1 | 1 | 0 |
+| Stalactite (T1 base) | 50 (+10%/level) | 0 | -3 | 0 | 1 | 0 | 1 | 0 | 1 | 5 | 1 | 60 | 1 | 0 | 3 | 1 | 1 | 0 |
+| Peak (T4 base) | 640 (+10%/level) | 0 | 0 | 25 | 1 | 0 | 1 | 0 | 1 | 5 | 1 | 60 | 1 | 2 | 5 | 1 | 1 | 0 |

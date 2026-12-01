@@ -386,7 +386,13 @@ def check_projectile_collision():
             bat_bottom = bat['y_pos'] + 1
 
             if bat_left <= proj['x_pos'] <= bat_right and bat_top <= proj['y_pos'] <= bat_bottom:
-                damage = enemy_stats.mitigate(bat, proj.get('damage', 1), 'projectile')
+                damage = enemy_stats.mitigate(
+                    bat,
+                    proj.get('damage', 1),
+                    'projectile',
+                    bird=proj.get('owner'),
+                    armor_cut=afflictions.armor_cut(bat),
+                )
                 bat['hp'] -= damage
                 events.emit('bat_hit', bat=bat, bird=proj.get('owner'), source='shot')
 
@@ -424,7 +430,9 @@ def check_projectile_collision():
             if proj['y_pos'] < obs['y_pos'] - 1 or proj['y_pos'] > obs['y_pos'] + sprite_height:
                 continue
 
-            damage = enemy_stats.mitigate(obs, proj.get('damage', 1), 'projectile', scaled=False)
+            damage = enemy_stats.mitigate(
+                obs, proj.get('damage', 1), 'projectile', bird=proj.get('owner'), scaled=False
+            )
             obs['hp'] -= damage
 
             owner = proj.get('owner')

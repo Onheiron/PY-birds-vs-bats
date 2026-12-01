@@ -67,7 +67,7 @@ obstacles or projectiles); `src/engine/logic/afflictions.py`.
 - **Bleeding:** 10 HP per second for 10 s (100 in all) and 10 less armor.
 
 Damage over time is scaled by the enemy's `damage_taken` (Hulking elites take
-less) but ignores defence and armor; its XP and the kill go to the bird that
+less) but ignores armor; its XP and the kill go to the bird that
 applied it. Hitting an afflicted enemy again restarts the affliction; different
 afflictions stack. Marks above the enemy: `*` frozen, `%` poisoned, `~` bleeding.
 

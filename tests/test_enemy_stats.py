@@ -16,21 +16,21 @@ def test_tier_stats():
         assert b['stats'] == {}
         assert enemy_stats.mitigate(b, 70, 'contact') == 70
         b = enemy_stats.equip_bat(bat(tier=2))
-        assert enemy_stats.mitigate(b, 70, 'contact') == 60  # defense 1 (× hp_scale 10)
+        assert enemy_stats.mitigate(b, 70, 'contact') == 60  # armor 1 (× hp_scale 10)
 
 
 def test_armored_bats_have_armor_and_move_slower():
     with Simulation(seed=1, key_rate=0):
         b = enemy_stats.equip_bat(bat(tier=4, armored=True))
-        assert enemy_stats.get(b, 'armor') == 20
+        assert enemy_stats.get(b, 'armor') == 4 + 20  # tier 4, armored
         assert enemy_stats.get(b, 'speed') == 0.6 * 0.9
         assert enemy_stats.get(b, 'descent_interval') == 6
         assert b['max_hp'] == int(20 * 1.3)
-        # 500 − (defense 4 + armor 20) × hp_scale 10
+        # 500 − armor (4 + 20) × hp_scale 10
         assert enemy_stats.mitigate(b, 500, 'contact') == 260
         assert enemy_stats.mitigate(b, 500, 'contact', armor_cut=20) == 460
-        # Armor does not stop projectiles, and armored bats are weak to them
-        assert enemy_stats.mitigate(b, 500, 'projectile') == 510
+        # A shot ignores 30% of the armor; armored bats have no more armor against shots (-5)
+        assert enemy_stats.mitigate(b, 500, 'projectile') == 500 - round(24 * 0.7 * 10) + 50
 
 
 def test_armor_pierce_and_minimum_damage():
@@ -42,13 +42,32 @@ def test_armor_pierce_and_minimum_damage():
         assert enemy_stats.mitigate(b, 1, 'contact') == 1
 
 
+def test_shots_ignore_part_of_the_armor_and_card_pierce_counts_more():
+    with Simulation(seed=1, key_rate=0):
+        b = enemy_stats.equip_bat(bat(tier=4, armored=True))  # armor 24
+        base = stats.bird(0, 'armor_pierce')  # the bird's own pierce: not against shots
+        assert enemy_stats.mitigate(b, 500, 'projectile', bird=0) == 500 - round(24 * 0.7 * 10) + 50
+        stats.add_modifier(0, 'armor_pierce', add=4)  # a card: 4 × 1.5 against shots
+        assert enemy_stats.mitigate(b, 500, 'projectile', bird=0) == 500 - round((24 * 0.7 - 6) * 10) + 50
+        assert stats.bird(0, 'armor_pierce') == base + 4
+        # Freeze and bleed lower the armor against shots too
+        assert enemy_stats.mitigate(b, 500, 'projectile', armor_cut=24) == 550
+
+
+def test_old_saves_keep_their_defense_as_armor():
+    with Simulation(seed=1, key_rate=0):
+        b = bat(tier=2, stats={'defense': 1, 'projectile_defense': 3})
+        assert enemy_stats.mitigate(b, 100, 'contact') == 90
+        assert enemy_stats.mitigate(b, 100, 'projectile') == 100 - round(4 * 0.7 * 10)
+
+
 def test_elites_get_affixes_hp_and_rewards():
     with Simulation(seed=1, key_rate=0):
         b = enemy_stats.equip_bat(bat(tier=1), ['warded', 'hulking'])
         assert b['elite'] and b['affixes'] == ['warded', 'hulking']
         assert b['max_hp'] == int(20 * 2.0 * 1.5)
         assert enemy_stats.get(b, 'xp_mult') == 2.0
-        assert enemy_stats.mitigate(b, 100, 'projectile') == 30  # 100 × 0.8 − 5 × hp_scale 10
+        assert enemy_stats.mitigate(b, 100, 'projectile') == 45  # 100 × 0.8 − 5 × 0.7 × hp_scale 10
         assert enemy_stats.affix_names(b['affixes']) == 'Warded Hulking'
         assert enemy_stats.upgrade_rarity('rare', enemy_stats.get(b, 'loot_rarity_bonus')) == 'epic'
         assert enemy_stats.upgrade_rarity('mythical', 3) == 'mythical'
@@ -106,7 +125,7 @@ def test_armored_bats_linger_longer_and_push_scared_birds_down_harder():
         b = enemy_stats.make_bat(2, 'armored', 10, 5, 5, 480)
         assert enemy_stats.get(b, 'linger') == 150
         assert enemy_stats.get(b, 'fear_push') == 2
-        assert enemy_stats.get(b, 'armor') == 10
+        assert enemy_stats.get(b, 'armor') == 1 + 10  # tier 2, armored
 
 
 def test_world_layers_change_a_kind_world_by_world():

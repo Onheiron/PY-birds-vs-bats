@@ -4,6 +4,7 @@ import gzip
 import json
 from pathlib import Path
 
+from src import __version__
 from src.core import state
 from src.engine import menus, replay_view, replays, timing
 from src.services import analytics, online, save_manager
@@ -19,7 +20,7 @@ def golden():
 def game(**fields):
     base = {
         'sid': 'u-1',
-        'version': '2.6.8',
+        'version': __version__,  # a game of this build: playable
         'difficulty': 1,
         'score': 12340,
         'level': 5,

@@ -4,6 +4,12 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.1a1
+
+- Bats and obstacles lose their defense: it is now part of their armor (same toughness against bounces).
+- Armor pierce (cards, Red, Rock, Stealth), freeze and bleed now cut through all of it.
+- Shots (Red, Purple) meet armor too, but ignore 30% of it; armor pierce from cards counts 1.5x against it.
+
 ## 2.7.0
 
 - ENDLESS: the six worlds over and over, tougher every loop, on their own leaderboards.
