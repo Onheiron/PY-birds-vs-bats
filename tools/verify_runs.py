@@ -150,7 +150,7 @@ def recording_mode(raw):
         data = json.loads(gzip.decompress(raw))
     except (OSError, ValueError):
         return 'normal'
-    return 'coop' if data.get('coop') else data.get('mode') or 'normal'
+    return 'coop' if data.get('coop') else data.get('final_mode') or data.get('mode') or 'normal'
 
 
 def add_to_board(db, board, entry):
