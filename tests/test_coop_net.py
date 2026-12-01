@@ -45,7 +45,8 @@ def test_the_guest_follows_the_hosts_start_and_end():
     coop_net._on_event('put', '/start', {'seed': 5, 'difficulty': 1})
     coop_net._on_event('put', '/status', 'playing')
     assert coop_net.room['start'] == {'seed': 5, 'difficulty': 1} and coop_net.room['status'] == 'playing'
-    coop_net._on_event('put', '/state', 'abc')
+    coop_net._on_event('put', '/state', {'n': 2, 's': 'abc'})
+    coop_net._on_event('put', '/state', {'n': 1, 's': 'old'})  # overtaken on the way: dropped
     assert coop_net._latest['snapshot'] == 'abc'
     coop_net._on_event('put', '/status', 'over')
     assert coop_net.room['status'] == 'over'

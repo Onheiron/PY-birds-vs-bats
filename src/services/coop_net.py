@@ -59,6 +59,7 @@ def _w():
 def _uid():
     from src.services import online
 
+    online.id_token()  # signs in (anonymously) the first time
     return online.account()['uid']
 
 
@@ -67,7 +68,7 @@ def reset():
         stream.stop()
     _streams.clear()
     _commands.clear()
-    _latest.update(snapshot=None, at=0.0)
+    _latest.update(snapshot=None, at=0.0, n=0)
     _sender['snapshot'] = None
     _sender['running'] = False
     room.update(code=None, role=None, guest_here=False, status=None, start=None, error=None, version=None)
@@ -147,25 +148,36 @@ def offer_state(frame):
     """Every few frames the host hands the game's state to the sender (the latest only)."""
     if frame % max(1, 60 // SNAPSHOTS_PER_SECOND):
         return
-    _sender['snapshot'] = pack_state()
+    _sender['seq'] = _sender.get('seq', 0) + 1
+    _sender['snapshot'] = {'n': _sender['seq'], 's': pack_state()}  # numbered: two may cross
     if not _sender.get('running'):
         _sender_start()
 
 
+SENDERS = 2  # connections sending the state side by side: one waits for its answer, the other sends
+
+
 def _sender_start():
+    from src.services import rtdb
+
+    lock = threading.Lock()
+
     def run():
-        code = room['code']
+        code, writer = room['code'], rtdb.Writer()
         while room['role'] == 'host' and room['status'] == 'playing':
-            snapshot, _sender['snapshot'] = _sender['snapshot'], None
+            with lock:
+                snapshot, _sender['snapshot'] = _sender['snapshot'], None
             if snapshot is not None:
                 try:
-                    _w().put(f'rooms/{code}/state', snapshot)
+                    writer.put(f'rooms/{code}/state', snapshot)
                 except Exception as error:
                     room['error'] = _reason(error)
-            time.sleep(0.01)
+            time.sleep(0.005)
+        writer.close()
 
     _sender['running'] = True
-    threading.Thread(target=run, daemon=True).start()
+    for _ in range(SENDERS):
+        threading.Thread(target=run, daemon=True).start()
 
 
 def finish():
@@ -239,8 +251,9 @@ def _on_event(kind, path, data):
         room['status'] = data
     elif name == 'start' and room['role'] == 'guest':
         room['start'] = data
-    elif name == 'state' and room['role'] == 'guest' and data:
-        _latest.update(snapshot=data, at=time.monotonic())
+    elif name == 'state' and room['role'] == 'guest' and isinstance(data, dict) and data.get('s'):
+        if int(data.get('n', 0)) > _latest.get('n', 0):  # an older one overtaken on the way: dropped
+            _latest.update(snapshot=data['s'], n=int(data.get('n', 0)), at=time.monotonic())
     elif name == 'cmd' and room['role'] == 'host' and data:
         if len(parts) == 1 and isinstance(data, dict):  # several at once
             for key_id in sorted(data):
