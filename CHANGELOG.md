@@ -4,6 +4,10 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.0a5
+
+- NETWORK TEST keeps one connection open, as co-op would: the real delay.
+
 ## 2.7.0a4
 
 - SETTINGS > NETWORK TEST: how fast Firebase answers from here (for online co-op).

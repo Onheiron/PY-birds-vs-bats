@@ -17,12 +17,18 @@ def test_the_test_measures_writes_and_echoes_and_says_how_it_went(monkeypatch, t
     def listen(url, events, stop):
         holder['events'] = events
 
-    def put(url, body):
-        assert url == 'https://db.example/ping/me.json?auth=token'
-        holder['events'][body['n']] = time.perf_counter() + 0.05  # back 50 ms later
+    class Writer:
+        def __init__(self, url):
+            assert url == 'https://db.example/ping/me.json?auth=token'
+
+        def put(self, body):
+            holder['events'][body['n']] = time.perf_counter() + 0.05  # back 50 ms later
+
+        def close(self):
+            pass
 
     monkeypatch.setattr(nettest, '_listen', listen)
-    monkeypatch.setattr(nettest, '_put', put)
+    monkeypatch.setattr(nettest, '_writer', Writer)
     nettest._run()
     assert nettest.status['state'] == 'done'
     text = '\n'.join(nettest.page_lines())

@@ -77,6 +77,42 @@ def _listen(url, events, stop):
         return
 
 
+class Writer:
+    """Writes over one connection kept open (keep-alive): after the first, a write costs one round
+    trip, not a new TCP and TLS handshake each time (what co-op would do)."""
+
+    def __init__(self, url):
+        import http.client
+        import urllib.parse
+
+        from src.services import net
+
+        import ssl
+
+        parts = urllib.parse.urlsplit(url)
+        self.path = parts.path + ('?' + parts.query if parts.query else '')
+        # The certifi certificates, else the system's (a network with its own: as net.urlopen)
+        for context in (net.context(), ssl.create_default_context()):
+            self.connection = http.client.HTTPSConnection(parts.hostname, timeout=TIMEOUT, context=context)
+            try:
+                self.connection.connect()
+                break
+            except ssl.SSLError:
+                self.connection.close()
+
+    def put(self, body):
+        data = json.dumps(body).encode()
+        headers = {'Content-Type': 'application/json', 'User-Agent': f'BVB/{__version__}', 'Connection': 'keep-alive'}
+        self.connection.request('PUT', self.path, body=data, headers=headers)
+        response = self.connection.getresponse()
+        response.read()
+        if response.status >= 400:
+            raise urllib.error.HTTPError(self.path, response.status, response.reason, response.headers, None)
+
+    def close(self):
+        self.connection.close()
+
+
 def _put(url, body):
     from src.services import net
 
@@ -88,6 +124,10 @@ def _put(url, body):
     )
     with net.urlopen(request, timeout=TIMEOUT):
         pass
+
+
+def _writer(url):
+    return Writer(url)
 
 
 def summary(values):
@@ -110,9 +150,14 @@ def _run():
         listener.start()
         time.sleep(1.5)  # the stream's first answer (the value there now)
         writes, echoes, lost = [], [], 0
+        # The first write opens the connection: measured apart, not with the others
+        first = time.perf_counter()
+        writer = _writer(url)
+        writer.put({'n': -1, 'sent': time.time()})
+        opening = time.perf_counter() - first
         for n in range(SAMPLES):
             sent = time.perf_counter()
-            _put(url, {'n': n, 'sent': time.time()})
+            writer.put({'n': n, 'sent': time.time()})
             writes.append(time.perf_counter() - sent)
             deadline = time.perf_counter() + 3
             while n not in events and time.perf_counter() < deadline:
@@ -123,7 +168,9 @@ def _run():
                 lost += 1
             time.sleep(0.2)
         stop.set()
+        writer.close()
         lines = [
+            f'CONNECT {opening * 1000:.0f} ms (once)',
             'ms: min / median / max',
             f'WRITE {summary(writes)}',
             f'ECHO  {summary(echoes)}',
