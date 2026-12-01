@@ -168,10 +168,12 @@ def load_player_profile(path=None):
     import json
     from pathlib import Path
 
+    from src.services.save_manager import SAVE_DIR_NAME
+
     paths = (
         [Path(path)]
         if path
-        else [Path.home() / '.bvb' / 'bot_profile.json', Path(__file__).with_name(SHIPPED_PLAYER_PROFILE)]
+        else [Path.home() / SAVE_DIR_NAME / 'bot_profile.json', Path(__file__).with_name(SHIPPED_PLAYER_PROFILE)]
     )
     fields = None
     for candidate in paths:

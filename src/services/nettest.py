@@ -223,5 +223,11 @@ def page_lines():
     elif state == 'running':
         text = ['Measuring... (about', '10 seconds)']
     else:
-        text = [*lines, '', 'Saved: ~/.bvb/logs/', 'nettest.txt']
+        text = [*lines, '', f'Saved: ~/{_folder()}/logs/', 'nettest.txt']
     return [part for line in text for part in (textwrap.wrap(line, 26) or [''])]
+
+
+def _folder():
+    from src.services.save_manager import SAVE_DIR_NAME
+
+    return SAVE_DIR_NAME

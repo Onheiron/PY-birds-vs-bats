@@ -5,18 +5,22 @@ Handles serialization of complete game state to JSON files.
 
 import json
 import random
+import re
 import time
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
+from src import __version__
 from src.core import state
 from src.engine import clock
 
 # Constants
 SAVE_VERSION = "2.0"
 MAX_SLOTS = 3
-SAVE_DIR_NAME = ".bvb"
+# An alpha build (2.7.0a1...) keeps its own folder: its saves, profile and settings never
+# touch the release's
+SAVE_DIR_NAME = ".bvb-alpha" if re.search(r"(a|b|rc)[0-9]*$", __version__) else ".bvb"
 SAVES_SUBDIR = "saves"
 
 
