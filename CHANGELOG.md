@@ -4,6 +4,13 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.0a11
+
+- CO-OP: your own cursor is always the normal one, the other player's pink.
+- Pause menu: ADD PLAYER 2 (one machine) or INVITE ONLINE a friend into the game you are playing.
+- Leaderboards only for games solo or co-op from start to end; co-op saves go on unranked.
+- Two builds play together when their games are the same, not only the same version.
+
 ## 2.7.0a10
 
 - At the end of the sixth world: go on in ENDLESS (your result is sent first) or finish, won.

@@ -239,6 +239,9 @@ def _submit_stats(player_name, elapsed, elapsed_str, avg_ppm):
         from src.services import save_manager
 
         save_manager.save_profile(state.meta.profile)
+    if getattr(state.game, 'ranked', 'solo') is None:
+        online.last_status = 'not ranked: the players changed during the game'
+        return
     if recording and online.enabled():
         online.send_in_background(recording, player_name)
 

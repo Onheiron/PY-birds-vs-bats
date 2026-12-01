@@ -167,7 +167,7 @@ def run_session():
         from src.services import online
 
         path = record.save()
-        if path and online.enabled():
+        if path and online.enabled() and state.game.ranked is not None:
             online.send_in_background(path, (state.meta.profile or {}).get('player_name', ''))
             notify('Your result is on its way to the leaderboard.', title='The six worlds:')
 
@@ -175,7 +175,7 @@ def run_session():
 
     guard = KeyGuard()
     try:
-        while not state.game.game_over:
+        while not state.game.game_over and not lockstep.handing_over():
             held = state.game.paused or state.choice.active is not None
             now = frame_time.tick(held)
             keys = guard.filter(coop.local_keys(read_keys()))
@@ -196,20 +196,26 @@ def run_session():
         state.game.quit_requested = True
     finally:
         time.time = real_time
-        if state.game.lives <= 0 or getattr(state.game, 'won', False):
-            if save_manager.checkpoints_enabled:  # never in headless runs (the bot, the tests)
-                save_manager.delete_save(0)  # a lost (or finished) game cannot be continued
-        else:
-            # Quit or back to the title: keep the game for CONTINUE
-            was_title = state.ui.show_title
-            state.ui.show_title = False
-            save_manager.checkpoint()
-            state.ui.show_title = was_title
-        # Game over, quit or back to the title: the run's gold goes to the profile
-        meta.end_run()
-        analytics.game_ended()
-        state.ui.last_recording = record.save()
         events.off('run_complete', send_so_far)
+        if not lockstep.handing_over():  # handed over: the game goes on online, from the state it sent
+            _end_session(record)
+
+
+def _end_session(record):
+    """The session is over (game over, quit, back to the title): save or drop the game, pay the run."""
+    if state.game.lives <= 0 or getattr(state.game, 'won', False):
+        if save_manager.checkpoints_enabled:  # never in headless runs (the bot, the tests)
+            save_manager.delete_save(0)  # a lost (or finished) game cannot be continued
+    else:
+        # Quit or back to the title: keep the game for CONTINUE
+        was_title = state.ui.show_title
+        state.ui.show_title = False
+        save_manager.checkpoint()
+        state.ui.show_title = was_title
+    # Game over, quit or back to the title: the run's gold goes to the profile
+    meta.end_run()
+    analytics.game_ended()
+    state.ui.last_recording = record.save()
 
 
 def run_game():
@@ -229,12 +235,21 @@ def run_game():
         lockstep.run(role)
         if state.game.quit_requested:
             return 'quit'
-        if role == 'guest' or not state.game.game_over or state.game.lives > 0:
+        ended_alive = state.game.lives > 0 and not getattr(state.game, 'won', False)
+        if role == 'guest' or not state.game.game_over or ended_alive:
             return 'retry'  # the guest sends nothing: the host's recording has both
         sound.stop_music()
         return game_over.show()
 
     run_session()
+    if lockstep.handing_over():  # pause menu > INVITE ONLINE: the same game, now with a friend
+        lockstep.run(lockstep.pending())
+        if state.game.quit_requested:
+            return 'quit'
+        if not state.game.game_over or (state.game.lives > 0 and not state.game.won):
+            return 'retry'
+        sound.stop_music()
+        return game_over.show()
 
     # Stop the music but keep the mixer running for the game over jingle
     sound.stop_music()

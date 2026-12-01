@@ -542,6 +542,24 @@ def _coop_host_start():
     lockstep.request('host')
 
 
+def _coop_invite_start():
+    """The friend is in: the game under way goes online, in lockstep (src/engine/lockstep.py)."""
+    from src.engine import lockstep
+    from src.services import coop_net
+
+    if not coop_net.room['guest_here']:
+        return
+    coop_net.start(lockstep.start_packet(state.settings.difficulty, under_way=True))
+    state.game.paused = False
+    lockstep.request('host')
+
+
+def _coop_invite_items():
+    """Pause menu > INVITE ONLINE: a room for this game."""
+    rows = _coop_host_items()
+    return [Item('START CO-OP', on_enter=_coop_invite_start) if item.name == 'START' else item for item in rows]
+
+
 def _coop_host_items():
     from src.services import coop_net
 
@@ -673,6 +691,11 @@ def _title_items():
 
 
 def _pause_items():
+    from src.engine import coop
+
+    # A second player from the middle of a game (no leaderboard for it any more)
+    alone = not coop.active() and root() == PAUSE
+    add = [Item('ADD PLAYER 2', on_enter=coop.add_local_player), Item('INVITE ONLINE', opens='coop_invite')]
     return [
         Item('RESUME', on_enter=handle_pause),
         Item('RESTART', on_enter=_restart),
@@ -681,6 +704,7 @@ def _pause_items():
         Item('BIRDPEDIA', opens='birdpedia'),
         Item('SETTINGS', opens='settings'),
         Item('FLOCK', opens='flock'),
+        *(add if alone else []),
         Item('MAIN MENU', on_enter=_main_menu),
     ]
 
@@ -1064,6 +1088,7 @@ SCREENS = {
         Screen('nettest', 'NETWORK TEST', _nettest_items, hint='select'),
         Screen('coop', 'CO-OP', _coop_items),
         Screen('coop_host', 'CO-OP ROOM', _coop_host_items, hint='select'),
+        Screen('coop_invite', 'INVITE A FRIEND', _coop_invite_items, hint='select'),
         Screen('coop_join', 'JOIN A ROOM', _coop_join_items),
     )
 }
@@ -1145,7 +1170,7 @@ def _back():
     if len(stack) <= 1:
         return
     leaving = stack.pop()[0]
-    if leaving in ('coop_host', 'coop_join'):
+    if leaving in ('coop_host', 'coop_join', 'coop_invite'):
         from src.services import coop_net
 
         coop_net.leave()  # the room is no more (the host's) / we are out of it (the guest)

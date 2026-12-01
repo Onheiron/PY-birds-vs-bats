@@ -484,11 +484,11 @@ def apply_save_data(data):
         _restore_game_state(data.get('game', {}))
         _restore_player_state(data.get('player', {}))
         coop = data.get('coop') or {}
-        if coop.get('active'):  # a CO-OP game: the second cursor where it was
-            state.coop.active = True
+        if coop.get('active'):
+            # A CO-OP game goes on alone (a second player can be added from the pause menu):
+            # no leaderboard for it any more
             state.coop.p2.lane = coop.get('p2_lane', state.coop.p2.lane)
-            state.coop.p2.selected_lane = coop.get('p2_selected')
-            state.coop.choice_owner = coop.get('choice_owner', 1)
+            state.game.ranked = None
         _restore_ui_state(data.get('ui', {}))
         _restore_settings(data.get('settings', {}))
 
@@ -622,6 +622,7 @@ def _build_game_dict():
         'mode': getattr(state.game, 'mode', 'normal'),
         'loop': getattr(state.game, 'loop', 1),
         'finale': bool(getattr(state.game, 'finale', False)),
+        'ranked': getattr(state.game, 'ranked', 'solo'),
         'challenge': getattr(state.game, 'challenge', None),
         'challenge_rules': dict(getattr(state.game, 'challenge_rules', None) or {}),
         'game_time': clock.now(),
@@ -780,6 +781,7 @@ def _restore_game_state(data):
         'mode',
         'loop',
         'finale',
+        'ranked',
         'challenge',
         'challenge_rules',
     ]:

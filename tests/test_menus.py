@@ -67,14 +67,16 @@ def test_every_submenu_is_reachable_from_a_root():
     game_state.meta.profile = None
     # The ONLINE question opens by itself at the first start (menus.ask_consent); the weekly
     # challenge's leaderboard is offered once the challenge has been read (online)
-    assert reachable | {'consent', 'leaderboard_challenge'} == set(menus.SCREENS)
+    # and INVITE ONLINE in the pause menu of a game under way, played alone
+    assert reachable | {'consent', 'leaderboard_challenge', 'coop_invite'} == set(menus.SCREENS)
 
 
 def test_cursor_wraps_and_back_returns_to_the_opening_item(sim):
     pause(sim)
     press_all(sim, ['UP'])
-    assert current() == ('pause', 7)  # wrapped to MAIN MENU
-    press_all(sim, ['UP', 'UP', 'ENTER'])  # SETTINGS (above FLOCK)
+    last = len(menus.current_screen().items()) - 1
+    assert current() == ('pause', last)  # wrapped to MAIN MENU
+    press_all(sim, ['UP', 'UP', 'UP', 'UP', 'ENTER'])  # SETTINGS (above FLOCK, ADD PLAYER 2, INVITE)
     assert current() == ('settings', 0)
     press_all(sim, ['DOWN', 'DOWN', 'ENTER'])  # CONTROLS
     assert current() == ('controls', 0)
@@ -266,7 +268,7 @@ def test_the_flock_menu_shows_base_power_ups_and_total(sim):
     flock = flock_pages.flock_page()
     assert any('Feather Brake' in line for line in flock['lines'])
     pause(sim)
-    press_all(sim, ['UP', 'UP', 'ENTER'])  # FLOCK (above MAIN MENU)
+    press_all(sim, ['UP', 'UP', 'UP', 'UP', 'ENTER'])  # FLOCK (above ADD PLAYER 2, INVITE, MAIN MENU)
     assert current() == ('flock', 0)
     press_all(sim, ['ENTER'])
     assert current()[0].startswith('flock_bird_')

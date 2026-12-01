@@ -45,6 +45,7 @@ MARGIN = 0.015  # seconds on top of the one-way trip
 WAIT_NOTICE = 1.5
 GIVE_UP = 15.0
 START_TIME = 1_800_000_000.0  # the games' clock starts here, on both sides
+AUTOSAVE_SECONDS = 30
 STATUS = "\033[38;5;250m"
 WARN = "\033[38;5;214m"
 
@@ -54,8 +55,9 @@ _pending = {'role': None}
 # --------------------------------------------------------------------------- starting
 
 
-def start_packet(difficulty):
-    """What the host sends the guest: everything both games start from."""
+def start_packet(difficulty, under_way=False):
+    """What the host sends the guest: everything both games start from (``under_way``: the
+    host's game as it is now, a friend invited in the middle of it)."""
     profile = copy.deepcopy(state.meta.profile or meta.new_profile())
     settings = {k: copy.deepcopy(getattr(state.settings, k)) for k in recorder.GAMEPLAY_SETTINGS}
     settings['difficulty'] = int(difficulty)
@@ -70,6 +72,7 @@ def start_packet(difficulty):
                 'profile': profile,
                 'settings': settings,
                 'version': _version(),
+                'save': save_manager.snapshot() if under_way else None,
             }
         )
     }
@@ -82,9 +85,15 @@ def _version():
 
 
 def request(role):
-    """Start the lockstep game as 'host' or 'guest' (from the room screens)."""
+    """Start the lockstep game as 'host' or 'guest' (from the room screens, or the pause menu)."""
     _pending['role'] = role
     state.ui.show_title = False
+
+
+def handing_over():
+    """A game under way goes online (pause menu > INVITE ONLINE): its session ends, the
+    lockstep takes it from here."""
+    return _pending['role'] == 'host'
 
 
 def pending():
@@ -96,11 +105,14 @@ def _set_up(start):
     """Both sides: the same game, from the same start."""
     constants.reload_for_difficulty(start['difficulty'])
     state.meta.profile = copy.deepcopy(start['profile'])
-    state.init(start['seed'])
+    if start.get('save'):
+        save_manager.apply_save_data(copy.deepcopy(start['save']))  # the host's game, as it is
+    else:
+        state.init(start['seed'])
     save_manager.load_default_settings()
     for key, value in start['settings'].items():
         setattr(state.settings, key, copy.deepcopy(value))
-    coop.start(online=coop_net.room['role'])
+    coop.start(online=coop_net.room['role'], joining=bool(start.get('save')))
     state.ui.show_title = False
     state.ui.menu_stack = []
 
@@ -243,6 +255,7 @@ def run(role):
         waiting_since = None
         opened = False
         solo = False  # the host, after the guest left: alone, no beats, no delay
+        last_save = real_time()
         while not state.game.game_over:
             own = guard.filter(read_keys())
             if 'QUIT' in own:
@@ -282,6 +295,9 @@ def run(role):
             if beats.frame >= beats.length:
                 beats.close(host)
                 opened = False
+            if host and not state.game.paused and real_time() - last_save >= AUTOSAVE_SECONDS:
+                save_manager.save_game(0)  # the host keeps the game, as any other (CONTINUE: alone)
+                last_save = real_time()
             if not state.coop.active:  # the guest chose MAIN MENU (a key: on both games)
                 if not host:
                     ended = 'left'

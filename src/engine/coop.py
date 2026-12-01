@@ -26,11 +26,24 @@ def active():
     return bool(getattr(state.coop, 'active', False))
 
 
-def start(online=None):
-    """Make the game just started a co-op one (the second cursor on the other side)."""
+def start(online=None, joining=False):
+    """Make the game a co-op one (the second cursor on the other side). From its start it is
+    ranked on the CO-OP leaderboards; ``joining`` a game under way, it is ranked nowhere."""
     state.coop.active = True
     state.coop.online = online
     state.coop.p2.lane = max(0, constants.layout.num_lanes - 3)
+    state.game.ranked = None if joining else 'coop'
+
+
+def add_local_player():
+    """Pause menu > ADD PLAYER 2: a second cursor on this machine, from now on (no leaderboard)."""
+    from src.engine.actions import handle_pause
+    from src.engine.notifications import notify
+
+    start(joining=True)
+    state.ui.menu_stack = []
+    handle_pause()  # back to the game
+    notify('Player 2 joined: a 2nd pad or J L I K O. No leaderboard for this game.', title='CO-OP:')
 
 
 def local_keys(keys):
@@ -47,6 +60,7 @@ def second_player_leaves():
 
     state.coop.active = False
     state.coop.p2.selected_lane = None
+    state.game.ranked = None  # the players changed: no leaderboard
     state.game.paused = False
     state.ui.menu_stack = []
     notify('Player 2 left: the game goes on.', title='CO-OP:')

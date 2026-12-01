@@ -236,6 +236,7 @@ def _new_game():
         loop=1,  # endless: how many times round the six worlds (1: the first)
         finale=False,  # the end of the sixth world was reached (the ENDLESS / FINISH choice offered)
         won=False,  # finished at the end of the sixth world
+        ranked='solo',  # its leaderboards: 'solo', 'coop' (two players all along) or None (players changed)
     )
 
 
