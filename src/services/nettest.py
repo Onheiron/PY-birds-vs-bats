@@ -83,11 +83,10 @@ class Writer:
 
     def __init__(self, url):
         import http.client
+        import ssl
         import urllib.parse
 
         from src.services import net
-
-        import ssl
 
         parts = urllib.parse.urlsplit(url)
         self.path = parts.path + ('?' + parts.query if parts.query else '')
