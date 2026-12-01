@@ -238,7 +238,7 @@ def unpack(archive, into):
             _safe_members(t.getnames(), into)
             t.extractall(into, filter='tar')  # members checked above too
     for path in sorted(into.rglob('*'), key=lambda p: len(p.parts)):
-        if path.name == 'BVB.app' and path.is_dir():
+        if path.name in ('BVB.app', 'BVB Alpha.app') and path.is_dir():
             return path
         if path.name in ('BVB', 'BVB.exe') and path.is_file():
             return path.parent
