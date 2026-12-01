@@ -44,10 +44,30 @@ def _tell_once():
         notify(f'No audio: {unavailable_reason()}', duration_frames=200)
 
 
+# CO-OP online: the effects the host played since its last state, for the guest to play too
+heard = []
+
+
 def play_sfx(name):
     """Play a sound effect if audio is available and SFX is enabled."""
+    if getattr(state.coop, 'online', None) == 'host' and len(heard) < 32:
+        heard.append(name)
     if _backend is not None and state.settings.sfx_enabled:
         _backend.play_sfx(name)
+
+
+def follow_game(before):
+    """CO-OP online, the guest: the music follows the host's game (world, gear, flock, pause);
+    ``before``: (world, gear) of the state drawn before."""
+    if _backend is None or not state.settings.music_enabled:
+        return
+    world, gear = before
+    if state.game.level_group != world:
+        _backend.update_music_for_biome(state.game.level_group)
+    if state.game.speed != gear:
+        _backend.update_tempo_for_gear(state.game.speed)
+    sync_active_birds()
+    follow_pause(state.game.paused)
 
 
 def apply_music_setting():

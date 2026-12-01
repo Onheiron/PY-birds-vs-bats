@@ -23,8 +23,12 @@ def test_the_guest_draws_the_hosts_state_with_its_own_cursor():
     with Simulation(seed=4, level=3, key_rate=0.3) as sim:
         sim.run(600)
         coop.start(online='host')
+        from src.services import sound
+
+        sound.play_sfx('egg')  # heard on the host: sent with the state
         score, lanes = int(state.game.score), list(state.birds.random_lanes)
         packed = coop_net.pack_state()
+        assert coop_net.unpack_state(packed)['sfx'] == ['egg'] and sound.heard == []
         assert len(packed) < 8000  # a few KB, ten times a second
     with Simulation(seed=99, key_rate=0):
         state.coop.p2.lane = 1  # where the guest has its cursor now

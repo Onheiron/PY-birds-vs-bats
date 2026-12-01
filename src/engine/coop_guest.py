@@ -33,6 +33,7 @@ def pending():
 def _apply(snapshot):
     """Draw the host's state: its game in our namespaces, our cursor where we have it."""
     lane, selected = state.coop.p2.lane, state.coop.p2.selected_lane
+    before = (state.game.level_group, state.game.speed)
     data = coop_net.unpack_state(snapshot)
     save_manager.apply_save_data(data)
     state.game.paused = bool(data.get('game', {}).get('paused'))
@@ -40,6 +41,10 @@ def _apply(snapshot):
     state.coop.online = 'guest'
     state.coop.p2.lane, state.coop.p2.selected_lane = lane, selected
     state.ui.show_title = False
+    # What the host heard, heard here (each effect once a state), and the music following its game
+    for name in dict.fromkeys(data.get('sfx') or []):
+        sound.play_sfx(name)
+    sound.follow_game(before)
 
 
 def _predict(key):

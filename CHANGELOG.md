@@ -4,6 +4,10 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.0a7
+
+- CO-OP online: the guest hears the game too (effects and the music following it).
+
 ## 2.7.0a6
 
 - CO-OP: two players, two cursors, one flock. LOCAL on one machine (a second pad, or J L I K O).

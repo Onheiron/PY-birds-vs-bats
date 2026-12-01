@@ -277,6 +277,9 @@ def pack_state():
     data = save_manager.snapshot()
     data.pop('random_state', None)  # the guest draws, it does not play
     data['game']['paused'] = bool(state.game.paused)
+    from src.services import sound
+
+    data['sfx'], sound.heard[:] = list(sound.heard), []  # what the host heard since: the guest plays it
     raw = json.dumps(data, separators=(',', ':')).encode()
     return base64.b64encode(zlib.compress(raw, 6)).decode('ascii')
 
