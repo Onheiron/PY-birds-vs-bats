@@ -16,11 +16,19 @@
         "guest": {
           ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('rooms/' + $code + '/host').exists()"
         },
-        "version": { ".write": "auth != null && root.child('rooms/' + $code + '/host').val() === auth.uid" },
-        "status": { ".write": "auth != null && root.child('rooms/' + $code + '/host').val() === auth.uid" },
-        "start": { ".write": "auth != null && root.child('rooms/' + $code + '/host').val() === auth.uid" },
-        "state": { ".write": "auth != null && root.child('rooms/' + $code + '/host').val() === auth.uid" },
-        "cmd": {
+        "version": {
+          ".write": "auth != null && root.child('rooms/' + $code + '/host').val() === auth.uid"
+        },
+        "status": {
+          ".write": "auth != null && root.child('rooms/' + $code + '/host').val() === auth.uid"
+        },
+        "start": {
+          ".write": "auth != null && root.child('rooms/' + $code + '/host').val() === auth.uid"
+        },
+        "h": {
+          ".write": "auth != null && root.child('rooms/' + $code + '/host').val() === auth.uid"
+        },
+        "g": {
           ".write": "auth != null && root.child('rooms/' + $code + '/guest').val() === auth.uid"
         }
       }

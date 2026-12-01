@@ -11,9 +11,9 @@ from src.core import state
 from src.engine import (
     clock,
     coop,
-    coop_guest,
     events,
     input_handler,
+    lockstep,
     menus,
     meta,
     progression,
@@ -125,8 +125,8 @@ def run_title_screen():
         while state.ui.show_title and not state.game.quit_requested:
             for key in read_keys():
                 input_handler.process_input(key)
-            if coop_net.room['role'] == 'guest' and coop_net.room['status'] == 'playing':
-                coop_guest.request()  # the host started: its game, here
+            if coop_net.room['role'] == 'guest' and coop_net.room['status'] == 'playing' and coop_net.room['start']:
+                lockstep.request('guest')  # the host started: the same game, here
             render_title_screen()
             clock.wait()
     except KeyboardInterrupt:
@@ -166,10 +166,7 @@ def run_session():
         while not state.game.game_over:
             held = state.game.paused or state.choice.active is not None
             now = frame_time.tick(held)
-            keys = coop.local_keys(read_keys())
-            if state.coop.online == 'host':
-                keys += coop_net.pending_keys()  # the guest's, as the second player's
-            keys = guard.filter(keys)
+            keys = guard.filter(coop.local_keys(read_keys()))
             record.frame(now, keys, held)
             for key in keys:
                 input_handler.process_input(key)
@@ -180,8 +177,6 @@ def run_session():
                 save_manager.save_game(0)  # Slot 0 = autosave
                 last_autosave = time.time()
 
-            if state.coop.online == 'host':
-                coop_net.offer_state(state.game.frame_count)  # to the guest, a few times a second
             render.render_game()
             clock.wait()
     except KeyboardInterrupt:
@@ -202,8 +197,6 @@ def run_session():
         meta.end_run()
         analytics.game_ended()
         state.ui.last_recording = record.save()
-        if state.coop.online == 'host':
-            coop_net.finish()  # the guest sees it end
 
 
 def run_game():
@@ -218,9 +211,15 @@ def run_game():
     if replay is not None:  # TITLE > REPLAYS: watch a recorded game, then back to the list
         replay_view.watch(*replay)
         return 'quit' if state.game.quit_requested else 'retry'
-    if coop_guest.pending():  # CO-OP online, as the guest: the host's game, drawn here
-        coop_guest.run()
-        return 'quit' if state.game.quit_requested else 'retry'
+    role = lockstep.pending()
+    if role is not None:  # CO-OP online: both play the same game, in beats
+        lockstep.run(role)
+        if state.game.quit_requested:
+            return 'quit'
+        if role == 'guest' or not state.game.game_over or state.game.lives > 0:
+            return 'retry'  # the guest sends nothing: the host's recording has both
+        sound.stop_music()
+        return game_over.show()
 
     run_session()
 

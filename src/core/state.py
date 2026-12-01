@@ -281,6 +281,7 @@ def _new_coop():
         last_touch={},  # bird -> 1 or 2: the player who bounced or swapped it last
         egg_owners=[],  # who picks the cards of each egg taken and not offered yet (in order)
         choice_owner=1,  # the player who picks the cards on screen
+        desync=False,  # online: the two games differed once (src/engine/lockstep.py)
     )
 
 

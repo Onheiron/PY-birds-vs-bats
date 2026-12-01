@@ -1,51 +1,44 @@
-"""CO-OP online, through Firebase's Realtime Database (src/services/rtdb.py).
+"""CO-OP online, through Firebase's Realtime Database (src/services/rtdb.py): the network side
+of the lockstep (src/engine/lockstep.py).
 
 A room is ``rooms/<CODE>`` (four letters): the host creates it, the guest joins it with the
-code (database.rules.json lets only the two of them read it, and each write only their
-part). Then:
+code (database.rules.json lets only the two of them read it, and each write only its part):
 
-- the host plays the only real game (src/engine/loop.py), with no delay at all;
-- the guest sends its keys to ``rooms/<CODE>/cmd`` (one child each, time-ordered): the host
-  reads them as the second player's (``2:UP``...: src/engine/coop.py), records them and
-  applies them on the tick they arrive (UP acts on the bird in the guest's lane then:
-  bounce, power, or nothing; swaps in the order they come);
-- the host sends the game's state to ``rooms/<CODE>/state`` SNAPSHOTS_PER_SECOND times a
-  second (the save data, compressed: about 2 KB); the guest draws it, its own cursor moved
-  at once on its screen (run_guest).
+- ``host``, ``guest``: the two players; ``version``: the host's (the guest's must match);
+- ``status``: waiting, playing, over; ``start``: what the host started (seed, difficulty,
+  its upgrades and settings: both games begin identical);
+- ``h/<beat>``, ``g/<beat>``: each player's keys of a beat (and the host's: the beat's length),
+  a checksum of the game; written by that player only.
 
-The host's recording holds both players' keys: a co-op game is verified like any other.
+Both players run the very same game; a beat starts only when both players' keys of it are
+here. Each side listens to the whole room: the other's beats arrive, and its own come back
+too, which times the round trip (the host sets the beats' length from it).
 """
 
-import base64
-import collections
 import contextlib
-import json
 import random
 import threading
 import time
-import zlib
 
 from src import __version__
-from src.core import state
 
 LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'  # no I, O: never misread
-SNAPSHOTS_PER_SECOND = 10
-GUEST_KEYS = ('LEFT', 'RIGHT', 'UP', 'DOWN', 'SPACE', 'ENTER', 'POWER', 'r', 's', 'p', 'P', 'ESC')
 
 room = {
     'code': None,
     'role': None,  # 'host' or 'guest'
     'guest_here': False,
-    'status': None,  # 'waiting', 'playing', 'over'
-    'start': None,  # what the host started: {seed, difficulty}
+    'status': None,  # 'creating', 'joining', 'waiting', 'playing', 'over'
+    'start': None,  # what the host started
     'error': None,
     'version': None,
 }
-_commands = collections.deque()  # the guest's keys, for the host
-_latest = {'snapshot': None, 'at': 0.0}  # the last state the guest received
-_sender = {'snapshot': None}
+beats = {'h': {}, 'g': {}}  # side -> {beat: packet}
+_sent_at = {}  # our beat -> when we wrote it (its echo times the round trip)
+round_trips = []  # seconds, the latest last
 _streams = []
 _writer = {'w': None}
+_outbox = {'queue': None}
 
 
 def _w():
@@ -63,14 +56,20 @@ def _uid():
     return online.account()['uid']
 
 
+def side():
+    """Our side's key in the room: 'h' for the host, 'g' for the guest."""
+    return 'h' if room['role'] == 'host' else 'g'
+
+
 def reset():
     for stream in _streams:
         stream.stop()
     _streams.clear()
-    _commands.clear()
-    _latest.update(snapshot=None, at=0.0, n=0)
-    _sender['snapshot'] = None
-    _sender['running'] = False
+    beats['h'].clear()
+    beats['g'].clear()
+    _sent_at.clear()
+    round_trips.clear()
+    _outbox['queue'] = None
     room.update(code=None, role=None, guest_here=False, status=None, start=None, error=None, version=None)
 
 
@@ -121,74 +120,27 @@ def _create():
     room['error'] = 'could not make a room'
 
 
-def start_game(difficulty):
-    """The host starts the co-op game: the guest follows (its seed and difficulty)."""
-    room['status'] = 'playing'
-    room['start'] = {'seed': int(state.game_seed), 'difficulty': int(difficulty)}
+def start(start_packet):
+    """The host starts: the guest gets what both games begin from."""
+    room.update(status='playing', start=start_packet)
     code = room['code']
 
     def tell():
-        _w().put(f'rooms/{code}/start', room['start'])
+        _w().put(f'rooms/{code}/start', start_packet)
         _w().put(f'rooms/{code}/status', 'playing')
 
     _in_background(tell)
 
 
-def pending_keys():
-    """The guest's keys arrived since the last frame, as the second player's (host)."""
-    from src.engine import coop
-
-    keys = []
-    while _commands:
-        keys.append(coop.PREFIX + _commands.popleft())
-    return keys
-
-
-def offer_state(frame):
-    """Every few frames the host hands the game's state to the sender (the latest only)."""
-    if frame % max(1, 60 // SNAPSHOTS_PER_SECOND):
-        return
-    _sender['seq'] = _sender.get('seq', 0) + 1
-    _sender['snapshot'] = {'n': _sender['seq'], 's': pack_state()}  # numbered: two may cross
-    if not _sender.get('running'):
-        _sender_start()
-
-
-SENDERS = 2  # connections sending the state side by side: one waits for its answer, the other sends
-
-
-def _sender_start():
-    from src.services import rtdb
-
-    lock = threading.Lock()
-
-    def run():
-        code, writer = room['code'], rtdb.Writer()
-        while room['role'] == 'host' and room['status'] == 'playing':
-            with lock:
-                snapshot, _sender['snapshot'] = _sender['snapshot'], None
-            if snapshot is not None:
-                try:
-                    writer.put(f'rooms/{code}/state', snapshot)
-                except Exception as error:
-                    room['error'] = _reason(error)
-            time.sleep(0.005)
-        writer.close()
-
-    _sender['running'] = True
-    for _ in range(SENDERS):
-        threading.Thread(target=run, daemon=True).start()
-
-
 def finish():
-    """The host's game is over: the guest is told, the room goes."""
-    if room['role'] != 'host' or not room['code']:
+    """The game is over (or left): the other is told (by the host), the room is left."""
+    code, role = room['code'], room['role']
+    if not code:
         return
-    code = room['code']
     room['status'] = 'over'
-    _sender['running'] = False
-    with contextlib.suppress(Exception):  # offline: the guest sees the host's state stop
-        _w().put(f'rooms/{code}/status', 'over')
+    if role == 'host':
+        with contextlib.suppress(Exception):  # offline: the other stops hearing from us all the same
+            _w().put(f'rooms/{code}/status', 'over')
     reset()
 
 
@@ -222,13 +174,52 @@ def _join(code):
     _listen(code)
 
 
-def send_key(key):
-    """A key of the guest, to the host (in the background, in order)."""
-    code = room['code']
-    _in_background(lambda: _w().post(f'rooms/{code}/cmd', {'k': key}))
+# --------------------------------------------------------------------------- the beats
 
 
-# --------------------------------------------------------------------------- both
+def send_beat(beat, packet):
+    """Our packet of a beat: kept at once (we never wait for our own), written in the background."""
+    import queue
+
+    beats[side()][beat] = packet
+    if _outbox['queue'] is None:
+        _outbox['queue'] = queue.Queue()
+        code, q = room['code'], _outbox['queue']
+
+        def run():
+            from src.services import rtdb
+
+            writer = rtdb.Writer()
+            while room['code'] == code:
+                try:
+                    number, body = q.get(timeout=0.5)
+                except queue.Empty:
+                    continue
+                try:
+                    _sent_at[number] = time.monotonic()
+                    writer.put(f'rooms/{code}/{side()}/{number}', body)
+                except Exception as error:
+                    room['error'] = _reason(error)
+            writer.close()
+
+        threading.Thread(target=run, daemon=True).start()
+    _outbox['queue'].put((beat, packet))
+
+
+def have(beat):
+    """Both packets of ``beat`` are here."""
+    return beat in beats['h'] and beat in beats['g']
+
+
+def round_trip():
+    """The recent round trip to the database (median of the last ones), seconds; None yet."""
+    if not round_trips:
+        return None
+    recent = sorted(round_trips[-15:])
+    return recent[len(recent) // 2]
+
+
+# --------------------------------------------------------------------------- the room's events
 
 
 def _listen(code):
@@ -251,38 +242,21 @@ def _on_event(kind, path, data):
         room['status'] = data
     elif name == 'start' and room['role'] == 'guest':
         room['start'] = data
-    elif name == 'state' and room['role'] == 'guest' and isinstance(data, dict) and data.get('s'):
-        if int(data.get('n', 0)) > _latest.get('n', 0):  # an older one overtaken on the way: dropped
-            _latest.update(snapshot=data['s'], n=int(data.get('n', 0)), at=time.monotonic())
-    elif name == 'cmd' and room['role'] == 'host' and data:
-        if len(parts) == 1 and isinstance(data, dict):  # several at once
-            for key_id in sorted(data):
-                _queue((data[key_id] or {}).get('k'))
+    elif name in ('h', 'g') and data is not None:
+        if len(parts) == 1:  # several beats at once (a list when the keys are 0, 1, 2...)
+            items = data.items() if isinstance(data, dict) else enumerate(data)
+            for number, packet in items:
+                if packet is not None:
+                    _beat(name, int(number), packet)
         else:
-            _queue((data or {}).get('k') if isinstance(data, dict) else None)
+            _beat(name, int(parts[1]), data)
 
 
-def _queue(key):
-    if key in GUEST_KEYS:
-        _commands.append(key)
-
-
-# --------------------------------------------------------------------------- the state
-
-
-def pack_state():
-    """The game's state as the guest needs it to draw (the save data, compressed, base64)."""
-    from src.services import save_manager
-
-    data = save_manager.snapshot()
-    data.pop('random_state', None)  # the guest draws, it does not play
-    data['game']['paused'] = bool(state.game.paused)
-    from src.services import sound
-
-    data['sfx'], sound.heard[:] = list(sound.heard), []  # what the host heard since: the guest plays it
-    raw = json.dumps(data, separators=(',', ':')).encode()
-    return base64.b64encode(zlib.compress(raw, 6)).decode('ascii')
-
-
-def unpack_state(text):
-    return json.loads(zlib.decompress(base64.b64decode(text)))
+def _beat(name, number, packet):
+    if name == side():
+        sent = _sent_at.pop(number, None)
+        if sent is not None:  # our own beat back: the round trip
+            round_trips.append(time.monotonic() - sent)
+            del round_trips[:-60]
+        return
+    beats[name][number] = packet

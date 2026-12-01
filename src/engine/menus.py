@@ -523,17 +523,18 @@ def _coop_items():
 
 
 def _coop_host_start():
-    """The host starts the co-op game; the guest follows."""
-    from src.engine import coop
+    """The host starts the co-op game; the guest's starts from the same (src/engine/lockstep.py)."""
+    from src.engine import lockstep, meta
     from src.services import coop_net
 
     if not coop_net.room['guest_here']:
         return
-    _new_game()
-    if state.ui.show_title:
-        return  # a locked difficulty
-    coop.start(online='host')
-    coop_net.start_game(state.settings.difficulty)
+    name = DIFFICULTY_NAMES[state.settings.difficulty]
+    if not meta.difficulty_unlocked(name):
+        notify(meta.unlock_goal(name), title=f'{name} is locked:')
+        return
+    coop_net.start(lockstep.start_packet(state.settings.difficulty))
+    lockstep.request('host')
 
 
 def _coop_host_items():

@@ -4,6 +4,12 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.0a8
+
+- CO-OP online in lockstep: both players run the same game, in beats that follow the network.
+- The same delay for both; if one lags, the game waits for both (nobody misses anything).
+- Both hear and see everything; a check warns if the two games ever differ.
+
 ## 2.7.0a7
 
 - CO-OP online: the guest hears the game too (effects and the music following it).
