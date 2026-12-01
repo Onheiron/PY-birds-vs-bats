@@ -20,7 +20,6 @@ import random
 import threading
 import time
 
-
 LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'  # no I, O: never misread
 # What two games must share to play together: the gameplay (src/engine/replays.py) and how
 # co-op handles the keys. Raise PROTOCOL when the co-op rules change (the second cursor's keys,
@@ -32,6 +31,7 @@ def compatibility():
     from src.engine import replays
 
     return f'game {replays.REPLAY_VERSION} co-op {PROTOCOL}'
+
 
 room = {
     'code': None,
