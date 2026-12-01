@@ -40,6 +40,18 @@ def local_keys(keys):
     return [f'{PREFIX}{KEYBOARD_P2[k]}' if k in KEYBOARD_P2 else k for k in keys]
 
 
+def second_player_leaves():
+    """The second player chose MAIN MENU: out of the game, which goes on for the first alone
+    (a key like any other: both games, and the replays, do it on the same frame)."""
+    from src.engine.notifications import notify
+
+    state.coop.active = False
+    state.coop.p2.selected_lane = None
+    state.game.paused = False
+    state.ui.menu_stack = []
+    notify('Player 2 left: the game goes on.', title='CO-OP:')
+
+
 def split(key):
     """(player, key): '2:UP' -> (2, 'UP'); any other key -> (1, key)."""
     if isinstance(key, str) and key.startswith(PREFIX):

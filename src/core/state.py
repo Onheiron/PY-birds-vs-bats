@@ -284,6 +284,7 @@ def _new_coop():
         egg_owners=[],  # who picks the cards of each egg taken and not offered yet (in order)
         choice_owner=1,  # the player who picks the cards on screen
         desync=False,  # online: the two games differed once (src/engine/lockstep.py)
+        acting=1,  # the player whose key is being handled
     )
 
 

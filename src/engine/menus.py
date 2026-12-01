@@ -191,6 +191,11 @@ def _restart():
 
 
 def _main_menu():
+    from src.engine import coop
+
+    if coop.active() and state.coop.acting == 2:
+        coop.second_player_leaves()  # the game goes on, the first player alone
+        return
     state.game.paused = False
     state.ui.show_title = True
     state.ui.menu_stack = [[TITLE, 0]]

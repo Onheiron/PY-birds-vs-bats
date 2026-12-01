@@ -4,6 +4,13 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.0a10
+
+- At the end of the sixth world: go on in ENDLESS (your result is sent first) or finish, won.
+- CO-OP: both players use the pause menu; player 2's MAIN MENU leaves, the game goes on.
+- No tutorial in co-op.
+- PEACEFUL and LEGENDARY have their own birds in the eggs (the tables were ignored).
+
 ## 2.7.0a9
 
 - CO-OP online: the guest's cursor moves (its keys were lost on the way).

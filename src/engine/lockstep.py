@@ -197,6 +197,17 @@ def checksum():
 # --------------------------------------------------------------------------- the game
 
 
+def _solo_frame(virtual, record, session, keys):
+    """A frame of the host alone: its keys play at once."""
+    held = state.game.paused or state.choice.active is not None or state.ui.tip is not None
+    if not held:
+        virtual.now += FRAME_DT
+    record.frame(virtual.now, keys, held)
+    for key in keys:
+        input_handler.process_input(key)
+    session.step()
+
+
 class _Clock:
     def __init__(self, start):
         self.now = start
@@ -231,13 +242,20 @@ def run(role):
         session, frames, guard, beats = Session(), FrameClock(), KeyGuard(), Beats()
         waiting_since = None
         opened = False
+        solo = False  # the host, after the guest left: alone, no beats, no delay
         while not state.game.game_over:
             own = guard.filter(read_keys())
             if 'QUIT' in own:
                 state.game.quit_requested = True
                 ended = 'left'
-                coop_net.send_beat(beats.beat + DELAY, {'bye': 1})  # the other stops at once
+                if not solo:
+                    coop_net.send_beat(beats.beat + DELAY, {'bye': 1})  # the other stops at once
                 break
+            if solo:
+                _solo_frame(virtual, record, session, own)
+                render.render_game()
+                frames.wait()
+                continue
             beats.gather(own)  # as pressed: the guest's become the second cursor's when they play
             if not opened:
                 if not beats.ready():
@@ -264,6 +282,12 @@ def run(role):
             if beats.frame >= beats.length:
                 beats.close(host)
                 opened = False
+            if not state.coop.active:  # the guest chose MAIN MENU (a key: on both games)
+                if not host:
+                    ended = 'left'
+                    break
+                solo = True
+                coop_net.finish()  # the room is done; the game is not
             render.render_game()
             frames.wait()
     finally:

@@ -91,3 +91,20 @@ def test_no_tutorial_in_co_op():
         coop.start()
         assert not tutorial.enabled()
         assert not tutorial.show('bounce')
+
+
+def test_both_players_drive_the_pause_menu_and_the_second_one_can_leave():
+    from src.engine import menus
+
+    with Simulation(seed=1, key_rate=0):
+        coop.start()
+        input_handler.process_input('2:p')
+        assert state.game.paused
+        menus.ensure_pause_root()
+        items = [item.name for item in menus.current_screen().items()]
+        main = items.index('MAIN MENU')
+        for _ in range(main):
+            input_handler.process_input('2:DOWN')
+        input_handler.process_input('2:ENTER')
+        assert not coop.active() and not state.game.paused and not state.game.game_over
+        assert not state.ui.show_title  # the game goes on, the first player alone

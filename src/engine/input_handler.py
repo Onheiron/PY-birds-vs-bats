@@ -21,16 +21,15 @@ def process_input(key):
     number, key = coop.split(key)
     if number == 2 and not coop.active():
         return
-    if number == 2 and (state.ui.show_title or state.game.paused or state.ui.tip is not None):
-        if key in ('P', 'p') and not state.ui.show_title and state.ui.tip is None:
-            pass  # either player resumes
-        else:
-            return  # menus and tips are the first player's
+    if number == 2 and (state.ui.show_title or state.ui.tip is not None):
+        return  # the title and the tips are the first player's (the pause menu is both's)
     if state.choice.active is not None and not coop.keys_for_choice(number) and key not in ('P', 'p'):
         return  # the other player picks these cards
     coop.touch(number, key.upper() if isinstance(key, str) and len(key) == 1 else key)
+    state.coop.acting = number  # who pressed it (MAIN MENU: the second player only leaves)
     with coop.as_player(number):
         _process(key)
+    state.coop.acting = 1
 
 
 def _process(key):
