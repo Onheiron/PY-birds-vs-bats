@@ -115,11 +115,12 @@ if sys.platform == 'darwin':
         coll,
         name='BVB.app',
         icon=os.path.join(ROOT, 'media', 'icons', ICON_NAME + '.icns'),
-        bundle_identifier='io.github.onheiron.bvb',
+        # An alpha is another app: it never replaces the release (renamed BVB Alpha.app when packed)
+        bundle_identifier='io.github.onheiron.bvb' + ('.alpha' if ICON_NAME == 'bvb_alpha' else ''),
         version=__version__,
         info_plist={
-            'CFBundleName': 'BVB',
-            'CFBundleDisplayName': 'BVB - Birds vs Bats',
+            'CFBundleName': 'BVB Alpha' if ICON_NAME == 'bvb_alpha' else 'BVB',
+            'CFBundleDisplayName': 'BVB Alpha' if ICON_NAME == 'bvb_alpha' else 'BVB - Birds vs Bats',
             'CFBundleShortVersionString': __version__,
             'NSHighResolutionCapable': True,
             'LSApplicationCategoryType': 'public.app-category.arcade-games',

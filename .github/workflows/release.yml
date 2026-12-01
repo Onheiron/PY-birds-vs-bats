@@ -102,8 +102,11 @@ jobs:
         run: |
           name="BVB-${{ needs.verify.outputs.version }}-${{ matrix.name }}"
           mkdir "$name"
+          # An alpha unpacks next to the release, never over it: BVB Alpha.app / BVB-Alpha-<version>
+          app="BVB.app"
+          if [ "${{ needs.verify.outputs.prerelease }}" = "true" ]; then app="BVB Alpha.app"; fi
           if [ "${{ runner.os }}" = "macOS" ]; then
-            cp -R dist/BVB.app "$name/"
+            cp -R dist/BVB.app "$name/$app"
           else
             cp -R dist/BVB/. "$name/"
           fi
