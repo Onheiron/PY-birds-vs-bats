@@ -20,9 +20,18 @@ import random
 import threading
 import time
 
-from src import __version__
 
 LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'  # no I, O: never misread
+# What two games must share to play together: the gameplay (src/engine/replays.py) and how
+# co-op handles the keys. Raise PROTOCOL when the co-op rules change (the second cursor's keys,
+# the menus, the beats): builds that differ only in what does not touch the game still meet.
+PROTOCOL = 1
+
+
+def compatibility():
+    from src.engine import replays
+
+    return f'game {replays.REPLAY_VERSION} co-op {PROTOCOL}'
 
 room = {
     'code': None,
@@ -113,7 +122,7 @@ def _create():
             if getattr(error, 'code', None) in (401, 403):
                 continue  # taken: another code
             raise
-        _w().put(f'rooms/{code}/version', __version__)
+        _w().put(f'rooms/{code}/version', compatibility())
         _w().put(f'rooms/{code}/status', 'waiting')
         room.update(code=code, status='waiting', error=None)
         _listen(code)
@@ -168,8 +177,8 @@ def _join(code):
     _w().put(f'rooms/{code}/guest', _uid())
     version = _w().get(f'rooms/{code}/version')
     room['version'] = version
-    if version != __version__:
-        room.update(status=None, error=f'the host has {version}, you {__version__}')
+    if version != compatibility():
+        room.update(status=None, error='the host has another version: update both')
         return
     room.update(status='waiting', error=None)
     _listen(code)

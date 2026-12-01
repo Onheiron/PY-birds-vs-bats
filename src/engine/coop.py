@@ -73,6 +73,21 @@ def as_player(number):
         state.player = one
 
 
+@contextmanager
+def as_seen_here():
+    """Drawing: everyone sees their own cursor as the first (the normal one) and the other's
+    pink. On the guest's screen the two are swapped while the frame is drawn (only then)."""
+    if not (active() and state.coop.online == 'guest'):
+        yield
+        return
+    one, two = state.player, state.coop.p2
+    state.player, state.coop.p2 = two, one
+    try:
+        yield
+    finally:
+        state.player, state.coop.p2 = one, two
+
+
 def cursor(number):
     return state.coop.p2 if number == 2 else state.player
 

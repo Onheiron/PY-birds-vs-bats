@@ -108,3 +108,24 @@ def test_both_players_drive_the_pause_menu_and_the_second_one_can_leave():
         input_handler.process_input('2:ENTER')
         assert not coop.active() and not state.game.paused and not state.game.game_over
         assert not state.ui.show_title  # the game goes on, the first player alone
+
+
+def test_on_the_guests_screen_its_own_cursor_is_the_normal_one():
+    from src.ui import render
+
+    with Simulation(seed=1, key_rate=0):
+        coop.start(online='guest')
+        state.player.lane, state.coop.p2.lane = 1, 7
+        seen = {}
+        real = render._render_game
+
+        def look():
+            seen['normal'], seen['pink'] = state.player.lane, state.coop.p2.lane
+
+        render._render_game = look
+        try:
+            render.render_game()
+        finally:
+            render._render_game = real
+        assert seen == {'normal': 7, 'pink': 1}  # the guest's own (the second) drawn as the normal one
+        assert (state.player.lane, state.coop.p2.lane) == (1, 7)  # the game itself untouched

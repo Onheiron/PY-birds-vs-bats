@@ -40,6 +40,13 @@ OVERLAYS = []
 
 def render_game():
     """Main render function using differential framebuffer."""
+    from src.engine import coop
+
+    with coop.as_seen_here():  # CO-OP online: our cursor the normal one, the other's pink
+        _render_game()
+
+
+def _render_game():
     fb = get_framebuffer()
 
     # Render all components to framebuffer
