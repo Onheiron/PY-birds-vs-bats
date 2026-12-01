@@ -161,6 +161,18 @@ def run_session():
     clock = FrameClock()
     last_autosave = time.time()
 
+    def send_so_far(**_fields):
+        """The end of the sixth world, going on in ENDLESS: the game as it stands, to the leaderboard."""
+        from src.engine.notifications import notify
+        from src.services import online
+
+        path = record.save()
+        if path and online.enabled():
+            online.send_in_background(path, (state.meta.profile or {}).get('player_name', ''))
+            notify('Your result is on its way to the leaderboard.', title='The six worlds:')
+
+    events.on('run_complete', send_so_far)
+
     guard = KeyGuard()
     try:
         while not state.game.game_over:
@@ -184,9 +196,9 @@ def run_session():
         state.game.quit_requested = True
     finally:
         time.time = real_time
-        if state.game.lives <= 0:
+        if state.game.lives <= 0 or getattr(state.game, 'won', False):
             if save_manager.checkpoints_enabled:  # never in headless runs (the bot, the tests)
-                save_manager.delete_save(0)  # a lost game cannot be continued
+                save_manager.delete_save(0)  # a lost (or finished) game cannot be continued
         else:
             # Quit or back to the title: keep the game for CONTINUE
             was_title = state.ui.show_title
@@ -197,6 +209,7 @@ def run_session():
         meta.end_run()
         analytics.game_ended()
         state.ui.last_recording = record.save()
+        events.off('run_complete', send_so_far)
 
 
 def run_game():
@@ -226,7 +239,7 @@ def run_game():
     # Stop the music but keep the mixer running for the game over jingle
     sound.stop_music()
     real_game_over = state.game.game_over and not state.game.quit_requested and not state.ui.show_title
-    if real_game_over and sound.get_audio() is not None:
+    if real_game_over and sound.get_audio() is not None and not getattr(state.game, 'won', False):
         if state.settings.sfx_enabled:
             sound.play_sfx('game_over')  # the sad trombone...
         sound.play_screen_music('game_over')  # ...then the game over phrase and its calm loop

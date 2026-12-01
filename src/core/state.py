@@ -234,6 +234,8 @@ def _new_game():
         challenge=None,  # the weekly challenge's id, in a challenge game
         challenge_rules={},  # its rules: 'birds' {kind: weight} from the eggs, 'flock' [9 kinds]
         loop=1,  # endless: how many times round the six worlds (1: the first)
+        finale=False,  # the end of the sixth world was reached (the ENDLESS / FINISH choice offered)
+        won=False,  # finished at the end of the sixth world
     )
 
 

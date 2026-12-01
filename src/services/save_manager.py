@@ -621,6 +621,7 @@ def _build_game_dict():
         'meta_applied': getattr(state.game, 'meta_applied', False),
         'mode': getattr(state.game, 'mode', 'normal'),
         'loop': getattr(state.game, 'loop', 1),
+        'finale': bool(getattr(state.game, 'finale', False)),
         'challenge': getattr(state.game, 'challenge', None),
         'challenge_rules': dict(getattr(state.game, 'challenge_rules', None) or {}),
         'game_time': clock.now(),
@@ -778,6 +779,7 @@ def _restore_game_state(data):
         'meta_applied',
         'mode',
         'loop',
+        'finale',
         'challenge',
         'challenge_rules',
     ]:

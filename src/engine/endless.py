@@ -72,6 +72,33 @@ def next_loop_if_due(last_milestone):
     return True
 
 
+def finale_due(last_milestone):
+    """A normal game past the end of the sixth world: the ENDLESS / FINISH choice, once."""
+    if active() or getattr(state.game, 'finale', False) or state.game.miles < last_milestone:
+        return False
+    state.game.finale = True
+    state.game.miles = last_milestone  # the road waits for the choice
+    from src.engine import choices
+
+    choices.offer_finale()
+    return True
+
+
+def after_finale(choice):
+    """ENDLESS: the result so far goes to the leaderboard (run_complete), then the loops begin.
+    FINISH: the game ends here, won (the game over screen asks the name and sends it)."""
+    from src.engine import meta
+
+    meta.mark_won()  # either way, the six worlds were done
+    if choice == 'endless':
+        events.emit('run_complete')  # the session sends the game as it stands (src/engine/loop.py)
+        state.game.mode = 'endless'
+        state.game.loop = 1  # past the last milestone: loop 2 at the next tick
+    else:
+        state.game.won = True
+        state.game.game_over = True
+
+
 def start(difficulty):
     """A new ENDLESS game (the menu's NEW GAME, in the other mode)."""
     state.game.mode = 'endless'

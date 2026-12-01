@@ -54,6 +54,45 @@ def _next():
         _open(state.choice.queue.pop(0))
 
 
+FINALE_CARDS = (
+    {
+        'id': 'endless',
+        'name': 'Go on: ENDLESS',
+        'kind': 'finale',
+        'rarity': 'legendary',
+        'effects': [],
+        'drawbacks': [],
+        'desc': 'Your result goes to the leaderboard now. Then the six worlds start '
+        'again, tougher every loop, on the ENDLESS leaderboards.',
+    },
+    {
+        'id': 'finish',
+        'name': 'Finish here',
+        'kind': 'finale',
+        'rarity': 'epic',
+        'effects': [],
+        'drawbacks': [],
+        'desc': 'The game ends here, won: your name and score for the leaderboard.',
+    },
+)
+
+
+def offer_finale():
+    """The end of the sixth world: go on in ENDLESS, or finish the game (won)."""
+    import copy
+
+    _open(
+        {
+            'kind': 'finale',
+            'title': 'THE SIX WORLDS ARE DONE',
+            'rarity': 'legendary',
+            'cards': copy.deepcopy(list(FINALE_CARDS)),
+            'index': 0,
+            'refusable': False,
+        }
+    )
+
+
 def offer_egg(rarity, rng=random, birds_only=False):
     """Stop the game and offer the cards of an egg of ``rarity`` (``birds_only``: bird cards only,
     the merchant's brood)."""
@@ -145,6 +184,13 @@ def pick(index=None):
     if offer is None:
         return None
     card = offer['cards'][offer['index'] if index is None else index]
+    if card['kind'] == 'finale':
+        state.choice.active = None
+        events.emit('choice_made', offer=offer, card=card)
+        from src.engine import endless
+
+        endless.after_finale(card['id'])
+        return card
     if offer['kind'] == 'merchant' and card['kind'] == 'ware':
         from src.engine import merchant
 

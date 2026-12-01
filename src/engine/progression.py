@@ -148,7 +148,9 @@ def update_miles(delta_time):
         events.emit('boss_waiting')
     from src.engine import endless
 
-    endless.next_loop_if_due(get_level_milestones()[-1])  # ENDLESS: round again from the first world
+    last = get_level_milestones()[-1]
+    endless.next_loop_if_due(last)  # ENDLESS: round again from the first world
+    endless.finale_due(last)  # a normal game at the end of the sixth world: ENDLESS or FINISH
 
     # Check if level changed
     old_level = state.game.level

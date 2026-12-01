@@ -102,7 +102,7 @@ def draw(fb, elapsed_str, selected=0, player_name="", phase="menu", name_max_len
     height = constants.layout.height
 
     # Header: GAME OVER centered, then a separator
-    header = "GAME OVER"
+    header = "THE SIX WORLDS ARE YOURS" if getattr(state.game, 'won', False) else "GAME OVER"
     fb.put_string((TOTAL_WIDTH - len(header)) // 2, 0, header)
     fb.put_string(0, 1, '=' * TOTAL_WIDTH)
 
@@ -234,6 +234,11 @@ def _submit_stats(player_name, elapsed, elapsed_str, avg_ppm):
     from src.services import online
 
     recording = getattr(state.ui, 'last_recording', None)
+    if player_name and state.meta.profile is not None:  # the name for results sent during a game
+        state.meta.profile['player_name'] = player_name
+        from src.services import save_manager
+
+        save_manager.save_profile(state.meta.profile)
     if recording and online.enabled():
         online.send_in_background(recording, player_name)
 

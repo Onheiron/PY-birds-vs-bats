@@ -307,6 +307,15 @@ def _seconds_of(card):
 def card_info(card):
     """Everything a card shows: {'name', 'rarity', 'kind', 'duration', 'text', 'lines'}."""
     kind = card['kind']
+    if kind == 'finale':  # the end of the sixth world (src/engine/choices.py offer_finale)
+        return {
+            'name': card['name'],
+            'rarity': card['rarity'],
+            'kind': 'The end',
+            'duration': '',
+            'text': card.get('desc', ''),
+            'lines': [],
+        }
     if kind == 'ware':  # the merchant's (src/engine/merchant.py)
         from src.engine import meta
 

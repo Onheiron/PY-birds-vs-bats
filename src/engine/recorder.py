@@ -119,6 +119,8 @@ class Recorder:
             'lives_left': game.lives,
             'game_over': bool(game.game_over),
         }
+        # The mode it ends in (a normal game may go on in ENDLESS): its leaderboards
+        data['final_mode'] = getattr(state.game, 'mode', 'normal')
         data['times'] = self.times  # exact floats: JSON keeps them bit for bit
         data['keys'] = self.keys
         stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')

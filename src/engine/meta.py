@@ -373,11 +373,20 @@ def _on_boss_defeated(boss_type):
     if boss_type not in kinds:
         kinds.append(boss_type)
     if state.game.level_group >= 6:
-        run['won'] = 1
-        run['won_survival'] = int(state.settings.difficulty >= SURVIVAL)
-        run['won_legendary'] = int(state.settings.difficulty >= LEGENDARY)
+        mark_won()
     _start_world()
     _count('bosses')
+
+
+def mark_won():
+    """The six worlds done: the run counts as won (achievements, unlocks)."""
+    run = state.meta.run
+    if run is None:
+        return
+    run['won'] = 1
+    run['won_survival'] = int(state.settings.difficulty >= SURVIVAL)
+    run['won_legendary'] = int(state.settings.difficulty >= LEGENDARY)
+    _check_run()
 
 
 def _on_bird_evolved(bird, into):
