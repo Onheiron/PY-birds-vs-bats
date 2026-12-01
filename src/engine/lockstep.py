@@ -255,6 +255,7 @@ def run(role):
         waiting_since = None
         opened = False
         solo = False  # the host, after the guest left: alone, no beats, no delay
+        leave = []
         last_save = real_time()
         while not state.game.game_over:
             own = guard.filter(read_keys())
@@ -265,7 +266,8 @@ def run(role):
                     coop_net.send_beat(beats.beat + DELAY, {'bye': 1})  # the other stops at once
                 break
             if solo:
-                _solo_frame(virtual, record, session, own)
+                _solo_frame(virtual, record, session, leave + own)
+                leave = []
                 render.render_game()
                 frames.wait()
                 continue
@@ -274,9 +276,18 @@ def run(role):
                 if not beats.ready():
                     waiting_since = waiting_since or real_time()
                     _status['waiting'] = real_time() - waiting_since
-                    if _status['waiting'] > GIVE_UP or coop_net.room['status'] == 'over' or coop_net.room['error']:
-                        ended = 'lost'
-                        break
+                    gone = coop_net.room['status'] == 'over' or coop_net.room['error']
+                    if _status['waiting'] > GIVE_UP or gone:
+                        if not host:
+                            ended = 'lost'  # the host's game: without it, back to the title
+                            break
+                        # The guest is gone: the host goes on alone (unranked), as if it had left;
+                        # a key of its own, recorded, so the replay does the same on this frame
+                        _status['waiting'] = 0.0
+                        leave = [coop.PREFIX + 'LEAVE']  # played (and recorded) on the next frame
+                        solo = True
+                        coop_net.finish()
+                        continue
                     render.render_game()
                     frames.wait()
                     continue

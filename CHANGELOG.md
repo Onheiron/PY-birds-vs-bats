@@ -4,65 +4,17 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
-## 2.7.0a11
+## 2.7.0
 
-- CO-OP: your own cursor is always the normal one, the other player's pink.
-- Pause menu: ADD PLAYER 2 (one machine) or INVITE ONLINE a friend into the game you are playing.
-- Leaderboards only for games solo or co-op from start to end; co-op saves go on unranked.
-- Two builds play together when their games are the same, not only the same version.
-
-## 2.7.0a10
-
-- At the end of the sixth world: go on in ENDLESS (your result is sent first) or finish, won.
-- CO-OP: both players use the pause menu; player 2's MAIN MENU leaves, the game goes on.
-- No tutorial in co-op.
-- PEACEFUL and LEGENDARY have their own birds in the eggs (the tables were ignored).
-
-## 2.7.0a9
-
-- CO-OP online: the guest's cursor moves (its keys were lost on the way).
-- The beat follows the slower of the two players: fewer stops.
-- Closing the game ends it at once for the other player too.
-
-## 2.7.0a8
-
-- CO-OP online in lockstep: both players run the same game, in beats that follow the network.
-- The same delay for both; if one lags, the game waits for both (nobody misses anything).
-- Both hear and see everything; a check warns if the two games ever differ.
-
-## 2.7.0a7
-
-- CO-OP online: the guest hears the game too (effects and the music following it).
-
-## 2.7.0a6
-
-- CO-OP: two players, two cursors, one flock. LOCAL on one machine (a second pad, or J L I K O).
-- CO-OP ONLINE: CREATE ROOM gives a code, the friend JOINs it; the host plays, the guest sees it live.
-- Co-op games have their own leaderboards.
-
-## 2.7.0a5
-
-- NETWORK TEST keeps one connection open, as co-op would: the real delay.
-
-## 2.7.0a4
-
-- SETTINGS > NETWORK TEST: how fast Firebase answers from here (for online co-op).
-
-## 2.7.0a3
-
-- Alpha builds have an icon of their own: magenta, with an ALPHA ribbon.
-
-## 2.7.0a2
-
-- Weekly challenges can name the birds that hatch and set the starting flock.
-- Replays of ENDLESS and challenge games play by their rules.
-
-## 2.7.0a1
-
-- ALPHA build: new modes being tried out, on their own leaderboards.
-- ENDLESS: the six worlds over and over, tougher every loop.
+- ENDLESS: the six worlds over and over, tougher every loop, on their own leaderboards.
 - WEEKLY CHALLENGE: the same world for everyone, a new one every Monday.
-- The main menu scrolls when it has more items than fit.
+- CO-OP: two players, one flock. On one machine (a 2nd pad, or J L I K O) or ONLINE with a room code.
+- Online co-op: both run the same game in beats that follow the network; nobody misses anything.
+- Pause menu: ADD PLAYER 2 or INVITE ONLINE a friend into the game you are playing.
+- Leaderboards: solo or co-op from start to end only; a game whose players changed is unranked.
+- End of the sixth world: go on in ENDLESS (your result is sent first) or finish, won.
+- PEACEFUL and LEGENDARY have their own birds in the eggs (their tables were ignored).
+- SETTINGS > NETWORK TEST; the main menu scrolls.
 
 ## 2.6.9
 

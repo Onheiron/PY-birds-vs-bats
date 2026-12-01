@@ -21,6 +21,9 @@ def process_input(key):
     number, key = coop.split(key)
     if number == 2 and not coop.active():
         return
+    if number == 2 and key == 'LEAVE':  # the second player is gone (online: no news of them)
+        coop.second_player_leaves()
+        return
     if number == 2 and (state.ui.show_title or state.ui.tip is not None):
         return  # the title and the tips are the first player's (the pause menu is both's)
     if state.choice.active is not None and not coop.keys_for_choice(number) and key not in ('P', 'p'):

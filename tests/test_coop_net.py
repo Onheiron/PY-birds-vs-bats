@@ -155,3 +155,46 @@ def test_a_player_who_leaves_ends_the_game_for_the_other():
     coop_net._on_event('put', '/g/7', {'k': '[]', 'rtt': 0.2})
     assert coop_net.guest_round_trip() == 0.2
     coop_net.reset()
+
+
+def test_when_the_guest_is_gone_the_host_goes_on_alone_and_unranked(monkeypatch):
+    """No packet from the guest: after GIVE_UP the host plays on alone; its replay does the same."""
+    from src.engine import recorder, timing
+    from src.sim import runner
+    from src.ui import terminal
+
+    monkeypatch.setattr(terminal, 'write_frame', lambda output: None)
+    monkeypatch.setattr(timing.FrameClock, 'wait', lambda self: None)
+    monkeypatch.setattr(lockstep, 'GIVE_UP', -1.0)  # gone at once
+    coop_net.reset()
+    coop_net.room.update(role='host', code='TEST')
+    with Simulation(seed=1, key_rate=0):
+        state.meta.profile = None
+        state.settings.difficulty = 1
+        coop_net.room['start'] = lockstep.start_packet(1)
+    monkeypatch.setattr(coop_net, 'send_beat', lambda beat, packet: coop_net.beats['h'].__setitem__(beat, packet))
+    frames = {'n': 0}
+
+    def read_keys(text=False):
+        frames['n'] += 1
+        if frames['n'] > 600:
+            state.game.game_over = True
+        return ['UP'] if frames['n'] % 15 == 0 else []
+
+    monkeypatch.setattr(lockstep, 'read_keys', read_keys)
+    saved = {}
+    real_save = recorder.Recorder.save
+
+    def keep(self):
+        saved['data'] = json.loads(json.dumps(dict(self.header, times=self.times, keys=self.keys)))
+        return real_save(self)
+
+    monkeypatch.setattr(recorder.Recorder, 'save', keep)
+    lockstep.run('host')
+    assert not state.coop.active and state.game.ranked is None
+    played = (int(state.game.score), state.game.miles, list(state.birds.lost))
+    keys = [k for _f, ks in saved['data']['keys'] for k in ks]
+    assert '2:LEAVE' in keys
+    runner.replay(saved['data'])
+    assert (int(state.game.score), state.game.miles, list(state.birds.lost)) == played
+    coop_net.reset()
