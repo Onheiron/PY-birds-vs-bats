@@ -173,7 +173,11 @@ jobs:
   publish:
     name: Publish GitHub release
     needs: [verify, build, steam-linux, pip]
-    if: startsWith(github.ref, 'refs/tags/') || inputs.publish
+    # An alpha goes out without the Steam build when only that one failed (Valve's registry down)
+    if: >-
+      always() && (startsWith(github.ref, 'refs/tags/') || inputs.publish)
+      && needs.verify.result == 'success' && needs.build.result == 'success' && needs.pip.result == 'success'
+      && (needs.steam-linux.result == 'success' || needs.verify.outputs.prerelease == 'true')
     runs-on: ubuntu-latest
     permissions:
       contents: write
