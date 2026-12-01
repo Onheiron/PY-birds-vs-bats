@@ -34,7 +34,7 @@ What every bird does, read from the code (not from the descriptions in
 | Bird | Speed | DMG | Power (UP while rising) | Always | Prestige | Card rarity |
 |---|:-:|:-:|---|---|:-:|:-:|
 | **Yellow** | 21 | 9 | Neighbours (±1 lane) that are falling: Yellow and Patchwork are bounced, any other bird is slowed for 3 s | — | 0 | common |
-| **Red** | 30 | 11 | Fires a projectile up its lane: damage 10, +10 for every neighbour that is a rising Red, Purple or Patchwork | — | 0 | common |
+| **Red** | 30 | 11 | Fires a shot up its lane: 30% of its impact damage, +25% for every neighbour that is a Red, Purple or Patchwork (rising or falling); ignores 30% of armor | +25% damage against obstacles | 0 | common |
 | **Blue** | 42 | 10 | Sprint for 3 s: +10 speed while rising (and so more damage) | Speed damage ×2: its speed boosts count double in its damage | 0 | common |
 | **Patchwork** | 30 | 10 | none of its own | Counts as Yellow for the Yellow chain and as Red for the Red bonus; drawn in random colours | 0 | common |
 | **Purple** | 28 | 10 | Charged shot: the bird stops and charges while UP keeps being pressed, then fires on release; 10 / 40 / 160 / 640 damage after 0 / 1 / 2 / 3 s (fires by itself at 3 s) | Can be bounced while scared | +1 | uncommon |
@@ -80,9 +80,9 @@ Values are in `config.yml` `synergies` (code: `src/engine/synergies.py`).
 - **Yellow next to Yellow:** a Yellow's power bounces the falling Yellow (and
   Patchwork) next to it. Pairs of Yellows at the edges keep the cursor in the
   middle.
-- **Red / Purple next to Red:** a Red's shot gains damage for each neighbour
-  (left and right) that is a rising Red, Purple or Patchwork; fire while they
-  climb.
+- **Red / Purple next to Red:** a Red's shot gains 25% of its impact damage for
+  each neighbour (left and right) that is a Red, Purple or Patchwork, whichever
+  way it flies: three Reds in a row give the middle one a shot of 80%.
 - **Yellow next to Blue:** a scared Blue falling past a rising Yellow (at most
   1 row apart) is no longer scared, so it can be bounced again.
 - **Red next to Phoenix:** each Red adds +3% to the chance that UP wakes the

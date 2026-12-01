@@ -94,7 +94,9 @@ class Skill:
     swap_slack: int = 45  # frames of slack a strategic swap needs before the next bird is due
     # Powers
     purple_charge: float = 2.0  # seconds a Purple charges before release (0 = fire at once)
-    red_battery: bool = True  # hold a Red shot until its shooter neighbours rise, unless the enemy is close
+    # Hold a Red shot until its shooter neighbours rise (unless the enemy is close): no longer
+    # needed since 2.7.1, when neighbours count whichever way they fly
+    red_battery: bool = False
     power_travel: bool = True  # move the cursor just to fire a power (False: only powers under the cursor)
     collect_loot: bool = True  # let a falling bird pass through loot in its lane before bouncing it
     # Seconds it keeps track of a bird it cannot see any more (dark, fog), guessing

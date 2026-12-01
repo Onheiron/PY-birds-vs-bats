@@ -887,8 +887,8 @@ elites:
 # POWER DAMAGE (× combat.hp_scale)
 # =============================================================================
 power_damage:
-  red_shot: 3            # Red projectile
-  red_per_neighbour: 2   # + per rising Red / Purple / Patchwork beside it
+  red_shot_share: 0.30           # Red shot: this share of the Red's impact damage...
+  red_per_neighbour_share: 0.25  # ...+ this for every Red / Purple / Patchwork beside it
   purple_tiers: [3, 10, 30, 90]   # Purple shot after 0 / 1 / 2 / 3 s of charge
 
 # =============================================================================

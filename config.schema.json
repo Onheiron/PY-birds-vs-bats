@@ -5570,10 +5570,10 @@
           },
           "type": "array"
         },
-        "red_per_neighbour": {
+        "red_per_neighbour_share": {
           "type": "number"
         },
-        "red_shot": {
+        "red_shot_share": {
           "type": "number"
         }
       },

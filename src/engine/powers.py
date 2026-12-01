@@ -13,7 +13,6 @@ from src.engine.birds import (
     set_ball_vy,
 )
 from src.engine.logic.drops import drop_loot
-from src.engine.progression import hp_scale
 from src.entities.bird_types import BirdType, get_bird_type_by_color
 from src.entities.sprites import (
     GLITCH,
@@ -110,7 +109,11 @@ def _wind_clockwork(bird_idx, amount):
 
 
 def _power_red(bird_idx, bird_lane):
-    """Red power: launch projectile with damage bonus from adjacent reds."""
+    """Red power: a shot up its lane, a share of the Red's own impact damage (so cards, crits,
+    gear and speed count) that grows with every Red, Purple or Patchwork beside it, rising or
+    falling: power_damage.red_shot_share + red_per_neighbour_share each, × power potency."""
+    from src.engine.logic.damage import calculate_bird_damage
+
     damage_bonus = 0
     for adj_offset in [-1, 1]:
         adj_lane = bird_lane + adj_offset
@@ -118,10 +121,10 @@ def _power_red(bird_idx, bird_lane):
             continue
         for idx in range(constants.layout.num_balls):
             if state.birds.random_lanes[idx] == adj_lane and not state.birds.lost[idx]:
-                adj_color = state.birds.colors[idx]
-                if adj_color in (RED, PURPLE, PATCHWORK) and state.birds.vy[idx] == -1:
+                if state.birds.colors[idx] in (RED, PURPLE, PATCHWORK):
                     damage_bonus += 1
                 break
+    share = _power_damage('red_shot_share', 0.3) + _power_damage('red_per_neighbour_share', 0.25) * damage_bonus
 
     events.emit('shot_fired', bird=bird_idx, kind='RED', bonus=damage_bonus)
     state.special.red_projectiles.append(
@@ -129,10 +132,7 @@ def _power_red(bird_idx, bird_lane):
             'x_pos': constants.layout.lane_positions[bird_lane],
             'y_pos': state.birds.y[bird_idx],
             'lane': bird_lane,
-            'damage': _potent(
-                bird_idx,
-                (_power_damage('red_shot', 1) + _power_damage('red_per_neighbour', 1) * damage_bonus) * hp_scale(),
-            ),
+            'damage': _potent(bird_idx, max(1, round(calculate_bird_damage(bird_idx, 'bat') * share))),
             'powered': damage_bonus > 0,
             'owner': bird_idx,
             'speed': 1,
