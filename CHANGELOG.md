@@ -4,6 +4,12 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.0a6
+
+- CO-OP: two players, two cursors, one flock. LOCAL on one machine (a second pad, or J L I K O).
+- CO-OP ONLINE: CREATE ROOM gives a code, the friend JOINs it; the host plays, the guest sees it live.
+- Co-op games have their own leaderboards.
+
 ## 2.7.0a5
 
 - NETWORK TEST keeps one connection open, as co-op would: the real delay.

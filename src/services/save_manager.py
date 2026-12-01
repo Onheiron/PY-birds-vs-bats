@@ -400,6 +400,12 @@ def build_save_data():
         },
         'game': _build_game_dict(),
         'player': _build_player_dict(),
+        'coop': {
+            'active': bool(state.coop.active),
+            'p2_lane': state.coop.p2.lane,
+            'p2_selected': state.coop.p2.selected_lane,
+            'choice_owner': state.coop.choice_owner,
+        },
         'ui': _build_ui_dict(),
         'settings': _settings_to_dict(state.settings),
     }
@@ -477,6 +483,12 @@ def apply_save_data(data):
         state.choice.levels = dict(saved_choice.get('levels', {}))
         _restore_game_state(data.get('game', {}))
         _restore_player_state(data.get('player', {}))
+        coop = data.get('coop') or {}
+        if coop.get('active'):  # a CO-OP game: the second cursor where it was
+            state.coop.active = True
+            state.coop.p2.lane = coop.get('p2_lane', state.coop.p2.lane)
+            state.coop.p2.selected_lane = coop.get('p2_selected')
+            state.coop.choice_owner = coop.get('choice_owner', 1)
         _restore_ui_state(data.get('ui', {}))
         _restore_settings(data.get('settings', {}))
 

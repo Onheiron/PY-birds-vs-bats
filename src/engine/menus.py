@@ -516,9 +516,81 @@ def _coop_items():
         Item('2nd player: a 2nd pad', 'info'),
         Item('(D-pad) or J L I K O', 'info'),
         Item('', 'info'),
-        Item('ONLINE: coming soon', 'info'),
+        Item('ONLINE: CREATE ROOM', opens='coop_host'),
+        Item('ONLINE: JOIN ROOM', opens='coop_join'),
         _back_item(),
     ]
+
+
+def _coop_host_start():
+    """The host starts the co-op game; the guest follows."""
+    from src.engine import coop
+    from src.services import coop_net
+
+    if not coop_net.room['guest_here']:
+        return
+    _new_game()
+    if state.ui.show_title:
+        return  # a locked difficulty
+    coop.start(online='host')
+    coop_net.start_game(state.settings.difficulty)
+
+
+def _coop_host_items():
+    from src.services import coop_net
+
+    room = coop_net.room
+    if room['role'] != 'host':
+        coop_net.create()
+    if room['error']:
+        rows = [Item('COULD NOT MAKE A ROOM', 'info'), *[Item(line, 'info') for line in _wrap(room['error'])]]
+    elif not room['code']:
+        rows = [Item('MAKING A ROOM...', 'info')]
+    else:
+        rows = [Item(f"ROOM CODE:  {room['code']}", 'info'), Item('', 'info')]
+        if room['guest_here']:
+            rows += [
+                Item('PLAYER 2 IS HERE!', 'info'),
+                Item('START', value=_difficulty_name, on_enter=_coop_host_start, on_change=_change_new_game_difficulty),
+            ]
+        else:
+            rows += [Item('Waiting for player 2:', 'info'), Item('JOIN ROOM with the code', 'info')]
+    return [*rows, _back_item()]
+
+
+_join_code = ['A', 'A', 'A', 'A']
+
+
+def _join_letter(index):
+    def change(delta):
+        from src.services import coop_net
+
+        letters = coop_net.LETTERS
+        _join_code[index] = letters[(letters.index(_join_code[index]) + delta) % len(letters)]
+
+    return change
+
+
+def _coop_join():
+    from src.services import coop_net
+
+    coop_net.join(''.join(_join_code))
+
+
+def _coop_join_items():
+    from src.services import coop_net
+
+    room = coop_net.room
+    rows = [Item(f'LETTER {i + 1}', 'option', lambda i=i: _join_code[i], on_change=_join_letter(i)) for i in range(4)]
+    rows.append(Item('JOIN', on_enter=_coop_join))
+    if room['role'] == 'guest':
+        if room['error']:
+            rows += [Item(line, 'info') for line in _wrap(room['error'])]
+        elif room['status'] == 'joining':
+            rows.append(Item('Joining...', 'info'))
+        elif room['status'] == 'waiting':
+            rows.append(Item('In! The host starts it', 'info'))
+    return [*rows, _back_item()]
 
 
 # ----------------------------------------------------------------------------- NETWORK TEST
@@ -985,6 +1057,8 @@ SCREENS = {
         Screen('credits', 'CREDITS', _credits_items, hint='select'),
         Screen('nettest', 'NETWORK TEST', _nettest_items, hint='select'),
         Screen('coop', 'CO-OP', _coop_items),
+        Screen('coop_host', 'CO-OP ROOM', _coop_host_items, hint='select'),
+        Screen('coop_join', 'JOIN A ROOM', _coop_join_items),
     )
 }
 
@@ -1065,6 +1139,10 @@ def _back():
     if len(stack) <= 1:
         return
     leaving = stack.pop()[0]
+    if leaving in ('coop_host', 'coop_join'):
+        from src.services import coop_net
+
+        coop_net.leave()  # the room is no more (the host's) / we are out of it (the guest)
     if leaving == 'settings':
         # Leaving the settings: on the title screen they become the defaults
         _settings_changed()
