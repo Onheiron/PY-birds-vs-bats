@@ -58,8 +58,8 @@ def boards_of(created, difficulty, version='', mode='normal'):
     when = created.astimezone(datetime.timezone.utc)
     year, week, _day = when.isocalendar()
     name = DIFFICULTIES[max(0, min(3, int(difficulty)))]
-    if mode == 'endless':
-        name = f'endless-{name}'
+    if mode in ('endless', 'coop'):
+        name = f'{mode}-{name}'
     prefix = 'alpha-' if any(tag in str(version) for tag in ('a', 'b', 'rc')) else ''
     boards = [f'all-{name}', f'month-{when.year}-{when.month:02d}-{name}', f'week-{year}-W{week:02d}-{name}']
     return [prefix + board for board in boards]
@@ -145,11 +145,12 @@ def challenge_boards(db, raw, version):
 
 
 def recording_mode(raw):
-    """'normal' or 'endless': what the recording says it was (older recordings: normal)."""
+    """'normal', 'endless', 'challenge' or 'coop': what the recording says it was (older: normal)."""
     try:
-        return json.loads(gzip.decompress(raw)).get('mode') or 'normal'
+        data = json.loads(gzip.decompress(raw))
     except (OSError, ValueError):
         return 'normal'
+    return 'coop' if data.get('coop') else data.get('mode') or 'normal'
 
 
 def add_to_board(db, board, entry):

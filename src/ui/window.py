@@ -416,6 +416,21 @@ class Window:
             return {self.A: 'ENTER', self.B: 'ESC', self.X: 'r', self.Y: 's'}.get(button)
         return {self.A: 'UP', self.B: 'SPACE', self.X: 'POWER'}.get(button)  # Y: nothing
 
+    def _second_pad(self, instance_id):
+        """In a CO-OP game on one machine, any pad but the first is the second player's."""
+        from src.core import state
+
+        coop = getattr(state, 'coop', None)
+        if not coop or not coop.active or coop.online or not self.controllers:
+            return False
+        return instance_id != min(self.controllers)
+
+    def _for_player(self, instance_id, key):
+        """A second pad's keys are the second player's: '2:UP'."""
+        from src.engine import coop
+
+        return f'{coop.PREFIX}{key}' if key and self._second_pad(instance_id) else key
+
     def _pad_profile(self, instance_id):
         """Control profile of a gamepad, from its name: playstation, steamdeck or xbox."""
         pad = self.controllers.get(instance_id)
@@ -484,14 +499,17 @@ class Window:
                 self.last_device = self._pad_profile(event.instance_id)
                 key = self._button_key(event.button)
                 bounce = context == 'play' and key == 'UP'  # A or D-pad up: the bounce never repeats
-                if key in ('LEFT', 'RIGHT', 'UP', 'DOWN') and not bounce:
+                key = self._for_player(event.instance_id, key)
+                if key and key.split(':')[-1] in ('LEFT', 'RIGHT', 'UP', 'DOWN') and not bounce:
                     self._press_direction(key, keys)
                 elif key:
                     keys.append(key)
             elif event.type == pg.CONTROLLERBUTTONUP:
-                key = self._button_key(event.button)
+                key = self._for_player(event.instance_id, self._button_key(event.button))
                 self.held.pop(key, None)
             elif event.type == pg.CONTROLLERAXISMOTION:
+                if self._second_pad(event.instance_id):
+                    continue  # the second player plays with the D-pad
                 self._axis(event.axis, event.value / 32767, keys)
         # Held directions repeat
         now = time.monotonic()

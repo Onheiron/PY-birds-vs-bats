@@ -186,6 +186,10 @@ def setup_replay(data, virtual):
         state.game.mode = data.get('mode') or 'normal'
         state.game.challenge = data.get('challenge')
         state.game.challenge_rules = copy.deepcopy(data.get('challenge_rules') or {})
+        if data.get('coop'):  # CO-OP: the second cursor where it started
+            from src.engine import coop
+
+            coop.start()
     state.settings.power_button = False  # recordings older than the setting
     state.settings.tutorial = False  # (and older than the tutorial)
     for key, value in data['settings'].items():

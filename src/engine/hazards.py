@@ -232,6 +232,8 @@ def darkness_levels():
         return None
     cursor = state.player.lane
     lights = {cursor}
+    if getattr(state.coop, 'active', False):
+        lights.add(state.coop.p2.lane)  # CO-OP: both cursors light their lanes
     if cfg.get('clockwork_light', True):
         lights |= _clockwork_lanes()
     lift = int(cfg.get('firefly_lift', 1)) if clock.now() < state.hazards.light_until else 0

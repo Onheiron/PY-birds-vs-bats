@@ -82,6 +82,7 @@ class Recorder:
             'mode': getattr(state.game, 'mode', 'normal'),  # ENDLESS games have leaderboards of their own
             'challenge': getattr(state.game, 'challenge', None),  # and the weekly challenge's
             'challenge_rules': copy.deepcopy(getattr(state.game, 'challenge_rules', None) or {}),
+            'coop': bool(getattr(state.coop, 'active', False)),  # two players (their keys: '2:...')
             'difficulty': state.settings.difficulty,
             'settings': {k: copy.deepcopy(getattr(state.settings, k)) for k in GAMEPLAY_SETTINGS},
             'profile': copy.deepcopy(profile),

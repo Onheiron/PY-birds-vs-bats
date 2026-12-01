@@ -374,7 +374,8 @@ def board_mode():
 
 
 def _change_board_mode(_delta):
-    _board['mode'] = 'endless' if _board['mode'] == 'normal' else 'normal'
+    modes = ('normal', 'endless', 'coop')
+    _board['mode'] = modes[(modes.index(_board['mode']) + 1) % len(modes)]
 
 
 def _leaderboard_items():
@@ -497,6 +498,29 @@ def _challenge_value():
     return challenge.time_left(current) if isinstance(current, dict) else ''
 
 
+# ----------------------------------------------------------------------------- CO-OP
+
+
+def _coop_local():
+    """Two players on this machine: a new game (NEW GAME's difficulty) with a second cursor."""
+    from src.engine import coop
+
+    _new_game()
+    if not state.ui.show_title:
+        coop.start()
+
+
+def _coop_items():
+    return [
+        Item('LOCAL', value=_difficulty_name, on_enter=_coop_local, on_change=_change_new_game_difficulty),
+        Item('2nd player: a 2nd pad', 'info'),
+        Item('(D-pad) or J L I K O', 'info'),
+        Item('', 'info'),
+        Item('ONLINE: coming soon', 'info'),
+        _back_item(),
+    ]
+
+
 # ----------------------------------------------------------------------------- NETWORK TEST
 
 
@@ -557,6 +581,7 @@ def _title_items():
         Item('NEW GAME', value=_difficulty_name, on_enter=_new_game, on_change=_change_new_game_difficulty),
         Item('ENDLESS', value=_difficulty_name, on_enter=_new_endless, on_change=_change_new_game_difficulty),
         Item('CHALLENGE', 'option', _challenge_value, opens='challenge'),
+        Item('CO-OP', opens='coop'),
         Item('LOAD', opens='load'),
         Item('FLOCK', value=_gold_text, opens='flock_meta'),
         Item('ACHIEVEMENTS', opens='achievements'),
@@ -959,6 +984,7 @@ SCREENS = {
         _page('leaderboard_challenge', 'board_challenge'),
         Screen('credits', 'CREDITS', _credits_items, hint='select'),
         Screen('nettest', 'NETWORK TEST', _nettest_items, hint='select'),
+        Screen('coop', 'CO-OP', _coop_items),
     )
 }
 

@@ -3450,6 +3450,14 @@
       },
       "type": "object"
     },
+    "coop": {
+      "properties": {
+        "wave_bats_mult": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
     "difficulty": {
       "properties": {
         "adventure": {

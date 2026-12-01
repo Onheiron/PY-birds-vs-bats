@@ -13,10 +13,27 @@ from src.engine.actions import (
 
 
 def process_input(key):
-    """Process a single key input and update game state."""
+    """Process a single key input and update game state (``2:``-keys: the second player's)."""
     if key is None:
         return
+    from src.engine import coop
 
+    number, key = coop.split(key)
+    if number == 2 and not coop.active():
+        return
+    if number == 2 and (state.ui.show_title or state.game.paused or state.ui.tip is not None):
+        if key in ('P', 'p') and not state.ui.show_title and state.ui.tip is None:
+            pass  # either player resumes
+        else:
+            return  # menus and tips are the first player's
+    if state.choice.active is not None and not coop.keys_for_choice(number) and key not in ('P', 'p'):
+        return  # the other player picks these cards
+    coop.touch(number, key.upper() if isinstance(key, str) and len(key) == 1 else key)
+    with coop.as_player(number):
+        _process(key)
+
+
+def _process(key):
     # On the title screen every key belongs to the menu
     if state.ui.show_title:
         menus.handle_key(key)

@@ -256,6 +256,28 @@ def draw_cursor_column(fb):
     light_columns(fb, columns)
 
 
+P2_CURSOR = '\033[38;5;213m'  # the second player's cursor (CO-OP): pink
+P2_SELECTED = '\033[1;38;5;201m'
+
+
+def _draw_second_cursor(fb, y):
+    """CO-OP: the second player's cursor <^> (bright while it holds a swap), its lane's ceiling lit."""
+    from src.engine import coop
+
+    if not coop.active():
+        return
+    p2 = state.coop.p2
+    positions = constants.layout.lane_positions
+    if not 0 <= p2.lane < len(positions):
+        return
+    x = GAME_X_OFFSET + positions[p2.lane] - 1
+    color = P2_SELECTED if p2.selected_lane is not None else P2_CURSOR
+    fb.put_string(x, y, '<^>', color)
+    fb.put_string(x, HEADER_HEIGHT - 1, '===', P2_CURSOR)
+    if p2.selected_lane is not None and p2.selected_lane != p2.lane:
+        fb.put_string(GAME_X_OFFSET + positions[p2.selected_lane] - 1, y, '<·>', P2_SELECTED)
+
+
 def draw_floor_and_cursor(fb):
     """Render floor and cursor to framebuffer."""
     floor_y = constants.layout.height + HEADER_HEIGHT
@@ -269,6 +291,8 @@ def draw_floor_and_cursor(fb):
         if state.birds.lost[i]:
             x_pos = state.birds.cols[i]
             fb.put(GAME_X_OFFSET + x_pos, floor_y, 'X', DARK_GRAY)
+
+    _draw_second_cursor(fb, floor_y + 1)
 
     # Cursor - render [^] per ogni lane affetta
     affected_lanes = get_affected_lanes()

@@ -272,6 +272,18 @@ def _new_player():
     return SimpleNamespace(lane=2, selected_lane=None, last_space_state=False)
 
 
+def _new_coop():
+    """CO-OP (src/engine/coop.py): the second player's cursor and who touched each bird last."""
+    return SimpleNamespace(
+        active=False,  # two players in this game
+        online=None,  # None (one machine), 'host' or 'guest'
+        p2=SimpleNamespace(lane=6, selected_lane=None, last_space_state=False),
+        last_touch={},  # bird -> 1 or 2: the player who bounced or swapped it last
+        egg_owners=[],  # who picks the cards of each egg taken and not offered yet (in order)
+        choice_owner=1,  # the player who picks the cards on screen
+    )
+
+
 # ============================================================================
 # UI STATE (organized as namespace)
 # ============================================================================
@@ -366,6 +378,7 @@ hazards = _new_hazards()
 powerups = _new_powerups()
 game = _new_game()
 player = _new_player()
+coop = _new_coop()
 stats = _new_stats()
 # Meta progression (src/engine/meta.py): the profile outlives games
 meta = SimpleNamespace(
@@ -394,6 +407,7 @@ _SESSION_FACTORIES = (
     (powerups, _new_powerups),
     (game, _new_game),
     (player, _new_player),
+    (coop, _new_coop),
     (stats, _new_stats),
     (choice, _new_choice),
 )

@@ -39,7 +39,14 @@ def wave_size(tier, world=None):
     size = int(sizes[min(w, len(sizes)) - 1])
     size += int(_cfg('size_per_level', 1)) * (max(1, state.game.level_sub) - 1)
     size -= int(_cfg('size_cut_per_tier', 1)) * (tier - 1)
-    return max(int(_cfg('min_size', 3)), size)
+    size = max(int(_cfg('min_size', 3)), size)
+    from src.engine import coop
+
+    if coop.active():  # two players: more bats
+        import math
+
+        size = math.ceil(size * float(getattr(constants.coop, 'wave_bats_mult', 1.5)))
+    return size
 
 
 def _by_world(name, default):

@@ -26,6 +26,7 @@ SECTIONS = (
     'unlocks',
     'online',
     'endless',
+    'coop',
     'upgrades',
     'cards',
     'pacts',

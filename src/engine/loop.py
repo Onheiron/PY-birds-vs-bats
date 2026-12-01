@@ -10,6 +10,7 @@ import time
 from src.core import state
 from src.engine import (
     clock,
+    coop,
     events,
     input_handler,
     menus,
@@ -34,6 +35,7 @@ AUTOSAVE_INTERVAL = 60
 sound.subscribe()
 meta.subscribe()
 tutorial.subscribe()
+coop.subscribe()
 analytics.subscribe()
 _started = {'app': False}
 
@@ -161,7 +163,7 @@ def run_session():
         while not state.game.game_over:
             held = state.game.paused or state.choice.active is not None
             now = frame_time.tick(held)
-            keys = guard.filter(read_keys())
+            keys = guard.filter(coop.local_keys(read_keys()))
             record.frame(now, keys, held)
             for key in keys:
                 input_handler.process_input(key)

@@ -409,6 +409,8 @@ def board_id(period, difficulty, when=None, mode='normal'):
     name = ('PEACEFUL', 'ADVENTURE', 'SURVIVAL', 'LEGENDARY')[max(0, min(3, int(difficulty)))].lower()
     if mode == 'endless':
         name = f'endless-{name}'
+    if mode == 'coop':
+        name = f'coop-{name}'
     if period == 'week':
         year, week, _day = when.isocalendar()
         board = f'week-{year}-W{week:02d}-{name}'
