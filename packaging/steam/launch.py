@@ -7,6 +7,16 @@ in the terminal it was started from (as game.py does).
 import sys
 
 
+def _data_dir():
+    """~/.bvb, or ~/.bvb-alpha for an alpha build (src/services/save_manager.py)."""
+    try:
+        from src.services.save_manager import SAVE_DIR_NAME
+
+        return SAVE_DIR_NAME
+    except Exception:  # the crash may be in the import itself
+        return '.bvb'
+
+
 def _crash_log():
     """Keep what went wrong in ~/.bvb/logs/crash.txt: a windowed build has no console to show it."""
     import datetime
@@ -14,7 +24,7 @@ def _crash_log():
     from pathlib import Path
 
     try:
-        folder = Path.home() / '.bvb' / 'logs'
+        folder = Path.home() / _data_dir() / 'logs'
         folder.mkdir(parents=True, exist_ok=True)
         with open(folder / 'crash.txt', 'a', encoding='utf-8') as f:
             f.write(f'--- {datetime.datetime.now().isoformat(timespec="seconds")} {sys.argv}\n')
