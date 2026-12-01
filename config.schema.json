@@ -4807,6 +4807,9 @@
             },
             "project_id": {
               "type": "string"
+            },
+            "rtdb_url": {
+              "type": "string"
             }
           },
           "type": "object"

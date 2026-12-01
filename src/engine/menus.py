@@ -497,6 +497,20 @@ def _challenge_value():
     return challenge.time_left(current) if isinstance(current, dict) else ''
 
 
+# ----------------------------------------------------------------------------- NETWORK TEST
+
+
+def _nettest_items():
+    from src.services import nettest
+
+    return [
+        *[Item(line, 'info') for line in nettest.page_lines()],
+        Item('', 'info'),
+        Item('RUN', on_enter=nettest.start),
+        _back_item(),
+    ]
+
+
 # ----------------------------------------------------------------------------- CREDITS
 
 LINKS = (
@@ -576,6 +590,7 @@ def _settings_items():
         Item('DIFFICULTY', 'option', _difficulty_name, on_enter=_cycle_difficulty, on_change=_cycle_difficulty),
         _option('ONLINE', 'online_enabled', _online_toggled),
         _option('TUTORIAL', 'tutorial', _tutorial_toggled),
+        *([Item('NETWORK TEST', opens='nettest')] if state.ui.show_title else []),
         *([Item('WIPE SAVE', opens='wipe')] if state.ui.show_title else []),  # not during a game
         _back_item(),
     ]
@@ -943,6 +958,7 @@ SCREENS = {
         Screen('challenge', 'WEEKLY CHALLENGE', _challenge_items, hint='select'),
         _page('leaderboard_challenge', 'board_challenge'),
         Screen('credits', 'CREDITS', _credits_items, hint='select'),
+        Screen('nettest', 'NETWORK TEST', _nettest_items, hint='select'),
     )
 }
 

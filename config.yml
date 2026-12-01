@@ -1070,6 +1070,8 @@ online:
   firebase:
     api_key: AIzaSyAmAn2UPtoFXJMniP9d68juw-OC4KmGHmE
     project_id: birds-vs-bats
+    # The Realtime Database (the network test, then online co-op: src/services/nettest.py)
+    rtdb_url: https://birds-vs-bats-default-rtdb.europe-west1.firebasedatabase.app
 
 # Difficulties that must be earned (goals over every run played, as achievements)
 unlocks:
