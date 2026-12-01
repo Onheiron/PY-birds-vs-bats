@@ -69,6 +69,7 @@ def reset():
     beats['g'].clear()
     _sent_at.clear()
     round_trips.clear()
+    _guest_rtt['value'] = None
     _outbox['queue'] = None
     room.update(code=None, role=None, guest_here=False, status=None, start=None, error=None, version=None)
 
@@ -206,6 +207,14 @@ def send_beat(beat, packet):
     _outbox['queue'].put((beat, packet))
 
 
+_guest_rtt = {'value': None}
+
+
+def guest_round_trip():
+    """The guest's round trip, as its packets say (the host takes the slower of the two)."""
+    return _guest_rtt['value']
+
+
 def have(beat):
     """Both packets of ``beat`` are here."""
     return beat in beats['h'] and beat in beats['g']
@@ -253,6 +262,11 @@ def _on_event(kind, path, data):
 
 
 def _beat(name, number, packet):
+    if isinstance(packet, dict) and packet.get('bye'):
+        room['status'] = 'over'  # the other player left: the game ends here too
+        return
+    if isinstance(packet, dict) and packet.get('rtt') is not None:
+        _guest_rtt['value'] = float(packet['rtt'])
     if name == side():
         sent = _sent_at.pop(number, None)
         if sent is not None:  # our own beat back: the round trip

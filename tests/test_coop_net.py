@@ -70,28 +70,29 @@ def test_the_beat_follows_the_network(monkeypatch):
     assert lockstep._length_for_network() == lockstep.MAX_FRAMES
 
 
-def test_a_lockstep_game_replays_exactly_from_the_hosts_recording(monkeypatch):
-    """One side, the other's beats made up here: the recording must replay to the same game."""
-    from src.engine import recorder
-    from src.sim import runner
+def _play_side(monkeypatch, role, own_key):
+    """One side of a lockstep game, the other's beats made up here; returns the recording."""
+    from src.engine import recorder, timing
     from src.ui import terminal
 
     monkeypatch.setattr(terminal, 'write_frame', lambda output: None)
-    from src.engine import timing
-
     monkeypatch.setattr(timing.FrameClock, 'wait', lambda self: None)
     coop_net.reset()
-    coop_net.room.update(role='host', code='TEST')
+    coop_net.room.update(role=role, code='TEST')
     with Simulation(seed=1, key_rate=0):
         state.meta.profile = None
         state.settings.difficulty = 1
         coop_net.room['start'] = lockstep.start_packet(1)
-    guest_keys = iter(['LEFT', 'UP', 'SPACE', 'LEFT', 'SPACE', 'UP', 'UP'])
+    other = 'g' if role == 'host' else 'h'
+    their_keys = iter(['LEFT', 'UP', 'SPACE', 'LEFT', 'SPACE', 'UP', 'UP'])
 
     def send_beat(beat, packet):
-        coop_net.beats['h'][beat] = packet
-        key = next(guest_keys, None)  # the guest pressed something every beat, at frame 1
-        coop_net.beats['g'][beat] = {'k': json.dumps([[1, key]] if key else []), 'x': packet['x']}
+        coop_net.beats['h' if role == 'host' else 'g'][beat] = packet
+        key = next(their_keys, None)  # the other pressed something every beat, at frame 1
+        theirs = {'k': json.dumps([[1, key]] if key else []), 'x': packet['x']}
+        if other == 'h':
+            theirs['len'] = lockstep.FIRST_FRAMES
+        coop_net.beats[other][beat] = theirs
 
     monkeypatch.setattr(coop_net, 'send_beat', send_beat)
     frames = {'n': 0}
@@ -100,7 +101,7 @@ def test_a_lockstep_game_replays_exactly_from_the_hosts_recording(monkeypatch):
         frames['n'] += 1
         if frames['n'] > 1500:
             state.game.game_over = True  # stop after 25 seconds of play
-        return ['UP'] if frames['n'] % 20 == 0 else []
+        return [own_key] if frames['n'] % 20 == 0 else []
 
     monkeypatch.setattr(lockstep, 'read_keys', read_keys)
     saved = {}
@@ -111,10 +112,46 @@ def test_a_lockstep_game_replays_exactly_from_the_hosts_recording(monkeypatch):
         return real_save(self)
 
     monkeypatch.setattr(recorder.Recorder, 'save', keep)
-    lockstep.run('host')
+    lockstep.run(role)
+    return saved.get('data')
+
+
+def test_a_lockstep_game_replays_exactly_from_the_hosts_recording(monkeypatch):
+    """One side, the other's beats made up here: the recording must replay to the same game."""
+    from src.sim import runner
+
+    data = _play_side(monkeypatch, 'host', 'UP')
     played = (state.game.level, int(state.game.score), state.game.miles, list(state.birds.lost))
-    data = saved['data']
-    assert data['coop'] and any(k.startswith('2:') for _f, keys in data['keys'] for k in keys)
+    keys = [k for _frame, frame_keys in data['keys'] for k in frame_keys]
+    assert data['coop'] and '2:LEFT' in keys and 'UP' in keys
+    assert not any(k.startswith('2:2:') for k in keys)  # one prefix, once
     runner.replay(data)
     assert (state.game.level, int(state.game.score), state.game.miles, list(state.birds.lost)) == played
+    coop_net.reset()
+
+
+def test_the_guests_own_keys_move_the_second_cursor(monkeypatch):
+    moved = []
+    real = lockstep.input_handler.process_input
+
+    def spy(key):
+        moved.append(key)
+        return real(key)
+
+    monkeypatch.setattr(lockstep.input_handler, 'process_input', spy)
+    _play_side(monkeypatch, 'guest', 'RIGHT')
+    assert '2:RIGHT' in moved and 'LEFT' in moved  # ours as the second player's, the host's as the first's
+    assert not any(k.startswith('2:2:') for k in moved)
+    coop_net.reset()
+
+
+def test_a_player_who_leaves_ends_the_game_for_the_other():
+    coop_net.reset()
+    coop_net.room.update(role='host', status='playing')
+    coop_net._on_event('put', '/g/7', {'bye': 1})
+    assert coop_net.room['status'] == 'over'
+    coop_net.reset()
+    coop_net.room['role'] = 'host'
+    coop_net._on_event('put', '/g/7', {'k': '[]', 'rtt': 0.2})
+    assert coop_net.guest_round_trip() == 0.2
     coop_net.reset()

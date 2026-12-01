@@ -152,8 +152,11 @@ class Beats:
         """The beat is over: our packet for beat + DELAY (the host: with its length)."""
         target = self.beat + DELAY
         packet = {'k': json.dumps(self.mine.pop(target, [])), 'x': checksum()}
+        rtt = coop_net.round_trip()
         if host:
             packet['len'] = _length_for_network()
+        elif rtt is not None:
+            packet['rtt'] = round(rtt, 3)  # the host sets the beats for the slower of the two
         coop_net.send_beat(target, packet)
         self.due.pop(self.beat, None)
         self.beat += 1
@@ -165,8 +168,10 @@ class Beats:
 
 
 def _length_for_network():
-    """Frames of a beat for the round trip measured: one-way trip + a margin."""
-    rtt = coop_net.round_trip()
+    """Frames of a beat for the slower round trip (the host's, the guest's it reports): one-way
+    trip + a margin."""
+    trips = [t for t in (coop_net.round_trip(), coop_net.guest_round_trip()) if t is not None]
+    rtt = max(trips) if trips else None
     if rtt is None:
         return FIRST_FRAMES
     return max(MIN_FRAMES, min(MAX_FRAMES, math.ceil((rtt / 2 + MARGIN) / FRAME_DT)))
@@ -180,8 +185,11 @@ def checksum():
         round(state.game.miles, 4),
         tuple(birds.y),
         tuple(birds.lost),
+        tuple(birds.random_lanes),
         len(state.enemies.bats),
         state.game.lives,
+        state.player.lane,  # both cursors: a key lost on one side shows at once
+        state.coop.p2.lane,
     )
     return format(zlib.crc32(repr(values).encode()), '08x')  # the same on both machines (not hash())
 
@@ -228,10 +236,9 @@ def run(role):
             if 'QUIT' in own:
                 state.game.quit_requested = True
                 ended = 'left'
+                coop_net.send_beat(beats.beat + DELAY, {'bye': 1})  # the other stops at once
                 break
-            if not host:
-                own = [coop.PREFIX + k for k in own]  # the guest plays the second cursor
-            beats.gather(own)
+            beats.gather(own)  # as pressed: the guest's become the second cursor's when they play
             if not opened:
                 if not beats.ready():
                     waiting_since = waiting_since or real_time()
