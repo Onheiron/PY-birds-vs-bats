@@ -55,28 +55,14 @@ obstacle:
 # system and do not match the six rarities of config.yml. See DIFFICULTY_SECTIONS
 # in src/core/constants.py.
 eggs:
+  # Which bird hatches from an egg of each rarity (weights): the easier birds come first
   rarity_candidates:
-    common:
-      yellow_egg: 45         # More common birds
-      red_egg: 30
-      blue_egg: 20
-      patchwork_egg: 4       # Rarer
-      purple_egg: 1          # Very rare
-    uncommon:
-      blue_egg: 50           # More common
-      patchwork_egg: 30
-      purple_egg: 15
-      clockwork_egg: 4       # Rare
-      stealth_egg: 1         # Very rare
-      cookie_egg: 0          # Essentially unavailable
-    rare:
-      white_egg: 60          # More common of the rares
-      orange_egg: 35
-      gold_egg: 5            # Very rare
-    epic:
-      dinosaur_egg: 1        # Virtually impossible
-      glitch_egg: 1          # Virtually impossible
-
+    common:    {yellow_egg: 35, red_egg: 30, blue_egg: 25, patchwork_egg: 10}
+    uncommon:  {frosty_egg: 30, poison_egg: 25, rock_egg: 20, berserk_egg: 15, purple_egg: 10}
+    rare:      {cookie_egg: 60, twister_egg: 40}
+    epic:      {clockwork_egg: 60, stealth_egg: 40}
+    legendary: {dinosaur_egg: 50, glitch_egg: 50}
+    mythical:  {rainbow_egg: 100}
 progression:
   # Faster grade progression - birds level up sooner
   grade_exp_factor: 1.05     # ADVENTURE: 1.07 (lower = faster leveling)

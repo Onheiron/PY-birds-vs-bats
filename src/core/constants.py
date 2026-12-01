@@ -95,10 +95,8 @@ DIFFICULTY_CONFIG_FILES = {
     3: 'config_hell.yml',
 }
 
-# Sections a difficulty preset may override. The presets also carry "eggs" and
-# "loot" tables written for the old four-rarity loot system: those were never
-# applied and would not fit the current six-rarity tables, so they stay ignored.
-DIFFICULTY_SECTIONS = ('game', 'bat_enemy', 'obstacle', 'progression', 'speed', 'score')
+# Sections a difficulty preset may override (eggs: which bird hatches at each rarity)
+DIFFICULTY_SECTIONS = ('game', 'bat_enemy', 'obstacle', 'progression', 'speed', 'score', 'eggs')
 
 # Fallback transform limits when the config has no transform.limits table
 _DEFAULT_TRANSFORM_LIMITS = {BirdType.YELLOW: 5, BirdType.RED: 3, BirdType.BLUE: 2}

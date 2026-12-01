@@ -3493,6 +3493,23 @@
             }
           },
           "type": "object"
+        },
+        "peaceful": {
+          "properties": {
+            "base_rarity_boost": {
+              "type": "number"
+            },
+            "name": {
+              "type": "string"
+            },
+            "rarity_factor": {
+              "type": "number"
+            },
+            "tier_scaling": {
+              "type": "number"
+            }
+          },
+          "type": "object"
         }
       },
       "type": "object"
@@ -3517,9 +3534,6 @@
                 "patchwork_egg": {
                   "type": "number"
                 },
-                "purple_egg": {
-                  "type": "number"
-                },
                 "red_egg": {
                   "type": "number"
                 },
@@ -3532,12 +3546,6 @@
             "epic": {
               "properties": {
                 "clockwork_egg": {
-                  "type": "number"
-                },
-                "dinosaur_egg": {
-                  "type": "number"
-                },
-                "glitch_egg": {
                   "type": "number"
                 },
                 "stealth_egg": {
@@ -3570,16 +3578,7 @@
                 "cookie_egg": {
                   "type": "number"
                 },
-                "gold_egg": {
-                  "type": "number"
-                },
-                "orange_egg": {
-                  "type": "number"
-                },
                 "twister_egg": {
-                  "type": "number"
-                },
-                "white_egg": {
                   "type": "number"
                 }
               },
@@ -3590,19 +3589,7 @@
                 "berserk_egg": {
                   "type": "number"
                 },
-                "blue_egg": {
-                  "type": "number"
-                },
-                "clockwork_egg": {
-                  "type": "number"
-                },
-                "cookie_egg": {
-                  "type": "number"
-                },
                 "frosty_egg": {
-                  "type": "number"
-                },
-                "patchwork_egg": {
                   "type": "number"
                 },
                 "poison_egg": {
@@ -3612,9 +3599,6 @@
                   "type": "number"
                 },
                 "rock_egg": {
-                  "type": "number"
-                },
-                "stealth_egg": {
                   "type": "number"
                 }
               },

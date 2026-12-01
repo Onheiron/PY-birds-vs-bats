@@ -115,11 +115,11 @@ def test_difficulty_presets_apply_and_revert(normal_difficulty):
     assert constants.layout is layout
 
 
-def test_difficulty_presets_leave_loot_tables_alone(normal_difficulty):
+def test_difficulty_presets_change_the_birds_not_the_egg_rarities(normal_difficulty):
     eggs = constants.eggs.rarity_candidates
     weights = vars(constants.cards.rarity_weights).copy()
     constants.reload_for_difficulty(3)
-    assert constants.eggs.rarity_candidates == eggs
+    assert constants.eggs.rarity_candidates != eggs  # LEGENDARY: its own birds at each rarity
     assert vars(constants.cards.rarity_weights) == weights
 
 
@@ -181,3 +181,26 @@ def test_harder_difficulties_bring_more_and_tougher_bats_and_slower_grades():
     assert sum(peaceful[0]) < sum(adventure[0]) == sum(survival[0]) < sum(legendary[0])
     assert survival[1][1] > adventure[1][1]
     assert peaceful[2] < adventure[2] < survival[2] < legendary[2]
+
+
+def plain(node):
+    return node if isinstance(node, dict) else vars(node)
+
+
+def test_each_difficulty_has_its_birds_for_every_rarity():
+    from src.core import constants
+    from src.engine.enemy_stats import RARITIES
+
+    try:
+        for d in range(4):
+            constants.configure(d)
+            table = plain(constants.eggs.rarity_candidates)
+            for rarity in RARITIES:
+                assert plain(table[rarity]), (d, rarity)
+        constants.configure(0)
+        peaceful = plain(plain(constants.eggs.rarity_candidates)['common'])['yellow_egg']
+        constants.configure(3)
+        legendary = plain(plain(constants.eggs.rarity_candidates)['common'])['yellow_egg']
+        assert peaceful > legendary  # the easy birds come first on PEACEFUL
+    finally:
+        constants.configure(1)

@@ -675,6 +675,11 @@ game:
 # Higher tier_scaling = more boost to rare items
 # Higher base_rarity_boost = flat multiplier to all rare weights (i > 0)
 difficulty:
+  peaceful:
+    name: "PEACEFUL"
+    tier_scaling: 1.0
+    base_rarity_boost: 0.5      # rarer eggs half as likely
+    rarity_factor: 0.1
   adventure:
     name: "ADVENTURE"
     tier_scaling: 1.0           # Standard scaling

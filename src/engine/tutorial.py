@@ -101,6 +101,8 @@ SYNERGIES = {
 
 
 def enabled():
+    if getattr(state.coop, 'active', False):
+        return False  # no tips in CO-OP: two players, one game that a tip would hold
     return bool(getattr(state.settings, 'tutorial', False)) and not state.ui.show_title
 
 

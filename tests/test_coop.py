@@ -80,3 +80,14 @@ def test_co_op_games_have_their_own_leaderboards():
     raw = gzip.compress(json.dumps({'coop': True, 'mode': 'normal'}).encode())
     assert recording_mode(raw) == 'coop'
     assert boards_of(when, 1, '2.7.0', 'coop')[0] == 'all-coop-adventure'
+
+
+def test_no_tutorial_in_co_op():
+    from src.engine import tutorial
+
+    with Simulation(seed=1, key_rate=0):
+        state.settings.tutorial = True
+        assert tutorial.enabled()
+        coop.start()
+        assert not tutorial.enabled()
+        assert not tutorial.show('bounce')
