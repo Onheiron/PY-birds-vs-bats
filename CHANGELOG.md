@@ -7,6 +7,7 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 ## 2.7.1a1
 
 - Twister: damage 45 -> 10 (about a Blue's impact): its strength is its tailwind.
+- Twister: its damage grows more with speed (speed_damage 1.5 -> 2.2).
 - Fix: a Twister's tailwind makes the birds it pushes up hit harder too (faster, harder), as the tailwind power-up did.
 - Fix: a Cookie hatched where another bird had dropped crumbs counted them: it could die at its first crumb.
 - Rock: UP while it rises loads inertia (up to 3: each +8 speed, +25% damage and a row of knockback; none without it); after a hit it hangs, then falls a step at a time, and it takes one UP a step to bounce it back.

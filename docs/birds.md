@@ -26,8 +26,8 @@ What every bird does, read from the code (not from the descriptions in
 - **Unique birds:** at most one White, one Orange and one Gold at a time.
 - **Damage and speed:** contact damage grows with the bird's speed, boosts
   included (rise bonus, sprint, Blue power, tailwind), never with the gear.
-  `speed_damage` says how strongly: 1 for most birds; Blue 2, Stealth 1.6,
-  Clockwork and Twister 1.5, White 1.2, Glitch 1–2 at random.
+  `speed_damage` says how strongly: 1 for most birds; Twister 2.2, Blue 2, Stealth 1.6,
+  Clockwork 1.5, White 1.2, Glitch 1–2 at random.
 
 ## The birds
 

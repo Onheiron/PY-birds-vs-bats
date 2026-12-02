@@ -60,7 +60,7 @@ bird's damage stat) and count × hp_scale; those of obstacles count as written.
 |---|:-:|:-:|---|
 | `damage_bonus` | 0 | 0 … 999 | flat damage added to the base damage |
 | `damage_mult` | 1 | 0 … 100 | multiplier on all damage dealt |
-| `speed_damage` | 1 | 1 … 5 | how strongly current speed (with its boosts) multiplies damage (1 = damage × speed, never less); Blue 2, Stealth 1.6, Clockwork and Twister 1.5, Berserk 1.3, White 1.2, Glitch random 1–2 on every hit |
+| `speed_damage` | 1 | 1 … 5 | how strongly current speed (with its boosts) multiplies damage (1 = damage × speed, never less); Twister 2.2, Blue 2, Stealth 1.6, Clockwork 1.5, Berserk 1.3, White 1.2, Glitch random 1–2 on every hit |
 | `vs_bats` | 0 | -1 … 10 | extra damage against bats (0.5 = +50%) |
 | `vs_obstacles` | 0 | -1 … 10 | extra damage against obstacles |
 | `vs_elites` | 0 | -1 … 10 | extra damage against elites and bosses |
@@ -278,7 +278,7 @@ Generated with `python3 tools/stat_sheets.py`.
 | Dinosaur | 50 | 0 | 1 | 1 | 0 | +40% | 0 | 0 | 0% | 2 | 0% | 1 | 0.5 |
 | Glitch | 10 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 10% | 3 | 0% | 0 | 1 |
 | Rainbow | 30 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0% | 2 | 0% | 0 | 1 |
-| Twister | 10 | 0 | 1 | 1.5 | 0 | 0 | 0 | 0 | 0% | 2 | 0% | 1 | 1 |
+| Twister | 10 | 0 | 1 | 2.2 | 0 | 0 | 0 | 0 | 0% | 2 | 0% | 1 | 1 |
 | Frosty | 10 | 0 | 1 | 1 | 0 | 0 | +10% | 0 | 0% | 2 | 20% | 0 | 0.8 |
 | Poison | 10 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 5% | 2 | 20% | 0 | 1 |
 | Berserk | 10 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 10% | 2 | 20% | 0 | 1.3 |
