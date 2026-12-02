@@ -382,6 +382,11 @@ class Bot:
             # Worth bouncing early once it has fallen far enough or is about to pass an
             # enemy; not while an enemy above would stop it, unless time runs out
             ready = not falling or poisoned or self._y(i) >= self._bounce_line() or below is not None
+            if falling and bird_type == BirdType.ROCK:
+                from src.engine.logic import rock
+
+                if rock.presses_needed(i) == 1 and rock.fall_speed(i) == 0:
+                    ready = True  # a Rock hanging after a hit: one UP now, three later
             # Loot further down its lane: let it fall through the loot first, while there is time
             if falling and ready and self._loot_below(i) and deadline - needed > self.skill.safety_frames * 3:
                 ready = False
