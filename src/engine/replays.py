@@ -16,7 +16,7 @@ watched; all the others can, whatever app version played them.
 
 from src import __version__
 
-REPLAY_VERSION = 22
+REPLAY_VERSION = 23
 # Replay version -> the first app version that plays games of it
 # 2: a jumpscare's scream turns rising birds back; 3: smaller waves, frozen bats stand still;
 # 4: the momentum gain by difficulty and world; 5: defense is armor, and shots meet armor;
@@ -28,7 +28,7 @@ REPLAY_VERSION = 22
 # 16: it corrodes 2 armor a second; 17: the Rock's inertia and stepped fall;
 # 18: the Rock pushes only with inertia; 19: +10 speed an inertia;
 # 20: +8 speed and +25% damage an inertia; 21: a new Cookie starts with no crumbs;
-# 22: a Twister's tailwind counts in damage
+# 22: a Twister's tailwind counts in damage; 23: Twister damage 10
 SINCE = {
     1: '2.6.4',
     2: '2.6.6',
@@ -52,6 +52,7 @@ SINCE = {
     20: '2.7.1a16',
     21: '2.7.1a17',
     22: '2.7.1a18',
+    23: '2.7.1a19',
 }
 
 

@@ -486,8 +486,8 @@ class Bot:
             from src.engine.logic import rock
 
             return rock.inertia(i) < int(getattr(constants.rock, 'inertia_max', 3)) and lane in enemy_lanes.get(i, ())
-        if bird_type in _FREE_POWERS:  # the second UP of a bounce, under the cursor: never worth a trip
-            return lane in get_affected_lanes()
+        if bird_type in _FREE_POWERS:  # fired by the UP hand on the way (_free_power_here), never decided
+            return False
         if bird_type in _ATTACK_POWERS:
             # Blue sprints and Red shoots only into an enemy; a Red waits for its battery
             useful = lane in enemy_lanes.get(i, ())
@@ -788,6 +788,20 @@ class Bot:
         (a silo: the longer it lives, the more each crumb carries)."""
         return self.skill.cookie_xp * (state.special.cookie_crumbs_made.get(i, 0) + 1)
 
+    def _free_power_here(self):
+        """A rising bird with a free power (Twister) under the cursor, its power unused."""
+        if not self.skill.use_powers or self.plan is not None or self._harmful_press():
+            return False
+        for lane in get_affected_lanes():
+            for i, bird_lane in enumerate(state.birds.random_lanes):
+                if bird_lane != lane or state.birds.lost[i] or self._vy(i) != -1:
+                    continue
+                if get_bird_type_by_color(state.birds.colors[i]) not in _FREE_POWERS:
+                    continue
+                if state.birds.power_uses[i] < int(stats.bird(i, 'power_uses')):
+                    return True
+        return False
+
     def _crumb_waiting(self, unserved=False):
         """A Cookie's crumb still on the field (the lane of the first one), or None.
         ``unserved``: only a crumb no bird has been swapped in for yet."""
@@ -1025,6 +1039,10 @@ class Bot:
             keys.append(up)
             self.up_cooldown = self.skill.key_interval
             self.counts['sweep bounces'] += 1
+        elif two_hands and self.up_cooldown == 0 and self._free_power_here():
+            keys.append(up)  # the UP hand fires it on the way: the moving hand keeps going
+            self.up_cooldown = self.skill.key_interval
+            self.counts['free powers'] += 1
         elif (
             two_hands
             and self.up_cooldown == 0
