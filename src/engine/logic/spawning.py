@@ -215,6 +215,8 @@ def despawn_old_entities():
 
     # Bats fly away after their linger stat (armored bats stay longer); wave bats stay to the end
     for bat in state.enemies.bats[:]:
+        if id(bat) in state.special.frozen_enemies:
+            continue  # frozen: it cannot fly away
         if bat.get('wave') is None and now - bat.get('spawn_ts', now) > enemy_stats.get(bat, 'linger'):
             state.enemies.bats.remove(bat)
 

@@ -68,7 +68,7 @@ The same affliction again adds a stack (up to 5) and restarts it; every stack ad
 its effect, × the power potency of the bird that put it, and it lasts × that
 bird's power duration. Different afflictions add up.
 
-- **Frozen:** stands still, 20 less armor a stack, for 3 s.
+- **Frozen:** moves at 30% of its speed and cannot leave the field, 20 less armor a stack, for 3 s.
 - **Poisoned:** 20 HP per second a stack for 5 s.
 - **Bleeding:** 10 HP per second a stack for 10 s, and 10 less armor a stack.
 

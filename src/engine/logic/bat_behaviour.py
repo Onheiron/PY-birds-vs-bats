@@ -267,6 +267,8 @@ def update(bat):
             start(bat)
         return
     if phase == 'leave':
+        if _frozen(bat):
+            return  # frozen: it cannot leave the field
         if state.game.frame_count % 2 == 0:
             bat['y_pos'] -= 1
         if bat['y_pos'] <= OUT_ROW + 2:
@@ -310,7 +312,13 @@ def update(bat):
     plan['target_x'] = pick_spot(bat, near=bat['x_pos'])
 
 
+def _frozen(bat):
+    return id(bat) in state.special.frozen_enemies
+
+
 def leave(bat):
+    if _frozen(bat):
+        return  # frozen: it stays on the field (slowly) until it thaws
     bat['plan']['phase'] = 'leave'
     bat['plan']['target_x'] = None
 

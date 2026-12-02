@@ -572,7 +572,7 @@ frosty:
   max_chance: 0.6
   max_stacks: 5
   freeze_duration: 3.0        # seconds frozen
-  freeze_slow: 0.0            # frozen bats stand still (0.4 would be: move at 40% of their speed)
+  freeze_slow: 0.3            # frozen bats move at 30% of their speed (0: stand still), and cannot leave the field
   armor_reduction: 20         # armor lost a stack (obstacles too)
   wave_rows: 2                # power: bats and obstacles within these rows (× power potency)...
   wave_share: 0.75            # ...in its lane and the two beside it freeze with this share of its chance

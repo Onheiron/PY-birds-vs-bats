@@ -45,8 +45,11 @@ def update_bat_positions():
             continue
         if 'frozen_since' in bat:
             _thaw(bat)
-        if slow < 1 and state.game.frame_count % max(1, round(1 / slow)) != 0:
-            continue
+        if slow < 1:  # it moves on a ``slow`` share of the ticks
+            bat['slow_step'] = bat.get('slow_step', 0.0) + slow
+            if bat['slow_step'] < 1:
+                continue
+            bat['slow_step'] -= 1
 
         kinds = enemy_stats.bat_kinds(bat)
         # Every bat follows a plan (logic/bat_behaviour.py): spots, holds, out from the top
