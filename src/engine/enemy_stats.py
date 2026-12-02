@@ -173,14 +173,15 @@ def _legacy(enemy, name):
     return (enemy.get('stats') or {}).get(name, 0)
 
 
-def mitigate(enemy, damage, hit='contact', bird=None, armor_cut=0, scaled=True):
+def mitigate(enemy, damage, hit='contact', bird=None, armor_cut=0, scaled=True, armor_ignore=None):
     """Damage left after the enemy's armor (never below 1).
 
     ``hit`` is 'contact' or 'projectile'. The armor is ``armor`` plus the armor
     against that kind of hit (``contact_armor`` / ``projectile_armor``), lowered
     by ``armor_cut`` (freeze, bleed) and by the hitting bird's armor pierce. A
     shot ignores ``combat.shot_armor_ignore`` of the armor, and the armor pierce
-    the cards gave its bird counts ``combat.shot_card_pierce`` times. Armor
+    the cards gave its bird counts ``combat.shot_card_pierce`` times (a Purple's shot ignores
+    its own ``armor_ignore``: power_damage.purple_armor_ignore). Armor
     against a kind of hit below 0 makes those hits stronger instead.
 
     Against bats (``scaled``) armor, armor cuts and pierce are in base points,
@@ -196,7 +197,9 @@ def mitigate(enemy, damage, hit='contact', bird=None, armor_cut=0, scaled=True):
     pierce = 0
     if hit == 'projectile':
         combat = constants.combat
-        armor *= 1 - getattr(combat, 'shot_armor_ignore', 0.0)
+        if armor_ignore is None:  # a Red's shot; a Purple's says its own
+            armor_ignore = getattr(combat, 'shot_armor_ignore', 0.0)
+        armor *= 1 - armor_ignore
         if bird is not None:
             cards = stats.bird(bird, 'armor_pierce') - stats.base(bird, 'armor_pierce')
             pierce = max(0, cards) * getattr(combat, 'shot_card_pierce', 1.0)

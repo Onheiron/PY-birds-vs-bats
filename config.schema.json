@@ -5587,11 +5587,20 @@
     },
     "power_damage": {
       "properties": {
-        "purple_tiers": {
-          "items": {
-            "type": "number"
-          },
-          "type": "array"
+        "purple_armor_ignore": {
+          "type": "number"
+        },
+        "purple_growth": {
+          "type": "number"
+        },
+        "purple_knockback": {
+          "type": "number"
+        },
+        "purple_max_seconds": {
+          "type": "number"
+        },
+        "purple_per_neighbour": {
+          "type": "number"
         },
         "red_per_neighbour_share": {
           "type": "number"

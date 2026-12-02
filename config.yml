@@ -729,7 +729,7 @@ bird_stats:
     BLUE:      {speed: 42, damage: 10, speed_damage: 2.0, fall_speed_bonus: 5, bounce_sprint: 8, bounce_sprint_seconds: 0.6,
                 crit_chance: 0.05, vs_bats: 0.1, fear_duration_mult: 1.3, weight: 0.8}
     PATCHWORK: {speed: 30, damage: 10, luck: 0.05, fear_resist: 0.1, xp_gain: 1.2, weight: 1.0}
-    PURPLE:    {speed: 28, damage: 10, power_potency: 1.1, crit_chance: 0.05, fear_resist: 0.2,
+    PURPLE:    {speed: 28, damage: 9, power_potency: 1.1, crit_chance: 0.05, fear_resist: 0.2,
                 prestige: 1, weight: 1.1}
     CLOCKWORK: {speed: 20, damage: 11, speed_damage: 1.5, armor_pierce: 3, impact_stun: 0.7, fear_immunity: 0.15,
                 prestige: 2, weight: 1.3}
@@ -889,7 +889,14 @@ elites:
 power_damage:
   red_shot_share: 0.30           # Red shot: this share of the Red's impact damage...
   red_per_neighbour_share: 0.25  # ...+ this for every Red / Purple / Patchwork beside it
-  purple_tiers: [3, 10, 30, 90]   # Purple shot after 0 / 1 / 2 / 3 s of charge
+  # Purple shot: floor(P × S^(T + 1)), T = seconds charged (at most purple_max_seconds),
+  # P = its damage stat (+ cards' damage bonus) × power potency, S = purple_growth +
+  # purple_per_neighbour for every Red / Purple / Patchwork beside it
+  purple_growth: 1.5
+  purple_per_neighbour: 0.75
+  purple_max_seconds: 3.0
+  purple_armor_ignore: 0.5     # share of armor its shot ignores (a Red's: combat.shot_armor_ignore)
+  purple_knockback: 2          # rows a full-charge shot knocks the bat it hits back up
 
 # Patchwork: each of these stats is the best type value among its own and its two
 # neighbours' kinds (its grade growth stays its own). higher: the higher the better;

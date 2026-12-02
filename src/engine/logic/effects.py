@@ -1,11 +1,12 @@
 """Timed effects: power-ups, bird states, spells and enemy debuffs."""
 
+import math
+
 from src.core import constants, state
 from src.engine import clock, events, stats, synergies
 from src.engine.birds import check_pending_transforms
 from src.engine.notifications import notify
-from src.engine.progression import hp_scale
-from src.entities.sprites import CLOCKWORK, PURPLE, RAINBOW
+from src.entities.sprites import CLOCKWORK, PATCHWORK, PURPLE, RAINBOW, RED
 
 
 def update_powerup_timers():
@@ -301,22 +302,36 @@ def fire_purple(bird_idx):
         _fire_purple_projectile(bird_idx, clock.now() - state.special.purple_charge_started_frame[bird_idx])
 
 
-def _fire_purple_projectile(bird_idx, charge_seconds):
-    """Fire a purple charged projectile.
+def _purple_neighbours(bird_idx):
+    """Reds, Purples and Patchworks beside a Purple (either way they fly)."""
+    lane = state.birds.random_lanes[bird_idx]
+    count = 0
+    for j, other in enumerate(state.birds.random_lanes):
+        if j != bird_idx and abs(other - lane) == 1 and not state.birds.lost[j]:
+            if state.birds.colors[j] in (RED, PURPLE, PATCHWORK):
+                count += 1
+    return count
 
-    Damage based on charge time (discrete tiers):
-    - <1s: 4^0 = 1
-    - <2s: 4^1 = 4
-    - <3s: 4^2 = 16
-    - 3s:  4^3 = 64
+
+def _fire_purple_projectile(bird_idx, charge_seconds):
+    """Fire a Purple's charged shot: floor(P × S^(T + 1)).
+
+    T: seconds charged (up to power_damage.purple_max_seconds); P: the Purple's damage
+    stat and the cards' damage bonus, × power potency; S: purple_growth, + purple_per_neighbour
+    for every Red, Purple or Patchwork beside it. A shot of full charge (it fired by itself)
+    knocks the bat it hits back up purple_knockback rows.
     """
-    charge_tier = min(3, int(charge_seconds))  # 0, 1, 2, or 3
-    events.emit('shot_fired', bird=bird_idx, kind='PURPLE', bonus=charge_tier)
-    tiers = list(getattr(getattr(constants, 'power_damage', None), 'purple_tiers', (1, 4, 16, 64)))
-    damage = int(tiers[min(charge_tier, len(tiers) - 1)] * hp_scale())
-    potency = stats.bird(bird_idx, 'power_potency')
-    if potency != 1:
-        damage = max(1, round(damage * potency))
+    section = getattr(constants, 'power_damage', None)
+    max_seconds = getattr(section, 'purple_max_seconds', 3.0)
+    seconds = max(0.0, min(max_seconds, charge_seconds))
+    neighbours = _purple_neighbours(bird_idx)
+    growth = getattr(section, 'purple_growth', 1.5) + getattr(section, 'purple_per_neighbour', 0.75) * neighbours
+    power = (stats.bird(bird_idx, 'damage') + stats.bird(bird_idx, 'damage_bonus')) * stats.bird(
+        bird_idx, 'power_potency'
+    )
+    damage = max(1, math.floor(power * growth ** (seconds + 1)))
+    full = seconds >= max_seconds
+    events.emit('shot_fired', bird=bird_idx, kind='PURPLE', bonus=min(3, int(seconds)))
     lane = state.birds.random_lanes[bird_idx]
 
     state.special.red_projectiles.append(
@@ -325,11 +340,13 @@ def _fire_purple_projectile(bird_idx, charge_seconds):
             'y_pos': state.birds.y[bird_idx],
             'lane': lane,
             'damage': damage,
-            'powered': damage > 1,
+            'powered': neighbours > 0,
             'owner': bird_idx,
             'speed': 4,
             'color': PURPLE,
             'afflict': synergies.shot_afflictions(bird_idx),
+            'armor_ignore': getattr(section, 'purple_armor_ignore', 0.5),
+            'knockback': getattr(section, 'purple_knockback', 2) if full else 0,
         }
     )
 

@@ -392,6 +392,7 @@ def check_projectile_collision():
                     'projectile',
                     bird=proj.get('owner'),
                     armor_cut=afflictions.armor_cut(bat),
+                    armor_ignore=proj.get('armor_ignore'),
                 )
                 bat['hp'] -= damage
                 events.emit('bat_hit', bat=bat, bird=proj.get('owner'), source='shot')
@@ -404,6 +405,10 @@ def check_projectile_collision():
                     handle_bat_death(bat, owner if owner is not None else 0)
                 else:
                     _afflict_from_shot(proj, bat)
+                    push = proj.get('knockback', 0)  # a Purple's full-charge shot
+                    if push:
+                        bat['y_pos'] = max(0, bat['y_pos'] - push)
+                        bat['target_y'] = max(0, bat.get('target_y', bat['y_pos']) - push)
 
                 events.emit('shot_hit', bird=proj.get('owner'), kind=proj.get('color'), damage=proj.get('damage', 0))
 
@@ -431,7 +436,12 @@ def check_projectile_collision():
                 continue
 
             damage = enemy_stats.mitigate(
-                obs, proj.get('damage', 1), 'projectile', bird=proj.get('owner'), scaled=False
+                obs,
+                proj.get('damage', 1),
+                'projectile',
+                bird=proj.get('owner'),
+                scaled=False,
+                armor_ignore=proj.get('armor_ignore'),
             )
             obs['hp'] -= damage
 
