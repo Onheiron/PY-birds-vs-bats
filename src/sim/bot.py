@@ -94,7 +94,7 @@ class Skill:
     swap_slack: int = 45  # frames of slack a strategic swap needs before the next bird is due
     # Powers
     purple_charge: float = 2.0  # seconds a Purple charges before release (0 = fire at once)
-    cookie_xp: int = 1500  # a Cookie drops a crumb (75% of its XP) once it has this much
+    cookie_xp: int = 1500  # a Cookie's n-th crumb (75% of its XP) once it has n × this much XP
     # Hold a Red shot until its shooter neighbours rise (unless the enemy is close): no longer
     # needed since 2.7.1, when neighbours count whichever way they fly
     red_battery: bool = False
@@ -335,7 +335,7 @@ class Bot:
                 rising = state.birds.vy[i] == -1
                 if bird_type == BirdType.COOKIE and rising and not state.birds.power_used[i]:
                     # its crumb only once it is loaded with XP, and one at a time (the swaps hand them out)
-                    if state.birds.per_bird_xp[i] < self.skill.cookie_xp or self._crumb_waiting() is not None:
+                    if state.birds.per_bird_xp[i] < self._cookie_due(i) or self._crumb_waiting() is not None:
                         return True
         return False
 
@@ -466,7 +466,7 @@ class Bot:
             return False
         bird_type = get_bird_type_by_color(state.birds.colors[i])
         if bird_type == BirdType.COOKIE:  # a crumb once it is loaded with XP (the 5th one ends it: fine)
-            return state.birds.per_bird_xp[i] >= self.skill.cookie_xp and self._crumb_waiting() is None
+            return state.birds.per_bird_xp[i] >= self._cookie_due(i) and self._crumb_waiting() is None
         if bird_type == BirdType.ROCK:  # gathers inertia (up to 3) before it rams an enemy above
             from src.engine.logic import rock
 
@@ -767,6 +767,11 @@ class Bot:
         # Zombies a necromancer raised cost no life when they fall, and they bite: let them go
         self.abandon |= {i for i, z in state.special.zombies.items() if z.get('raised')}
         self.counts['birds let go'] += len(self.abandon - before)
+
+    def _cookie_due(self, i):
+        """XP a Cookie must have before its next crumb: cookie_xp more for every crumb it dropped
+        (a silo: the longer it lives, the more each crumb carries)."""
+        return self.skill.cookie_xp * (state.special.cookie_crumbs_made.get(i, 0) + 1)
 
     def _crumb_waiting(self, unserved=False):
         """A Cookie's crumb still on the field (the lane of the first one), or None.
