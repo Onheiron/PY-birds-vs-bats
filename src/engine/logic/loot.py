@@ -148,6 +148,7 @@ def _spawn_bird_from_egg(egg_type, loot=None):
             state.birds.vy[idx] = -1
             state.birds.transformed[idx] = False
             state.birds.per_bird_xp[idx] = 0
+            state.special.cookie_crumbs_made.pop(idx, None)  # a new bird: no crumbs of the one before
             # Only recover life if enabled in config (disabled in SURVIVAL/LEGENDARY)
             if getattr(constants.game, 'life_recovery_on_spawn', True):
                 state.game.lives += 1

@@ -169,3 +169,15 @@ def test_a_virulent_poison_slows_and_corrodes_armor_for_good():
         assert target.get('corroded', 0) >= 2 * 2
         game_state.special.poisoned_enemies.clear()  # the poison is over: the armor stays eaten
         assert enemy_stats.mitigate(target, 500, 'contact') == 500 - max(0, armor - target['corroded']) * 10
+
+
+def test_a_cookie_hatched_in_a_slot_starts_with_no_crumbs():
+    from src.engine.logic import loot
+
+    with Simulation(seed=1, key_rate=0):
+        for i in range(9):
+            game_state.birds.lost[i] = i == 4
+        game_state.special.cookie_crumbs_made[4] = 4  # the bird that was there dropped 4
+        loot._spawn_bird_from_egg('cookie_egg', {'x_pos': 0, 'y_pos': 0})
+        hatched = [i for i in range(9) if not game_state.birds.lost[i] and i == 4]
+        assert hatched and 4 not in game_state.special.cookie_crumbs_made
