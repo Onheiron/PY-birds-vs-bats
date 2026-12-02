@@ -106,6 +106,9 @@ def calculate_bird_damage(bird_idx, target='bat'):
     raw = (gear_bonus + effective_dmg) * speed_factor
     # Damage bonuses add up (damage_mult 1.8 and vs_bats +0.75 make ×2.55, not ×3.15)
     raw *= stats.bird(bird_idx, 'damage_mult') + stats.bird(bird_idx, VS_STAT.get(target, 'vs_bats'))
+    from src.engine.logic import rock
+
+    raw *= rock.damage_mult(bird_idx)  # a Rock's inertia hits harder
     crit = stats.bird(bird_idx, 'crit_chance')
     if state.special.berserk_boosted.get(bird_idx, 0) > clock.now():  # Berserk's frenzy
         crit += getattr(constants.berserk, 'frenzy_crit', 0.25)

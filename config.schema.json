@@ -5746,6 +5746,9 @@
           },
           "type": "array"
         },
+        "inertia_damage": {
+          "type": "number"
+        },
         "inertia_max": {
           "type": "number"
         },
