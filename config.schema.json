@@ -5545,6 +5545,29 @@
       },
       "type": "object"
     },
+    "patchwork": {
+      "properties": {
+        "higher": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "lower": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "never_from": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "poison": {
       "properties": {
         "boost_duration": {

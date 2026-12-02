@@ -4,7 +4,7 @@ from src.engine import clock, stats
 from src.engine.birds import get_scared_frames, scare_bird
 from src.engine.grades import compute_grade_from_xp
 from src.engine.logic.damage import calculate_bird_damage
-from src.entities.sprites import DINOSAUR, GLITCH, RED, WHITE, YELLOW
+from src.entities.sprites import DINOSAUR, GLITCH, ORANGE, PATCHWORK, RED, WHITE, YELLOW
 from tests.harness import FRAME_DT, Simulation
 
 
@@ -135,3 +135,30 @@ def test_fear_resistance_is_capped():
     with Simulation(seed=1, key_rate=0):
         stats.add_modifier('flock', 'fear_resist', add=5, source='card:brave_hearts')
         assert stats.bird(0, 'fear_resist') == 0.6
+
+
+def test_patchwork_takes_the_best_base_stats_of_its_neighbours():
+    with Simulation(seed=1, key_rate=0) as sim:
+        state = sim.state
+        state.birds.random_lanes = list(range(9))
+        state.birds.lost = [False] * 9
+        state.birds.colors[3:6] = [YELLOW, PATCHWORK, RED]
+        for i in (3, 4, 5):
+            set_grade(state, i, 'D')
+        assert stats.bird(4, 'damage') == 11  # the Red's
+        assert stats.bird(4, 'crit_chance') == 0.12  # the Red's
+        assert stats.bird(4, 'fall_speed_bonus') == -2  # the Yellow's: lower is better
+        assert stats.bird(4, 'fear_resist') == 0.3  # the Yellow's
+        assert stats.bird(4, 'luck') == 0.05  # its own: better than both
+        assert stats.bird(4, 'power_uses') == 1  # not a copied stat
+        # Its grade is its own: a Red of grade B1 beside it gives nothing of its grade
+        set_grade(state, 5, 'B1')
+        assert stats.bird(4, 'fear_duration_cut') == 0
+        set_grade(state, 4, 'B1')
+        assert stats.bird(4, 'fear_duration_cut') == 1
+        # Nothing from a lost neighbour, nor from a Phoenix
+        state.birds.lost[5] = True
+        assert stats.bird(4, 'damage') == 10
+        state.birds.lost[5] = False
+        state.birds.colors[5] = ORANGE
+        assert stats.bird(4, 'damage') == 10

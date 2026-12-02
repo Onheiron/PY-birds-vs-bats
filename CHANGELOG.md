@@ -6,6 +6,7 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
 ## 2.7.1a1
 
+- Patchwork: takes the best base stats of the two birds beside it (damage and crits from a Red, slow fall and courage from a Yellow...).
 - Bats and obstacles lose their defense: it is now part of their armor (same toughness against bounces).
 - Armor pierce (cards, Red, Rock, Stealth), freeze and bleed now cut through all of it.
 - Shots (Red, Purple) meet armor too, but ignore 30% of it; armor pierce from cards counts 1.5x against it.

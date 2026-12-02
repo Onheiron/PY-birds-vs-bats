@@ -152,8 +152,33 @@ def base(i, name):
     bird_type = type_of(i) or 'YELLOW'
     value = _defaults().get(name, definition.default)
     value = _table('types', bird_type).get(name, value)
+    if bird_type == 'PATCHWORK':
+        value = _patchwork_value(i, name, value)
     value += _growth(bird_type, grade_of(i)).get(name, 0)
     return value
+
+
+def _patchwork_value(i, name, own):
+    """A Patchwork takes the best type value of a stat among its own and its two neighbours'
+    kinds (config.yml patchwork: which stats, which way is better, which kinds it never
+    copies). Its grade growth is its own, added by ``base``."""
+    section = getattr(constants, 'patchwork', None)
+    higher = tuple(getattr(section, 'higher', ()) or ())
+    lower = tuple(getattr(section, 'lower', ()) or ())
+    if name not in higher and name not in lower:
+        return own
+    never = set(getattr(section, 'never_from', ()) or ()) | {'PATCHWORK'}
+    lane = state.birds.random_lanes[i]
+    best = own
+    for j, other_lane in enumerate(state.birds.random_lanes):
+        if j == i or abs(other_lane - lane) != 1 or state.birds.lost[j]:
+            continue
+        kind = type_of(j)
+        if not kind or kind in never:
+            continue
+        value = type_value(kind, name)
+        best = max(best, value) if name in higher else min(best, value)
+    return best
 
 
 def _modifier_terms(i, name):

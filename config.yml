@@ -891,6 +891,16 @@ power_damage:
   red_per_neighbour_share: 0.25  # ...+ this for every Red / Purple / Patchwork beside it
   purple_tiers: [3, 10, 30, 90]   # Purple shot after 0 / 1 / 2 / 3 s of charge
 
+# Patchwork: each of these stats is the best type value among its own and its two
+# neighbours' kinds (its grade growth stays its own). higher: the higher the better;
+# lower: the lower the better; never_from: kinds whose numbers belong to their mechanics
+patchwork:
+  higher: [speed, damage, rise_speed_bonus, bounce_sprint, bounce_sprint_seconds, speed_damage,
+           vs_bats, vs_obstacles, vs_elites, armor_pierce, crit_chance, crit_damage, knockback,
+           fear_resist, fear_duration_cut, fear_immunity, floor_save, pickup_radius, luck, xp_gain]
+  lower: [fall_speed_bonus, impact_stun, fear_duration_mult]
+  never_from: [ORANGE, GOLD, ZOMBIE, GLITCH, STEALTH, DINOSAUR]
+
 # How long timed powers last, in game seconds (× the bird's power_duration: cards raise it)
 power_time:
   blue_sprint: 2.0       # Blue: +10 speed while rising
