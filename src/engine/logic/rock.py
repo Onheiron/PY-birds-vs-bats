@@ -46,7 +46,7 @@ def gather(i):
 
 def rise_speed(i):
     """Speed points (/10, as the movement code counts them) its inertia adds while it rises."""
-    return inertia(i) * _cfg('inertia_speed', 8) / 10
+    return inertia(i) * _cfg('inertia_speed', 10) / 10
 
 
 def knockback(i):

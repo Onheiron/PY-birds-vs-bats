@@ -604,7 +604,7 @@ berserk:
 # of step_seconds at fall_steps speed points; every UP while it falls takes it a step back
 rock:
   inertia_max: 3
-  inertia_speed: 8
+  inertia_speed: 10
   knockback_per_inertia: 1
   step_seconds: 1.0
   fall_steps: [0, 10, 20, 30]

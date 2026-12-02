@@ -24,7 +24,7 @@ def test_ups_while_it_rises_gather_inertia_up_to_three():
         for _ in range(5):
             sim.press('UP')
         assert rock.inertia(0) == 3
-        assert abs(rock.rise_speed(0) - 3 * 0.8) < 1e-9
+        assert abs(rock.rise_speed(0) - 3 * 1.0) < 1e-9
         assert rock.knockback(0) == 3
 
 
