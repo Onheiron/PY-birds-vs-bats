@@ -34,7 +34,12 @@ def test_bot_respects_its_key_rate(name):
     skill = PROFILES[name]
     summary = run(RunConfig(seed=2, skill=skill, max_minutes=1)).summary()
     hands = 2 if skill.two_hands else 1  # moves and UP each at the key rate
-    assert 0 < summary['keys_per_second'] <= hands * 60 / skill.key_interval + 0.01
+    # With intents, the keys of one intent come in bursts: at most a key every burst frames
+    fastest = min(skill.burst_move, skill.burst_up) if skill.burst_move else skill.key_interval
+    assert 0 < summary['keys_per_second'] <= hands * 60 / fastest + 0.01
+    if skill.burst_move:  # new intents still come at most every key_interval frames
+        seconds = summary['minutes'] * 60
+        assert summary['strategy'].get('intents', 0) / seconds <= 60 / skill.key_interval + 0.01
 
 
 def test_better_players_last_longer():

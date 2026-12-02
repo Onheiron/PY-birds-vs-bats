@@ -108,6 +108,13 @@ class Skill:
     sweep: bool = False
     # Keys of a combo played without looking (the SPACE, arrows, SPACE of a swap): frames apart
     combo_interval: int = 4
+    # Intents: a player decides an intent ("to lane 5 and bounce", "UP UP UP on the Rock") and
+    # plays its keys as one gesture. With burst_move > 0 a new intent (a new target lane) costs
+    # key_interval frames of thinking, while the keys of the same intent come every burst_move
+    # frames (arrows: a held key) and burst_up frames (UPs: fast tapping). 0: every key costs
+    # key_interval, the old model
+    burst_move: int = 0
+    burst_up: int = 0
     # UP presses per second the free UP hand adds out of habit, whatever is under the
     # cursor (they fire the power of a rising bird, or do nothing). Players do this a lot
     idle_up_rate: float = 0.0
@@ -128,6 +135,8 @@ PROFILES = {
     # flock for its synergies and swaps to brake above gear 7
     'expert': Skill(
         key_interval=8,
+        burst_move=3,
+        burst_up=4,
         reaction_frames=12,
         miss_rate=0.02,
         safety_frames=12,
@@ -139,6 +148,8 @@ PROFILES = {
     # A decent player: 5 keys/s, 300 ms reactions; formation and brake as the expert
     'average': Skill(
         key_interval=12,
+        burst_move=4,
+        burst_up=6,
         reaction_frames=18,
         miss_rate=0.05,
         safety_frames=16,
@@ -150,6 +161,8 @@ PROFILES = {
     # Someone learning: 3 keys/s, 450 ms reactions, no powers, no anticipation
     'novice': Skill(
         key_interval=20,
+        burst_move=6,
+        burst_up=8,
         reaction_frames=27,
         miss_rate=0.1,
         use_powers=False,
@@ -237,6 +250,9 @@ class Bot:
         self.rng = random.Random(seed)
         self.cooldown = 0
         self.up_cooldown = 0  # the UP hand, when playing with two hands
+        self.target_lane = None  # the lane of the intent the key being decided belongs to
+        self.intent_lane = None  # the intent under way
+        self.next_intent = 0  # frame from which a new intent can start
         self.chasing = None  # the bird the cursor is running for
         self.view = {}  # bird -> (y, vy) it sees or remembers this frame
         self.waiting_for_loot = set()  # falling birds it lets fall through loot first
@@ -616,6 +632,7 @@ class Bot:
     # ------------------------------------------------------------------ decide
 
     def _key_towards(self, lane, press_when_there):
+        self.target_lane = lane  # the intent this key belongs to
         left, right, up = self._bindings()
         if lane in get_affected_lanes():
             if press_when_there and not self._harmful_press():
@@ -945,6 +962,8 @@ class Bot:
             keys.append(up)  # out of habit
             self.up_cooldown = self.skill.key_interval
             self.counts['habit UPs'] += 1
+        if self.skill.burst_move > 0:
+            return self._press_intents(keys, up, two_hands)
         if self.cooldown == 0 or (two_hands and self.up_cooldown == 0):
             plan = self.plan
             key = self.decide()
@@ -961,9 +980,46 @@ class Bot:
                         self.up_cooldown = self.cooldown
                 else:
                     self.plan = plan  # the moving hand is busy: the key waits
+        return self._fumble(keys)
+
+    def _fumble(self, keys):
         pressed = []
         for key in keys:
             self.keys_pressed += 1
             if self.rng.random() >= self.skill.miss_rate:
                 pressed.append(key)  # else: fumbled the key, time spent, nothing happens
         return pressed
+
+    def _press_intents(self, keys, up, two_hands):
+        """Keys by intents: a new target lane costs key_interval frames of thinking; the keys
+        of the intent under way (arrows to it, UPs on it) come at burst_move / burst_up."""
+        if keys:  # the sweep UP this frame: part of the move under way (side + up)
+            self.up_cooldown = self.skill.burst_up
+        if self.cooldown and (not two_hands or self.up_cooldown):
+            return self._fumble(keys)
+        plan = self.plan
+        self.target_lane = None
+        key = self.decide()
+        if key is None:
+            return self._fumble(keys)
+        target = self.target_lane if self.target_lane is not None else state.player.lane
+        if target != self.intent_lane:
+            if self.frame < self.next_intent:
+                self.plan = plan  # still thinking: the new intent waits
+                return self._fumble(keys)
+            self.intent_lane = target
+            self.next_intent = self.frame + self.skill.key_interval
+            self.counts['intents'] += 1
+        if two_hands and key == up:
+            if self.up_cooldown == 0:
+                keys.append(up)
+                self.up_cooldown = self.skill.burst_up
+        elif self.cooldown == 0:
+            keys.append(key)
+            combo = self.plan is not None or plan is not None
+            self.cooldown = self.skill.combo_interval if combo else self.skill.burst_move
+            if not two_hands:
+                self.up_cooldown = self.cooldown
+        else:
+            self.plan = plan
+        return self._fumble(keys)
