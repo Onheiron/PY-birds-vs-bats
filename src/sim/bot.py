@@ -131,12 +131,14 @@ PROFILES = {
     # Frame-perfect, 60 keys per second: an upper bound on what the rules allow
     'perfect': Skill(memory=99.0),
     # Key rates are what a human keeps up for a whole game, not bursts.
-    # A very good player: 7.5 keys/s, 200 ms reactions, rare slips. It arranges the
+    # A very good player: a new intent every 200 ms, 200 ms reactions, rare slips. It arranges the
     # flock for its synergies and swaps to brake above gear 7
+    # Intents calibrated on real games (2026-12): UP after UP ~150 ms at the quickest, a held
+    # arrow repeats every ~83 ms, a new direction ~200 ms, arrow + UP together
     'expert': Skill(
-        key_interval=8,
-        burst_move=3,
-        burst_up=4,
+        key_interval=12,
+        burst_move=5,
+        burst_up=9,
         reaction_frames=12,
         miss_rate=0.02,
         safety_frames=12,
@@ -145,11 +147,11 @@ PROFILES = {
         sweep=True,
         memory=3.0,
     ),
-    # A decent player: 5 keys/s, 300 ms reactions; formation and brake as the expert
+    # A decent player: a new intent every 270 ms, 300 ms reactions; formation and brake as the expert
     'average': Skill(
-        key_interval=12,
-        burst_move=4,
-        burst_up=6,
+        key_interval=16,
+        burst_move=7,
+        burst_up=12,
         reaction_frames=18,
         miss_rate=0.05,
         safety_frames=16,
@@ -158,11 +160,11 @@ PROFILES = {
         sweep=True,
         memory=1.5,
     ),
-    # Someone learning: 3 keys/s, 450 ms reactions, no powers, no anticipation
+    # Someone learning: a new intent every 330 ms, 450 ms reactions, no powers, no anticipation
     'novice': Skill(
         key_interval=20,
-        burst_move=6,
-        burst_up=8,
+        burst_move=9,
+        burst_up=15,
         reaction_frames=27,
         miss_rate=0.1,
         use_powers=False,
