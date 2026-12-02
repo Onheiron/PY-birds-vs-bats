@@ -35,7 +35,7 @@ from pathlib import Path
 
 from src.core import constants, state
 from src.engine import bird_kinds, clock, enemy_stats, hazards, stats
-from src.engine.birds import get_affected_lanes
+from src.engine.birds import get_affected_lanes, is_orange_egg_state
 from src.engine.logic.helpers import get_obstacle_lanes
 from src.engine.timing import frames_per_update
 from src.entities.bird_types import BirdType, get_bird_type_by_color
@@ -284,6 +284,7 @@ class Bot:
         self.last_formation = -(10**9)
         self.abandon = set()  # birds let go on purpose
         self.counts = Counter()  # strategy actions: brakes, formation swaps, birds let go
+        self.egg_pass = None  # (lane, UPs left): passing over a dormant Phoenix egg
 
     # ------------------------------------------------------------------ helpers
 
@@ -788,6 +789,30 @@ class Bot:
         (a silo: the longer it lives, the more each crumb carries)."""
         return self.skill.cookie_xp * (state.special.cookie_crumbs_made.get(i, 0) + 1)
 
+    def _egg_tap(self):
+        """Passing over a dormant Phoenix egg: 2 to 4 UPs (3 on average) to try to wake it,
+        tapped by the UP hand while the cursor goes on (one intent with the move)."""
+        if not self.skill.use_powers or self._harmful_press():
+            return False
+        lanes = get_affected_lanes()
+        lane = next(
+            (
+                state.birds.random_lanes[i]
+                for i in range(constants.layout.num_balls)
+                if not state.birds.lost[i] and is_orange_egg_state(i) and state.birds.random_lanes[i] in lanes
+            ),
+            None,
+        )
+        if lane is None:
+            self.egg_pass = None
+            return False
+        if self.egg_pass is None or self.egg_pass[0] != lane:
+            self.egg_pass = (lane, self.rng.choice((2, 3, 4)))
+        if self.egg_pass[1] <= 0:
+            return False
+        self.egg_pass = (lane, self.egg_pass[1] - 1)
+        return True
+
     def _free_power_here(self):
         """A rising bird with a free power (Twister, Stealth) under the cursor, its power unused."""
         if not self.skill.use_powers or self.plan is not None or self._harmful_press():
@@ -1039,6 +1064,10 @@ class Bot:
             keys.append(up)
             self.up_cooldown = self.skill.key_interval
             self.counts['sweep bounces'] += 1
+        elif two_hands and self.up_cooldown == 0 and self._egg_tap():
+            keys.append(up)  # a few quick UPs passing over a dormant Phoenix: part of the move
+            self.up_cooldown = self.skill.burst_up or self.skill.key_interval
+            self.counts['egg taps'] += 1
         elif two_hands and self.up_cooldown == 0 and self._free_power_here():
             keys.append(up)  # the UP hand fires it on the way: the moving hand keeps going
             self.up_cooldown = self.skill.key_interval
