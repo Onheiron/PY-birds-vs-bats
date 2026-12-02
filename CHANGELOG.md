@@ -6,6 +6,7 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
 ## 2.7.1a1
 
+- Fix: the game over jingle was cut at once (it could land on a music channel): now it plays alone, the other effects stop.
 - Fix: the Stealth stays tangible 3 s of game time (it counted frames), and its power no longer resets a speed changed meanwhile.
 - Twister: damage 45 -> 10 (about a Blue's impact): its strength is its tailwind.
 - Twister: its damage grows more with speed (speed_damage 1.5 -> 2.2).

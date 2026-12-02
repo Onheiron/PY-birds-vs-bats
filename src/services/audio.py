@@ -38,6 +38,7 @@ except ImportError as error:
 
 SFX_COOLDOWN = 0.05  # seconds between two plays of the same effect
 SFX_CHANNELS = 6  # effects heard at once
+JINGLES = {'game_over'}  # they silence every other effect and play alone
 MUSIC_VOLUME = 0.5
 SFX_VOLUME = 1.0
 CROSSFADE_MS = 600
@@ -150,9 +151,22 @@ def play_sfx(name):
     sound = _sfx_sounds.get(name) or _make_sfx(name)
     if sound is None:
         return
-    channel = pygame.mixer.find_channel()  # None when every effect channel is busy
+    if name in JINGLES:
+        for index in range(2, 2 + SFX_CHANNELS):
+            pygame.mixer.Channel(index).stop()
+    channel = _effect_channel()  # None when every effect channel is busy
     if channel is not None:
         channel.play(sound)
+
+
+def _effect_channel():
+    """A free effect channel, never one of the music's (pygame's find_channel falls back on them,
+    and the music fades them out)."""
+    for index in range(2, 2 + SFX_CHANNELS):
+        channel = pygame.mixer.Channel(index)
+        if not channel.get_busy():
+            return channel
+    return None
 
 
 # --------------------------------------------------------------------------- music
