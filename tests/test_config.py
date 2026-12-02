@@ -204,3 +204,13 @@ def test_each_difficulty_has_its_birds_for_every_rarity():
         assert peaceful > legendary  # the easy birds come first on PEACEFUL
     finally:
         constants.configure(1)
+
+
+def test_every_section_of_the_config_is_loaded():
+    """A section missing from constants.SECTIONS is silently ignored: the code's fallbacks win."""
+    import yaml
+
+    from src.core import constants
+
+    sections = yaml.safe_load((ROOT / 'config.yml').read_text(encoding='utf-8'))
+    assert [name for name in sections if name not in constants.SECTIONS] == []

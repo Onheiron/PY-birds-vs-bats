@@ -21,6 +21,7 @@ SECTIONS = (
     'layout',
     'power_damage',
     'power_time',
+    'swamp_flowers',
     'patchwork',
     'achievements',
     'run_reward',
