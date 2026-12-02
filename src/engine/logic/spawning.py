@@ -227,7 +227,7 @@ def despawn_old_entities():
         lasts = egg_despawn if loot.get('type') == 'egg' and not loot.get('still') else loot_despawn
         if now - loot.get('spawn_ts', now) > lasts or loot.get('y_pos', 0) < 0:
             events.emit('loot_expired', loot=loot)  # gone untaken (timed out or flown off the top)
-            # Orange eggs kill their bird when they despawn
+            # Orange eggs kill their bird when they despawn (not woken in time)
             if loot.get('type') == 'orange_egg' and loot.get('y_pos') == constants.layout.starting_line:
                 lane_x = loot.get('x_pos')
                 for li in range(constants.layout.num_lanes):
@@ -242,7 +242,7 @@ def despawn_old_entities():
                                 state.birds.lost[bi] = True
                                 state.birds.y[bi] = constants.layout.height - 1
                                 state.game.lives -= 1
-                                events.emit('bird_lost', bird=bi, color=ORANGE, cause='crushed')
+                                events.emit('bird_lost', bird=bi, color=ORANGE, cause='egg expired')
                                 # Check if a pending bird can now transform
 
                                 check_pending_transforms(ORANGE)
