@@ -140,6 +140,31 @@ def _execute_swap():
     state.player.selected_lane = None
 
 
+def _charging_purples_here():
+    """Purples charging in the cursor's lanes."""
+    lanes = set(get_affected_lanes())
+    return [
+        i
+        for i in range(constants.layout.num_balls)
+        if state.special.purple_state[i] in (1, 2) and not state.birds.lost[i] and state.birds.random_lanes[i] in lanes
+    ]
+
+
+def hold_purples():
+    """UP held (or pressed) on a charging Purple's lane: it keeps charging. UP elsewhere does not."""
+    for i in _charging_purples_here():
+        state.special.purple_hold_time[i] = clock.now()
+
+
+def release_purples():
+    """UP let go (the window and pads know it): the charging Purples of the cursor's lanes fire."""
+    from src.engine.logic.effects import fire_purple
+
+    for i in _charging_purples_here():
+        if state.special.purple_state[i] == 2:
+            fire_purple(i)
+
+
 def handle_bounce(falling_only=False):
     """Handle UP key for bouncing birds.
 
@@ -149,6 +174,7 @@ def handle_bounce(falling_only=False):
     # Record last UP press time (for Purple hold-to-charge)
     if not falling_only:
         state.special.last_up_time = clock.now()
+        hold_purples()
 
     lanes = get_affected_lanes()
 

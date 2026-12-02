@@ -279,11 +279,13 @@ def update_purple_charging():
             if not state.birds.lost[b] and state.birds.vy[b] == -1:
                 state.special.purple_state[b] = 2
                 state.special.purple_charge_started_frame[b] = now  # Using as timestamp now
+                state.special.purple_hold_time[b] = now
 
         elif ps == 2:  # Charging - only while UP is held
             charge_start_time = state.special.purple_charge_started_frame[b]
             charge_seconds = now - charge_start_time
-            time_since_up = now - state.special.last_up_time
+            # UP held on its own lane: an UP elsewhere (bouncing other birds) does not count
+            time_since_up = now - state.special.purple_hold_time[b]
 
             # Auto-fire at 3 seconds (max charge)
             if charge_seconds >= 3:
@@ -291,6 +293,12 @@ def update_purple_charging():
             # Release shot when UP hasn't been pressed for too long
             elif time_since_up >= RELEASE_THRESHOLD_SECS:
                 _fire_purple_projectile(b, charge_seconds)
+
+
+def fire_purple(bird_idx):
+    """Fire a charging Purple now (UP released), with the charge it has."""
+    if state.special.purple_state[bird_idx] == 2:
+        _fire_purple_projectile(bird_idx, clock.now() - state.special.purple_charge_started_frame[bird_idx])
 
 
 def _fire_purple_projectile(bird_idx, charge_seconds):

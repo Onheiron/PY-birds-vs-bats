@@ -6,6 +6,7 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
 ## 2.7.1a1
 
+- Purple: charges only while UP is held on its lane, and fires as soon as UP is let go (an UP elsewhere kept it charging).
 - Swamp: half the obstacles bloom with a flower, as configured (the setting was ignored: it was 30%).
 - Patchwork: takes the best base stats of the two birds beside it (damage and crits from a Red, slow fall and courage from a Yellow...).
 - Bats and obstacles lose their defense: it is now part of their armor (same toughness against bounces).

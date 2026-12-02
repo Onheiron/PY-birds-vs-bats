@@ -429,6 +429,7 @@ _PURPLE_BIRD_LISTS = {
     'purple_miss_count': 0,
     'purple_just_fired_frames': 0,
     'purple_hold_counter': 0,
+    'purple_hold_time': 0.0,  # when UP was last held on its lane (game time)
 }
 
 

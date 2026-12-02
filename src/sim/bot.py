@@ -512,7 +512,7 @@ class Bot:
         return bool(near)
 
     def _purple_charge_key(self, slack):
-        """Keep a charging Purple charging (UP within 0.6 s) until it reaches purple_charge seconds."""
+        """Keep a charging Purple charging (UP on its lane within 0.6 s) until it reaches purple_charge seconds."""
         if self.skill.purple_charge <= 0:
             return None
         now = clock.now()
@@ -522,7 +522,7 @@ class Bot:
             charged = now - state.special.purple_charge_started_frame[i]
             if charged >= self.skill.purple_charge:
                 return None  # let it go: no more UP, it fires on release
-            if now - state.special.last_up_time < 0.35 or slack < self.skill.safety_frames * 3:
+            if now - state.special.purple_hold_time[i] < 0.35 or slack < self.skill.safety_frames * 3:
                 return None
             lane = state.birds.random_lanes[i]
             if lane in get_affected_lanes():

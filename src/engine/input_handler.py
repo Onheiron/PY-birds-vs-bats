@@ -1,7 +1,7 @@
 """Input dispatcher: routes each key to menus or gameplay actions."""
 
 from src.core import state
-from src.engine import choices, menus
+from src.engine import actions, choices, menus
 from src.engine.actions import (
     handle_bounce,
     handle_movement,
@@ -92,6 +92,10 @@ def _process(key):
         handle_movement('LEFT')
     elif key_upper == bindings.get('MOVE_RIGHT'):
         handle_movement('RIGHT')
+    elif key == 'UP_HOLD':  # UP still held (window, pads): a charging Purple keeps charging
+        actions.hold_purples()
+    elif key == 'UP_RELEASE':  # UP let go: a charging Purple fires now
+        actions.release_purples()
     elif key in ('X', 'x'):
         handle_xp_toggle()
     elif key_upper == bindings.get('BOUNCE'):

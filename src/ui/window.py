@@ -261,6 +261,7 @@ class Window:
         self.controllers = {}
         self._scan_controllers()
         self.held = {}  # direction -> (next repeat time)
+        self.up_held = {}  # bounce held on a pad ('UP' / '2:UP') -> next UP_HOLD time
         self.keys_down = set()  # keyboard keys down now (to tell a press from its auto-repeat)
         self.last_device = 'keyboard'  # the control profile of the device used last (src/ui/controls.py)
         self.stick = {'x': 0, 'y': 0}
@@ -454,6 +455,7 @@ class Window:
         if context != getattr(self, '_last_context', None):
             # A choice opened, the game paused or resumed: what was held belongs to before
             self.held.clear()
+            self.up_held.clear()
             self._last_context = context
         for event in pg.event.get():
             if event.type == pg.QUIT:
@@ -465,11 +467,14 @@ class Window:
                 self.last_device = 'keyboard'
             if event.type == pg.KEYUP:
                 self.keys_down.discard(event.key)
+                if event.key == pg.K_UP and context == 'play':
+                    keys.append('UP_RELEASE')  # a charging Purple fires
             if event.type == pg.KEYDOWN:
                 repeat = event.key in self.keys_down
                 self.keys_down.add(event.key)
                 if repeat and event.key == pg.K_UP and context == 'play':
-                    continue  # the bounce never repeats: one press, one bounce
+                    keys.append('UP_HOLD')  # the bounce never repeats; a charging Purple keeps charging
+                    continue
                 if event.key == pg.K_F11 or (event.key == pg.K_RETURN and event.mod & pg.KMOD_ALT):
                     self.toggle_fullscreen()
                     continue
@@ -504,19 +509,28 @@ class Window:
                     self._press_direction(key, keys)
                 elif key:
                     keys.append(key)
+                    if bounce:  # held: a charging Purple keeps charging
+                        self.up_held[key] = time.monotonic() + REPEAT_DELAY
             elif event.type == pg.CONTROLLERBUTTONUP:
                 key = self._for_player(event.instance_id, self._button_key(event.button))
                 self.held.pop(key, None)
+                if key in self.up_held:
+                    del self.up_held[key]
+                    keys.append(key + '_RELEASE')  # UP_RELEASE (2:UP_RELEASE): a charging Purple fires
             elif event.type == pg.CONTROLLERAXISMOTION:
                 if self._second_pad(event.instance_id):
                     continue  # the second player plays with the D-pad
                 self._axis(event.axis, event.value / 32767, keys)
-        # Held directions repeat
+        # Held directions repeat; a held bounce only says it is still held (UP_HOLD)
         now = time.monotonic()
         for key, due in list(self.held.items()):
             if now >= due:
                 keys.append(key)
                 self.held[key] = now + REPEAT_EVERY
+        for key, due in list(self.up_held.items()):
+            if now >= due:
+                keys.append(key + '_HOLD')
+                self.up_held[key] = now + REPEAT_EVERY
         self.present()
         if text:
             return keys
@@ -550,6 +564,9 @@ class Window:
             down = value > 0.5
             if down and not self.trigger_down and self._context() == 'play':
                 keys.append('UP')
+                self.up_held['UP'] = time.monotonic() + REPEAT_DELAY
+            elif not down and self.trigger_down and self.up_held.pop('UP', None) is not None:
+                keys.append('UP_RELEASE')
             self.trigger_down = down
 
     def close(self):

@@ -85,7 +85,9 @@ def test_a_held_bounce_never_repeats_and_a_choice_drops_what_was_held(win, monke
         assert win.read_keys() == ['UP']  # one bounce
         later = real_time.monotonic() + 5
         monkeypatch.setattr(window.time, 'monotonic', lambda: later)
-        assert win.read_keys() == []  # held A: no more bounces
+        assert win.read_keys() == ['UP_HOLD']  # held A: no more bounces, only "still held" (a Purple charges)
+        pygame.event.post(pygame.event.Event(pygame.CONTROLLERBUTTONUP, button=win.A, instance_id=0))
+        assert win.read_keys() == ['UP_RELEASE']  # let go: a charging Purple fires
         pygame.event.post(pygame.event.Event(pygame.CONTROLLERBUTTONDOWN, button=win.DPAD_LEFT, instance_id=0))
         assert win.read_keys() == ['LEFT']
         game_state.choice.active = {'kind': 'egg', 'cards': [], 'index': 0}  # cards appear while LEFT is held
