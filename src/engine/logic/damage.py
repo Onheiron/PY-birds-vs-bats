@@ -24,6 +24,9 @@ def active_speed_boost(bird_idx):
             boost += 1
         if special.berserk_boosted.get(bird_idx, 0) > clock.now():  # Berserk's frenzy
             boost += getattr(constants.berserk, 'sprint_speed', 5) / 10
+        from src.engine.logic import rock
+
+        boost += rock.rise_speed(bird_idx)  # a Rock's inertia
         if state.powerups.tailwind_active:
             boost += max(0, state.powerups.tailwind_up_bonus)
     return max(0.0, boost)

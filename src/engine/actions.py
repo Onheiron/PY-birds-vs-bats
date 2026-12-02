@@ -15,7 +15,7 @@ from src.engine.notifications import notify
 from src.engine.powers import activate_bird_power
 from src.engine.progression import calculate_gear_threshold, compute_gear_from_momentum, deduct_momentum
 from src.entities import bird_types
-from src.entities.sprites import CLOCKWORK, DINOSAUR, GLITCH, ORANGE, PURPLE, RAINBOW
+from src.entities.sprites import CLOCKWORK, DINOSAUR, GLITCH, ORANGE, PURPLE, RAINBOW, ROCK
 
 
 def _find_all_birds_in_lane(lane):
@@ -308,6 +308,13 @@ def _bounce_bird_up(bird_idx):
     if bird_color == DINOSAUR:
         _handle_dinosaur_bounce(bird_idx)
         return
+
+    # ROCK in a stepped fall: an UP takes it one step back, the last one bounces it
+    if bird_color == ROCK:
+        from src.engine.logic import rock
+
+        if not rock.press_falling(bird_idx):
+            return
 
     # GLITCH has chance to ignore bounce
     if bird_color == GLITCH:

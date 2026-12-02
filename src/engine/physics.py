@@ -6,7 +6,8 @@ import random
 from src.core import constants, state
 from src.engine import clock, enemy_stats, hazards, stats, synergies
 from src.engine.birds import reset_bird_power, set_ball_vy
-from src.entities.sprites import CLOCKWORK, GLITCH, GOLD
+from src.engine.logic import rock
+from src.entities.sprites import CLOCKWORK, GLITCH, GOLD, ROCK
 
 
 def move_interval(speed):
@@ -88,6 +89,17 @@ def update_bird_positions():
                 current_speed += getattr(constants.berserk, 'sprint_speed', 5) / 10
         else:
             current_speed += stats.bird(i, 'fall_speed_bonus') / 10
+
+        # ROCK: inertia while it rises; after a hit, a stepped fall (it hangs there at first)
+        if state.birds.colors[i] == ROCK:
+            if state.birds.vy[i] == -1:
+                current_speed += rock.rise_speed(i)
+            else:
+                stepped = rock.fall_speed(i)
+                if stepped is not None:
+                    if stepped <= 0:
+                        continue
+                    current_speed = stepped
 
         # Apply speed boosts
         if i in state.special.speed_boosts:

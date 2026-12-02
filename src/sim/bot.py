@@ -261,6 +261,12 @@ class Bot:
         speed = state.birds.speeds[i]
         falling = state.birds.vy[i] == 1
         special = state.special
+        if falling and get_bird_type_by_color(state.birds.colors[i]) == BirdType.ROCK:
+            from src.engine.logic import rock
+
+            stepped = rock.fall_speed(i)
+            if stepped is not None:
+                speed = max(stepped, 1)  # hanging there: it will soon fall slowly
         if falling:
             if i in special.scared_birds:
                 speed += 1
@@ -278,6 +284,10 @@ class Bot:
             return max(1, info.get('thaw_attempts_needed', 3) - info.get('thaw_attempts_done', 0))
         if get_bird_type_by_color(state.birds.colors[i]) == BirdType.DINOSAUR:
             return max(1, int(stats.bird(i, 'presses_to_bounce')) - special.dinosaur_up_presses.get(i, 0))
+        if get_bird_type_by_color(state.birds.colors[i]) == BirdType.ROCK:
+            from src.engine.logic import rock
+
+            return rock.presses_needed(i)  # a step of its fall a press
         return 1
 
     def _travel_frames(self, lane):
@@ -433,6 +443,10 @@ class Bot:
         if lane in state.spells.silenced_lanes or i in state.special.poisoned_birds:
             return False
         bird_type = get_bird_type_by_color(state.birds.colors[i])
+        if bird_type == BirdType.ROCK:  # gathers inertia (up to 3) before it rams an enemy above
+            from src.engine.logic import rock
+
+            return rock.inertia(i) < int(getattr(constants.rock, 'inertia_max', 3)) and lane in enemy_lanes.get(i, ())
         if bird_type in _FREE_POWERS:
             return True
         if bird_type in _ATTACK_POWERS:

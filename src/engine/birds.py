@@ -11,6 +11,7 @@ from src.entities.sprites import (
     GOLD,
     ORANGE,
     RED,
+    ROCK,
     WHITE,
     YELLOW,
 )
@@ -32,7 +33,12 @@ def set_ball_vy(idx, val):
         return
     if state.special.purple_just_fired_frames[idx] > 0:
         return
+    old = state.birds.vy[idx]
     state.birds.vy[idx] = val
+    if old != val and state.birds.colors[idx] == ROCK:
+        from src.engine.logic import rock
+
+        rock.on_vy(idx, old, val)
 
 
 def reset_bird_power(idx):

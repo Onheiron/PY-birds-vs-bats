@@ -332,12 +332,12 @@ def check_bird_bat_collision():
                     'speed': enemy_stats.get(bat, 'dive_push'),
                 }
 
-            # Knockback pushes the bat up (Rock: 2 rows while its power is active)
+            # Knockback pushes the bat up (Rock: one more row for every inertia it gathered)
             push_rows = int(stats.bird(i, 'knockback'))
             if bird_color == ROCK:
-                now = clock.now()
-                if i in state.special.rock_boosted and now < state.special.rock_boosted[i]:
-                    push_rows = max(push_rows, getattr(constants.rock, 'boosted_push_rows', 2))
+                from src.engine.logic import rock
+
+                push_rows += rock.knockback(i)
             if push_rows > 0:
                 # Push bat up (decrease y_pos, but not above 0)
                 bat['y_pos'] = max(0, bat['y_pos'] - push_rows)

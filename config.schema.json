@@ -1764,9 +1764,6 @@
                 "damage": {
                   "type": "number"
                 },
-                "fall_speed_bonus": {
-                  "type": "number"
-                },
                 "fear_resist": {
                   "type": "number"
                 },
@@ -1780,6 +1777,9 @@
                   "type": "number"
                 },
                 "speed": {
+                  "type": "number"
+                },
+                "speed_damage": {
                   "type": "number"
                 },
                 "weight": {
@@ -5740,13 +5740,22 @@
     },
     "rock": {
       "properties": {
-        "boost_duration": {
+        "fall_steps": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "inertia_max": {
           "type": "number"
         },
-        "boosted_push_rows": {
+        "inertia_speed": {
           "type": "number"
         },
-        "boosted_speed": {
+        "knockback_per_inertia": {
+          "type": "number"
+        },
+        "step_seconds": {
           "type": "number"
         }
       },

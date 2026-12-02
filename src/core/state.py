@@ -104,6 +104,7 @@ def _new_special():
         frosty_boosted={},  # bird_idx -> end_time (60% freeze mode)
         poison_boosted={},  # bird_idx -> end_time (60% poison mode)
         berserk_boosted={},  # bird_idx -> end_time (60% bleed mode)
+        rock_state={},  # bird_idx -> {'inertia', 'fall_start'} (src/engine/logic/rock.py)
         rock_boosted={},  # bird_idx -> end_time (boosted push mode)
         rock_prev_speeds={},  # bird_idx -> original speed before ROCK boost
         # Enemy debuffs (NEW - applied by birds to enemies)

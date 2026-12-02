@@ -20,6 +20,7 @@ from src.entities.sprites import (
     PATCHWORK,
     PURPLE,
     RED,
+    ROCK,
     YELLOW,
 )
 
@@ -38,6 +39,13 @@ def activate_bird_power(bird_idx):
     bird_lane = state.birds.random_lanes[bird_idx]
     if bird_lane in state.spells.silenced_lanes:
         # Power blocked by silence spell
+        return
+
+    # ROCK: every UP while it rises gathers inertia (up to rock.inertia_max), not a power use
+    if state.birds.colors[bird_idx] == ROCK:
+        from src.engine.logic import rock
+
+        rock.gather(bird_idx)
         return
 
     # Check allowed uses
@@ -303,17 +311,6 @@ def _power_berserk(bird_idx, _bird_lane=None):
     state.special.berserk_boosted[bird_idx] = clock.now() + duration
 
 
-def _power_rock(bird_idx, _bird_lane=None):
-    """Rock power: boost push to 2 rows and speed to 3 for 3s."""
-    duration = getattr(constants.rock, 'boost_duration', 3.0) * stats.bird(bird_idx, 'power_duration')
-    # Save original speed before boosting
-    if bird_idx not in state.special.rock_boosted:
-        state.special.rock_prev_speeds = getattr(state.special, 'rock_prev_speeds', {})
-        state.special.rock_prev_speeds[bird_idx] = state.birds.speeds[bird_idx]
-    state.special.rock_boosted[bird_idx] = clock.now() + duration
-    state.birds.speeds[bird_idx] = getattr(constants.rock, 'boosted_speed', 3)
-
-
 # Power of each bird type, triggered by bouncing the bird while it rises.
 # Every power takes (bird index, lane). Types without an entry have no power.
 POWERS = {
@@ -329,7 +326,6 @@ POWERS = {
     BirdType.FROSTY: _power_frosty,
     BirdType.POISON: _power_poison,
     BirdType.BERSERK: _power_berserk,
-    BirdType.ROCK: _power_rock,
 }
 
 # Powers a White bird can set off in the birds next to it

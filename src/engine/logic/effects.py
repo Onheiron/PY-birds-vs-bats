@@ -113,14 +113,6 @@ def update_special_bird_states():
 
                 bat_abilities.infect(bird_idx, source=bleed_info['then_plague'])
 
-    # ROCK boost cleanup - restore original speed when expired
-    for bird_idx in list(state.special.rock_boosted.keys()):
-        if now >= state.special.rock_boosted[bird_idx]:
-            del state.special.rock_boosted[bird_idx]
-            # Restore original speed
-            if bird_idx in state.special.rock_prev_speeds:
-                state.birds.speeds[bird_idx] = state.special.rock_prev_speeds.pop(bird_idx)
-
     # FROSTY boost cleanup
     for bird_idx in list(state.special.frosty_boosted.keys()):
         if now >= state.special.frosty_boosted[bird_idx]:
