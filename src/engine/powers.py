@@ -291,7 +291,7 @@ def _power_frosty(bird_idx, _bird_lane=None):
 
 
 def _power_poison(bird_idx, _bird_lane=None):
-    """Poison power: virulence, its poison chance × boost_mult (× power potency) for a while."""
+    """Poison power: virulence, for a while the poisons it puts slow and corrode armor."""
     duration = getattr(constants.poison, 'boost_duration', 2.0) * stats.bird(bird_idx, 'power_duration')
     state.special.poison_boosted[bird_idx] = clock.now() + duration
 

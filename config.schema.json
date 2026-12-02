@@ -5603,7 +5603,7 @@
         "boost_duration": {
           "type": "number"
         },
-        "boost_mult": {
+        "corrode_per_second": {
           "type": "number"
         },
         "damage_per_second": {
@@ -5619,6 +5619,9 @@
           "type": "number"
         },
         "max_stacks": {
+          "type": "number"
+        },
+        "virulent_slow": {
           "type": "number"
         }
       },

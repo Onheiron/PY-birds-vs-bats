@@ -10,7 +10,8 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 - Berserk's frenzy also gives +25% crit chance.
 - Afflictions stack (up to 5): each stack adds its effect; power cards make them stronger and longer.
 - Frozen bats move slowly (30%) and cannot fly away until they thaw.
-- Frosty: frost wave over three lanes; freezes obstacles too (their armor). Poison: virulence. Berserk: frenzy sprint.
+- Frosty: frost wave over three lanes; freezes obstacles too (their armor). Berserk: frenzy sprint.
+- Poison's virulence: its poisons slow the bat (70%) and corrode its armor, 5 a second, for good.
 - Shots beside a Frosty / Poison are altered with its chance; a Berserk beside a Blue makes its hits bleed.
 - Purple: weaker bounces; its shot grows with the charge and with the Reds beside it (alone up to 50, between two shooters up to 800), ignores half the armor, and a full charge knocks the bat back.
 - Purple: charges only while UP is held on its lane, and fires as soon as UP is let go (an UP elsewhere kept it charging).

@@ -49,7 +49,7 @@ What every bird does, read from the code (not from the descriptions in
 | **Rainbow** | 60 | 30 | none | Wraps from the floor to the ceiling instead of dying while it has charge; charge 100, −5 per second; every UP on its lane has a 25% chance of +25; dies at 0 | +5 | mythical |
 | **Twister** | 40 | 45 | Tailwind for 2 s on its lane and both neighbours: +20 speed rising, −10 falling | — | +2 | rare |
 | **Frosty** | 29 | 10 | Frost wave: every bat and obstacle in its lane and the two beside it, within 2 rows (× power potency), freezes with 75% of its chance | Freezes what it hits (bats, bosses, obstacles: their armor) with its chance (see below) | +1 | uncommon |
-| **Poison** | 31 | 10 | Virulence: for 2 s (× power duration) its poison chance ×1.5 (× power potency) | Poisons what it hits with its chance | +1 | uncommon |
+| **Poison** | 31 | 10 | Virulence: for 2 s (× power duration) the poisons it puts are virulent: the target moves at 70% (it can still leave) and loses 5 armor a second (× power potency), for good | Poisons what it hits with its chance | +1 | uncommon |
 | **Berserk** | 30 | 10 | Frenzy: for 2 s (× power duration) +5 speed while rising (more damage), +25% crit chance and its bleed chance ×1.5 (× power potency) | Makes what it hits bleed with its chance | +1 | uncommon |
 | **Rock** | 19 | 31 | For 3 s: pushes 2 rows and speed 30 | Hitting a bat pushes it up 1 row | +1 | uncommon |
 | **Zombie** | 20 | 1 | none | Not hatched: a necromancer raises it in an empty lane, or its zombies bite one of your birds (2%). Bounces by itself while a necromancer lives; scares falling neighbours and may bite them; no score, prestige or XP; collects nothing. One a necromancer raised costs no life when lost | 0 | – |
@@ -62,7 +62,7 @@ rarity while a lane is free (see `docs/cards.md`).
 Frosty, Poison and Berserk afflict what they hit by contact (not mini bats;
 obstacles only freeze); `src/engine/logic/afflictions.py`. The chance is the
 bird's `affliction_chance` (20%) + 2 × its luck (5% to start: 30% in all), at most 60% (a third of it on
-bosses); Poison's and Berserk's powers raise it for a while.
+bosses); Berserk's power raises it for a while.
 
 The same affliction again adds a stack (up to 5) and restarts it; every stack adds
 its effect, × the power potency of the bird that put it, and it lasts × that

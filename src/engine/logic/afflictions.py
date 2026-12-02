@@ -2,9 +2,9 @@
 
 Frosty freezes, Poison poisons, Berserk makes bleed. A contact hit afflicts with the
 bird's chance (``chance``): its ``affliction_chance`` + ``luck_factor`` × its luck, at most
-``max_chance``; a Poison's power multiplies it for a while, and so does a Berserk's
-(× power potency). Against bosses the chance is multiplied by
-``combat.boss_affliction_factor``. Obstacles can only be frozen (their armor).
+``max_chance``; a Berserk's power multiplies it for a while (× power potency).
+Against bosses the chance is multiplied by ``combat.boss_affliction_factor``.
+Obstacles can only be frozen (their armor).
 
 The same affliction again on a target adds a stack (up to ``max_stacks``) and restarts
 it; each stack adds its effect, × the power potency of the bird that put it there, and
@@ -12,7 +12,9 @@ lasts × that bird's power duration. Different afflictions add up.
 
 - Frozen (``frosty``): the target moves ``freeze_slow`` times as fast (0: it stands still)
   and loses ``armor_reduction`` armor a stack, for ``freeze_duration`` seconds.
-- Poisoned (``poison``): ``damage_per_second`` a stack for ``effect_duration`` s.
+- Poisoned (``poison``): ``damage_per_second`` a stack for ``effect_duration`` s. Put while
+  its Poison's virulence is on, it is virulent: the target moves ``virulent_slow`` times as fast
+  (it may still leave) and loses ``corrode_per_second`` armor a second, for good.
 - Bleeding (``berserk``): ``damage_per_second`` a stack for ``effect_duration`` s and
   ``armor_reduction`` armor less a stack.
 
@@ -48,13 +50,19 @@ def kind_of(bird_idx):
     return kind if kind in AFFLICTIONS else None
 
 
-def boosted(bird_idx):
-    """Is the bird's power (Poison's virulence, Berserk's frenzy) raising its chance now?"""
-    kind = kind_of(bird_idx)
-    if kind not in ('POISON', 'BERSERK'):
-        return False
+def _powered(bird_idx, kind):
     table = getattr(state.special, AFFLICTIONS[kind][3])
-    return bird_idx in table and clock.now() < table[bird_idx]
+    return kind_of(bird_idx) == kind and bird_idx in table and clock.now() < table[bird_idx]
+
+
+def boosted(bird_idx):
+    """Is the bird's power (Berserk's frenzy) raising its chance now?"""
+    return _powered(bird_idx, 'BERSERK')
+
+
+def virulent(bird_idx):
+    """Is a Poison's virulence on: the poisons it puts now slow and corrode armor."""
+    return _powered(bird_idx, 'POISON')
 
 
 def chance(bird_idx):
@@ -117,6 +125,10 @@ def apply(bird_idx, target):
         entry['end_time'] = now + _value(section, 'effect_duration', 5.0 if name == 'poisoned' else 10.0) * duration
         dps = _value(section, 'damage_per_second', 20 if name == 'poisoned' else 10)
         entry['damage_per_second'] = dps * potency * stacks
+        if name == 'poisoned' and virulent(bird_idx):
+            entry['virulent'] = True  # slows and corrodes armor (for good) while it lasts
+            entry['corrode'] = _value(section, 'corrode_per_second', 5) * potency
+            entry['slow'] = _value(section, 'virulent_slow', 0.7)
         if name == 'bleeding':
             entry['armor_reduction'] = _value(section, 'armor_reduction', 10) * potency * stacks
     table[id(target)] = entry
@@ -173,9 +185,13 @@ def armor_cut(target):
 
 
 def slow_factor(target):
-    """Speed multiplier of ``target`` (1 unless frozen)."""
-    entry = state.special.frozen_enemies.get(id(target))
-    return entry.get('slow', 0.4) if entry else 1.0
+    """Speed multiplier of ``target``: frozen, or poisoned by a virulent poison (the slower wins)."""
+    slow = 1.0
+    for table in ('frozen_enemies', 'poisoned_enemies'):
+        entry = getattr(state.special, table).get(id(target))
+        if entry and entry.get('bat') is target and 'slow' in entry:
+            slow = min(slow, entry['slow'])
+    return slow
 
 
 def _alive(target):
@@ -215,6 +231,8 @@ def update():
             if 'damage_per_second' not in entry or now - entry['last_tick'] < 1.0:
                 continue
             entry['last_tick'] = now
+            if entry.get('corrode'):  # a virulent poison eats the armor away, for good
+                target['corroded'] = target.get('corroded', 0) + entry['corrode']
             damage = max(1, round(entry['damage_per_second'] * enemy_stats.get(target, 'damage_taken')))
             target['hp'] -= damage
             owner = entry.get('owner', 0)

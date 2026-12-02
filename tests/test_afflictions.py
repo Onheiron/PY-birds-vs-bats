@@ -94,8 +94,9 @@ def test_the_chance_follows_luck_and_the_power_raises_it():
         assert abs(afflictions.chance(0) - (base + 0.2)) < 1e-9
         stats.add_modifier(0, 'luck', add=1)
         assert afflictions.chance(0) == 0.6  # at most max_chance
-        game_state.special.poison_boosted[0] = clock.now() + 2  # virulence
-        assert abs(afflictions.chance(0) - 0.6 * 1.5 * stats.bird(0, 'power_potency')) < 1e-9
+        game_state.birds.colors[0] = BERSERK  # its frenzy raises its chance
+        game_state.special.berserk_boosted[0] = clock.now() + 2
+        assert abs(afflictions.chance(0) - min(0.95, 0.6 * 1.5 * stats.bird(0, 'power_potency'))) < 1e-9
 
 
 def test_the_same_affliction_stacks_and_the_power_cards_make_it_stronger_and_longer():
@@ -152,3 +153,19 @@ def test_berserk_frenzy_sprints_and_crits_more(monkeypatch):
         game_state.special.berserk_boosted[0] = clock.now() + 2
         frenzied = damage.calculate_bird_damage(0)
         assert frenzied > plain * stats.bird(0, 'crit_damage') * 0.99  # faster and a crit
+
+
+def test_a_virulent_poison_slows_and_corrodes_armor_for_good():
+    with Simulation(seed=1, key_rate=0) as sim:
+        target = bat(tier=4)  # some armor
+        game_state.enemies.bats[:] = [target]
+        game_state.birds.colors[0] = POISON
+        armor = enemy_stats.get(target, 'armor')
+        game_state.special.poison_boosted[0] = clock.now() + 2  # virulence on
+        afflictions.apply(0, target)
+        assert afflictions.slow_factor(target) == 0.7
+        for _ in range(int(2.5 / FRAME_DT)):
+            sim.step(key=None, render=False)
+        assert target.get('corroded', 0) >= 2 * 5
+        game_state.special.poisoned_enemies.clear()  # the poison is over: the armor stays eaten
+        assert enemy_stats.mitigate(target, 500, 'contact') == 500 - max(0, armor - target['corroded']) * 10

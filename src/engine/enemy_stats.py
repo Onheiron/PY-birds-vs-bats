@@ -193,7 +193,8 @@ def mitigate(enemy, damage, hit='contact', bird=None, armor_cut=0, scaled=True, 
 
     scale = hp_scale() if scaled else 1
     against = get(enemy, f'{hit}_armor') + _legacy(enemy, 'defense') + _legacy(enemy, f'{hit}_defense')
-    armor = get(enemy, 'armor') + max(0, against) - armor_cut
+    corroded = enemy.get('corroded', 0)  # eaten away by virulent poison, for good
+    armor = max(0, get(enemy, 'armor') + max(0, against) - corroded) - armor_cut
     pierce = 0
     if hit == 'projectile':
         combat = constants.combat
