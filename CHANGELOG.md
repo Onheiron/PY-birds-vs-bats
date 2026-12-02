@@ -6,7 +6,8 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
 ## 2.7.1a1
 
-- Frosty, Poison, Berserk: weaker bodies (about a Red); their chance follows their luck (10% + 2 × luck).
+- Frosty, Poison, Berserk: weaker bodies (about a Red); their chance follows their luck (20% + 2 × luck: 30% to start).
+- Berserk's frenzy also gives +25% crit chance.
 - Afflictions stack (up to 5): each stack adds its effect; power cards make them stronger and longer.
 - Frozen bats move slowly (30%) and cannot fly away until they thaw.
 - Frosty: frost wave over three lanes; freezes obstacles too (their armor). Poison: virulence. Berserk: frenzy sprint.

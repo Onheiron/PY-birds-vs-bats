@@ -16,14 +16,15 @@ watched; all the others can, whatever app version played them.
 
 from src import __version__
 
-REPLAY_VERSION = 13
+REPLAY_VERSION = 14
 # Replay version -> the first app version that plays games of it
 # 2: a jumpscare's scream turns rising birds back; 3: smaller waves, frozen bats stand still;
 # 4: the momentum gain by difficulty and world; 5: defense is armor, and shots meet armor;
 # 6: Blue sprint and Yellow slow last 2 game seconds; 7: one Blue sprint per ascent;
 # 8: the Patchwork takes its neighbours' best stats; 9: swamp flowers on half the obstacles;
 # 10: the Purple charges only while UP is held on its lane; 11: the Purple's new shot;
-# 12: the afflicters' rework; 13: frozen bats move slowly and stay on the field
+# 12: the afflicters' rework; 13: frozen bats move slowly and stay on the field;
+# 14: afflicters start at 30%, Berserk's frenzy crits
 SINCE = {
     1: '2.6.4',
     2: '2.6.6',
@@ -38,6 +39,7 @@ SINCE = {
     11: '2.7.1a7',
     12: '2.7.1a8',
     13: '2.7.1a9',
+    14: '2.7.1a10',
 }
 
 

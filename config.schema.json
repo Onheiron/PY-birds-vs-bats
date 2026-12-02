@@ -1244,6 +1244,9 @@
         "effect_duration": {
           "type": "number"
         },
+        "frenzy_crit": {
+          "type": "number"
+        },
         "luck_factor": {
           "type": "number"
         },
@@ -1374,6 +1377,9 @@
                   "type": "number"
                 },
                 "impact_stun": {
+                  "type": "number"
+                },
+                "luck": {
                   "type": "number"
                 },
                 "prestige": {
@@ -1530,6 +1536,9 @@
                 "impact_stun": {
                   "type": "number"
                 },
+                "luck": {
+                  "type": "number"
+                },
                 "prestige": {
                   "type": "number"
                 },
@@ -1649,6 +1658,9 @@
                   "type": "number"
                 },
                 "damage": {
+                  "type": "number"
+                },
+                "luck": {
                   "type": "number"
                 },
                 "power_duration": {

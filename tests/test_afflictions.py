@@ -139,3 +139,16 @@ def test_a_berserk_beside_a_blue_makes_its_hits_bleed():
         stats.add_modifier(berserk, 'luck', add=1)  # its chance at its most
         hits = sum(berserk in afflictions.contact_afflictions(blue) for _ in range(400))
         assert 180 < hits < 300  # about 60%
+
+
+def test_berserk_frenzy_sprints_and_crits_more(monkeypatch):
+    from src.engine.logic import damage
+
+    with Simulation(seed=1, key_rate=0):
+        game_state.birds.colors[0] = BERSERK
+        game_state.birds.vy[0] = -1
+        monkeypatch.setattr(damage.random, 'random', lambda: 0.3)  # above its 10% crit, below 10% + 25%
+        plain = damage.calculate_bird_damage(0)
+        game_state.special.berserk_boosted[0] = clock.now() + 2
+        frenzied = damage.calculate_bird_damage(0)
+        assert frenzied > plain * stats.bird(0, 'crit_damage') * 0.99  # faster and a crit

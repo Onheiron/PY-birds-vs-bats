@@ -104,6 +104,8 @@ def calculate_bird_damage(bird_idx, target='bat'):
     # Damage bonuses add up (damage_mult 1.8 and vs_bats +0.75 make ×2.55, not ×3.15)
     raw *= stats.bird(bird_idx, 'damage_mult') + stats.bird(bird_idx, VS_STAT.get(target, 'vs_bats'))
     crit = stats.bird(bird_idx, 'crit_chance')
+    if state.special.berserk_boosted.get(bird_idx, 0) > clock.now():  # Berserk's frenzy
+        crit += getattr(constants.berserk, 'frenzy_crit', 0.25)
     if crit > 0 and random.random() < crit:
         raw *= stats.bird(bird_idx, 'crit_damage')
     total_damage = round(raw)
