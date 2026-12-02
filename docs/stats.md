@@ -322,7 +322,7 @@ Generated with `python3 tools/stat_sheets.py`.
 | Clockwork | 2 | 1 | 0 | 1 | 2 | 0% |
 | White | 3 | 1.5 | 0 | 1 | 3 | 0% |
 | Orange | 3 | 0.5 | 0 | 1 | 2 | 0% |
-| Gold | 3 | 10 | 0 | 1 | 4 | 15% |
+| Gold | 10 | 10 | 0 | 1 | 4 | 15% |
 | Cookie | 2 | 1 | 0 | 1.5 | 3 | 0% |
 | Stealth | 2 | 1.2 | 0 | 1 | 2 | 0% |
 | Dinosaur | 4 | 2 | 0 | 1 | 2 | 0% |
