@@ -583,7 +583,7 @@ poison:
   max_stacks: 5
   boost_duration: 2.0         # power (virulence): for these seconds (× power duration) its poisons are virulent:
   virulent_slow: 0.7          # ...the target moves at 70% of its speed (it can still leave)...
-  corrode_per_second: 5       # ...and loses this much armor a second (× power potency), for good
+  corrode_per_second: 2       # ...and loses this much armor a second (× power potency), for good
   effect_duration: 5.0        # seconds poisoned
   damage_per_second: 20       # HP a second, a stack
 

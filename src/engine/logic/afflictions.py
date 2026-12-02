@@ -127,7 +127,7 @@ def apply(bird_idx, target):
         entry['damage_per_second'] = dps * potency * stacks
         if name == 'poisoned' and virulent(bird_idx):
             entry['virulent'] = True  # slows and corrodes armor (for good) while it lasts
-            entry['corrode'] = _value(section, 'corrode_per_second', 5) * potency
+            entry['corrode'] = _value(section, 'corrode_per_second', 2) * potency
             entry['slow'] = _value(section, 'virulent_slow', 0.7)
         if name == 'bleeding':
             entry['armor_reduction'] = _value(section, 'armor_reduction', 10) * potency * stacks

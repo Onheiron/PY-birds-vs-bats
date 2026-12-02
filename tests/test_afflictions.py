@@ -166,6 +166,6 @@ def test_a_virulent_poison_slows_and_corrodes_armor_for_good():
         assert afflictions.slow_factor(target) == 0.7
         for _ in range(int(2.5 / FRAME_DT)):
             sim.step(key=None, render=False)
-        assert target.get('corroded', 0) >= 2 * 5
+        assert target.get('corroded', 0) >= 2 * 2
         game_state.special.poisoned_enemies.clear()  # the poison is over: the armor stays eaten
         assert enemy_stats.mitigate(target, 500, 'contact') == 500 - max(0, armor - target['corroded']) * 10
