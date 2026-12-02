@@ -7,7 +7,7 @@ from src.engine import bird_kinds, clock, enemy_stats, events, stats, synergies
 from src.engine.logic.drops import drop_loot
 from src.engine.loot_tables import choose_loot_type, roll_drop_rarity
 from src.engine.progression import add_score, award_xp, hp_scale
-from src.entities.sprites import GLITCH, ORANGE
+from src.entities.sprites import GLITCH, GOLD, ORANGE
 
 VS_STAT = {'bat': 'vs_bats', 'obstacle': 'vs_obstacles', 'elite': 'vs_elites'}
 
@@ -29,7 +29,18 @@ def active_speed_boost(bird_idx):
         boost += rock.rise_speed(bird_idx)  # a Rock's inertia
         if state.powerups.tailwind_active:
             boost += max(0, state.powerups.tailwind_up_bonus)
+        boost += twister_wind(bird_idx)  # a Twister's tailwind on its lane: faster, so harder
     return max(0.0, boost)
+
+
+def twister_wind(bird_idx):
+    """Speed points a rising bird gets from a Twister's tailwind on its lane (as physics.py moves it)."""
+    lane = state.birds.random_lanes[bird_idx]
+    now = clock.now()
+    for wind in state.special.twister_tailwind.values():
+        if now < wind['end_time'] and lane in wind['lanes'] and state.birds.colors[bird_idx] != GOLD:
+            return max(0, getattr(constants.twister, 'tailwind_up_bonus', 2))
+    return 0
 
 
 def calculate_bird_damage(bird_idx, target='bat'):

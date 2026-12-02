@@ -181,3 +181,17 @@ def test_a_cookie_hatched_in_a_slot_starts_with_no_crumbs():
         loot._spawn_bird_from_egg('cookie_egg', {'x_pos': 0, 'y_pos': 0})
         hatched = [i for i in range(9) if not game_state.birds.lost[i] and i == 4]
         assert hatched and 4 not in game_state.special.cookie_crumbs_made
+
+
+def test_a_twisters_tailwind_makes_rising_birds_hit_harder(monkeypatch):
+    from src.engine.logic import damage
+    from src.entities.sprites import RED
+
+    with Simulation(seed=1, key_rate=0):
+        game_state.birds.colors[0] = RED
+        game_state.birds.vy[0] = -1
+        monkeypatch.setattr(damage.random, 'random', lambda: 0.999)  # no crit
+        calm = damage.calculate_bird_damage(0)
+        lane = game_state.birds.random_lanes[0]
+        game_state.special.twister_tailwind[5] = {'end_time': clock.now() + 2, 'lanes': [lane]}
+        assert damage.calculate_bird_damage(0) > calm

@@ -1,3 +1,3 @@
 """BVB - Bird vs Bat: a terminal arcade roguelike."""
 
-__version__ = "2.7.1a17"
+__version__ = "2.7.1a18"

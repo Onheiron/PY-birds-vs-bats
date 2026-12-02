@@ -486,8 +486,8 @@ class Bot:
             from src.engine.logic import rock
 
             return rock.inertia(i) < int(getattr(constants.rock, 'inertia_max', 3)) and lane in enemy_lanes.get(i, ())
-        if bird_type in _FREE_POWERS:
-            return True
+        if bird_type in _FREE_POWERS:  # the second UP of a bounce, under the cursor: never worth a trip
+            return lane in get_affected_lanes()
         if bird_type in _ATTACK_POWERS:
             # Blue sprints and Red shoots only into an enemy; a Red waits for its battery
             useful = lane in enemy_lanes.get(i, ())
