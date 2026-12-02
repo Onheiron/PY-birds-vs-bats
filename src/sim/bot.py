@@ -243,13 +243,13 @@ _STRONG = {
 }
 _GRADE_A1, _GRADE_S = 3450, 11231  # XP (progression.xp_base 500, grade_exp_factor 1.07)
 
-# Powers that are always worth firing when the bot has time
-_FREE_POWERS = {BirdType.TWISTER}
+# Powers the UP hand fires on the way, when the cursor passes a rising bird with its power
+# unused (right after the sweep bounced it: UP-UP, one intent), never a move of their own
+_FREE_POWERS = {BirdType.TWISTER, BirdType.STEALTH}
 # Powers worth firing when an enemy is in the bird's lane, above it
 _ATTACK_POWERS = {
     BirdType.RED,
     BirdType.BLUE,
-    BirdType.STEALTH,
     BirdType.PURPLE,
     BirdType.FROSTY,
     BirdType.POISON,
@@ -789,7 +789,7 @@ class Bot:
         return self.skill.cookie_xp * (state.special.cookie_crumbs_made.get(i, 0) + 1)
 
     def _free_power_here(self):
-        """A rising bird with a free power (Twister) under the cursor, its power unused."""
+        """A rising bird with a free power (Twister, Stealth) under the cursor, its power unused."""
         if not self.skill.use_powers or self.plan is not None or self._harmful_press():
             return False
         for lane in get_affected_lanes():
