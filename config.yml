@@ -891,6 +891,11 @@ power_damage:
   red_per_neighbour_share: 0.25  # ...+ this for every Red / Purple / Patchwork beside it
   purple_tiers: [3, 10, 30, 90]   # Purple shot after 0 / 1 / 2 / 3 s of charge
 
+# How long timed powers last, in game seconds (× the bird's power_duration: cards raise it)
+power_time:
+  blue_sprint: 2.0       # Blue: +10 speed while rising
+  yellow_slow: 2.0       # Yellow: the falling neighbours it slows
+
 # =============================================================================
 # CARDS (eggs)
 # =============================================================================

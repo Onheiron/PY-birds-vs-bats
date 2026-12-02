@@ -9,6 +9,7 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 - Bats and obstacles lose their defense: it is now part of their armor (same toughness against bounces).
 - Armor pierce (cards, Red, Rock, Stealth), freeze and bleed now cut through all of it.
 - Shots (Red, Purple) meet armor too, but ignore 30% of it; armor pierce from cards counts 1.5x against it.
+- Blue sprint and Yellow slow last 2 s at any gear (they were shorter the faster the game); power duration cards lengthen them.
 - Red shot: 30% of the Red's impact damage (cards, crits, gear count), +25% for each Red beside it, rising or not.
 
 ## 2.7.0

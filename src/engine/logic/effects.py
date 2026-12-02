@@ -31,18 +31,14 @@ def update_powerup_timers():
 
 def update_special_bird_states():
     """Update special bird state timers (speed boosts, scared, stealth, etc.)."""
-    # Speed boosts
+    # Speed boosts (Blue sprint: +end time) and slows (Yellow: -end time), in game time
+    now = clock.now()
     for bird_idx in list(state.special.speed_boosts.keys()):
-        if state.special.speed_boosts[bird_idx] > 0:
-            state.special.speed_boosts[bird_idx] -= 1
-            if state.special.speed_boosts[bird_idx] <= 0:
-                del state.special.speed_boosts[bird_idx]
-                if state.birds.colors[bird_idx] == BLUE:
-                    reset_bird_power(bird_idx)
-        else:
-            state.special.speed_boosts[bird_idx] += 1
-            if state.special.speed_boosts[bird_idx] >= 0:
-                del state.special.speed_boosts[bird_idx]
+        until = state.special.speed_boosts[bird_idx]
+        if abs(until) <= now:
+            del state.special.speed_boosts[bird_idx]
+            if until > 0 and state.birds.colors[bird_idx] == BLUE:
+                reset_bird_power(bird_idx)
 
     # Scared birds
     for bird_idx in list(state.special.scared_birds.keys()):

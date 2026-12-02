@@ -85,9 +85,8 @@ def _power_yellow(bird_idx, bird_lane):
             bounced += 1
         else:
             # Slow non-yellow bird
-            state.special.speed_boosts[adj_bird] = -int(
-                3.0 * stats.bird(bird_idx, 'power_duration') / constants.timing.base_sleep
-            )
+            # Slowed until then (game time): a negative end time marks a slow
+            state.special.speed_boosts[adj_bird] = -(clock.now() + _power_seconds('yellow_slow', bird_idx))
             slowed += 1
             # Yellow next to Clockwork: it also winds the Clockwork up
             if get_bird_type_by_color(adj_color) == BirdType.CLOCKWORK:
@@ -190,6 +189,12 @@ def _power_damage(key, default):
     return getattr(getattr(constants, 'power_damage', None), key, default)
 
 
+def _power_seconds(key, bird_idx):
+    """Game seconds a timed power lasts (config.yml power_time), × the bird's power duration."""
+    seconds = getattr(getattr(constants, 'power_time', None), key, 2.0)
+    return seconds * stats.bird(bird_idx, 'power_duration')
+
+
 def _potent(bird_idx, damage):
     """Projectile damage scaled by the bird's power potency (whole points)."""
     potency = stats.bird(bird_idx, 'power_potency')
@@ -197,9 +202,8 @@ def _potent(bird_idx, damage):
 
 
 def _power_blue(bird_idx, _bird_lane=None):
-    """Blue power: speed boost."""
-    boost_frames = int(3.0 * stats.bird(bird_idx, 'power_duration') / constants.timing.base_sleep)
-    state.special.speed_boosts[bird_idx] = boost_frames
+    """Blue power: a sprint (+10 speed while rising) until then (game time)."""
+    state.special.speed_boosts[bird_idx] = clock.now() + _power_seconds('blue_sprint', bird_idx)
 
 
 def _power_white(bird_idx, bird_lane):

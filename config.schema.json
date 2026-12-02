@@ -5579,6 +5579,17 @@
       },
       "type": "object"
     },
+    "power_time": {
+      "properties": {
+        "blue_sprint": {
+          "type": "number"
+        },
+        "yellow_slow": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
     "prestige": {
       "properties": {
         "modifiers": {
