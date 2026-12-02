@@ -2,10 +2,10 @@
 
 from src.core import constants, state
 from src.engine import clock, events, stats, synergies
-from src.engine.birds import check_pending_transforms, reset_bird_power
+from src.engine.birds import check_pending_transforms
 from src.engine.notifications import notify
 from src.engine.progression import hp_scale
-from src.entities.sprites import BLUE, CLOCKWORK, PURPLE, RAINBOW
+from src.entities.sprites import CLOCKWORK, PURPLE, RAINBOW
 
 
 def update_powerup_timers():
@@ -31,14 +31,12 @@ def update_powerup_timers():
 
 def update_special_bird_states():
     """Update special bird state timers (speed boosts, scared, stealth, etc.)."""
-    # Speed boosts (Blue sprint: +end time) and slows (Yellow: -end time), in game time
+    # Speed boosts (Blue sprint: +end time) and slows (Yellow: -end time), in game time.
+    # A power is one per ascent: the end of a sprint does not give the Blue its power back
     now = clock.now()
     for bird_idx in list(state.special.speed_boosts.keys()):
-        until = state.special.speed_boosts[bird_idx]
-        if abs(until) <= now:
+        if abs(state.special.speed_boosts[bird_idx]) <= now:
             del state.special.speed_boosts[bird_idx]
-            if until > 0 and state.birds.colors[bird_idx] == BLUE:
-                reset_bird_power(bird_idx)
 
     # Scared birds
     for bird_idx in list(state.special.scared_birds.keys()):
