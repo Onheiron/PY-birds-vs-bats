@@ -84,6 +84,8 @@ def update_bird_positions():
             current_speed += stats.bird(i, 'rise_speed_bonus') / 10
             if state.special.sprint_until.get(i, 0) > clock.now():
                 current_speed += (stats.bird(i, 'bounce_sprint') + synergies.blue_sprint(i)) / 10
+            if state.special.berserk_boosted.get(i, 0) > clock.now():  # Berserk's frenzy
+                current_speed += getattr(constants.berserk, 'sprint_speed', 5) / 10
         else:
             current_speed += stats.bird(i, 'fall_speed_bonus') / 10
 

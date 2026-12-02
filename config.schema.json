@@ -1235,13 +1235,25 @@
         "boost_duration": {
           "type": "number"
         },
-        "boosted_chance": {
+        "boost_mult": {
           "type": "number"
         },
         "damage_per_second": {
           "type": "number"
         },
         "effect_duration": {
+          "type": "number"
+        },
+        "luck_factor": {
+          "type": "number"
+        },
+        "max_chance": {
+          "type": "number"
+        },
+        "max_stacks": {
+          "type": "number"
+        },
+        "sprint_speed": {
           "type": "number"
         }
       },
@@ -1368,9 +1380,6 @@
                   "type": "number"
                 },
                 "speed": {
-                  "type": "number"
-                },
-                "speed_damage": {
                   "type": "number"
                 }
               },
@@ -4187,16 +4196,25 @@
         "armor_reduction": {
           "type": "number"
         },
-        "boost_duration": {
-          "type": "number"
-        },
-        "boosted_chance": {
-          "type": "number"
-        },
         "freeze_duration": {
           "type": "number"
         },
         "freeze_slow": {
+          "type": "number"
+        },
+        "luck_factor": {
+          "type": "number"
+        },
+        "max_chance": {
+          "type": "number"
+        },
+        "max_stacks": {
+          "type": "number"
+        },
+        "wave_rows": {
+          "type": "number"
+        },
+        "wave_share": {
           "type": "number"
         }
       },
@@ -5573,13 +5591,22 @@
         "boost_duration": {
           "type": "number"
         },
-        "boosted_chance": {
+        "boost_mult": {
           "type": "number"
         },
         "damage_per_second": {
           "type": "number"
         },
         "effect_duration": {
+          "type": "number"
+        },
+        "luck_factor": {
+          "type": "number"
+        },
+        "max_chance": {
+          "type": "number"
+        },
+        "max_stacks": {
           "type": "number"
         }
       },

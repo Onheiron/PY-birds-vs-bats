@@ -22,6 +22,8 @@ a passive synergy with everyone: it counts as the partner of every synergy.
 Values live in config.yml ``synergies``.
 """
 
+import random
+
 from src.core import constants, state
 from src.entities.bird_types import BirdType, get_bird_type_by_color
 
@@ -75,8 +77,15 @@ def xp_bonus(i):
 
 
 def shot_afflictions(i):
-    """Birds next to shooter ``i`` whose affliction its shots carry (Frosty, Poison)."""
-    return [j for j in neighbours(i) if kind(j) in (BirdType.FROSTY, BirdType.POISON)]
+    """Frosty / Poison next to shooter ``i``: each alters the shot with its own contact chance;
+    an altered shot afflicts every time it hits. Returns the birds that altered it."""
+    from src.engine.logic import afflictions
+
+    return [
+        j
+        for j in neighbours(i)
+        if kind(j) in (BirdType.FROSTY, BirdType.POISON) and random.random() < afflictions.chance(j)
+    ]
 
 
 def cure_blues():

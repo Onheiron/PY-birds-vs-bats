@@ -6,6 +6,10 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
 ## 2.7.1a1
 
+- Frosty, Poison, Berserk: weaker bodies (about a Red); their chance follows their luck (10% + 2 × luck).
+- Afflictions stack (up to 5): each stack adds its effect; power cards make them stronger and longer.
+- Frosty: frost wave over three lanes; freezes obstacles too (their armor). Poison: virulence. Berserk: frenzy sprint.
+- Shots beside a Frosty / Poison are altered with its chance; a Berserk beside a Blue makes its hits bleed.
 - Purple: weaker bounces; its shot grows with the charge and with the Reds beside it (alone up to 50, between two shooters up to 800), ignores half the armor, and a full charge knocks the bat back.
 - Purple: charges only while UP is held on its lane, and fires as soon as UP is let go (an UP elsewhere kept it charging).
 - Swamp: half the obstacles bloom with a flower, as configured (the setting was ignored: it was 30%).

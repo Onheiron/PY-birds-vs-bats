@@ -180,8 +180,11 @@ def check_bird_obstacle_collision():
             if bird_color == ORANGE:
                 obs['hp'] = 0
             else:
-                obs['hp'] -= enemy_stats.mitigate(obs, damage, 'contact', bird=i, scaled=False)
+                obs['hp'] -= enemy_stats.mitigate(
+                    obs, damage, 'contact', bird=i, armor_cut=afflictions.armor_cut(obs), scaled=False
+                )
                 award_damage_xp(i, damage)
+                afflictions.try_afflict(i, obs)  # a Frosty freezes it: less armor
                 # Also damage flower if present
                 if flower and flower.get('active') and flower.get('hp', 0) > 0:
                     flower['hp'] -= damage
@@ -342,6 +345,8 @@ def check_bird_bat_collision():
 
             # Frosty / Poison / Berserk: maybe freeze, poison or make the bat bleed
             afflictions.try_afflict(i, bat)
+            for j in afflictions.contact_afflictions(i):  # Berserk beside a Blue: the Blue's hit bleeds
+                afflictions.apply(j, bat)
 
             if bat['hp'] <= 0:
                 handle_bat_death(bat, i)
@@ -367,7 +372,8 @@ def _scare_neighbours(bird_idx, bat, seconds):
 
 
 def _afflict_from_shot(proj, target, is_boss=False):
-    """Frosty / Poison next to the shooter: the shot freezes or poisons what it hits."""
+    """A shot altered by a Frosty / Poison beside the shooter freezes or poisons what it hits
+    (an obstacle: only the freeze)."""
     for j in proj.get('afflict', ()):
         if 0 <= j < len(state.birds.lost) and not state.birds.lost[j]:
             afflictions.try_afflict(j, target, is_boss=is_boss, always=True)
@@ -440,10 +446,12 @@ def check_projectile_collision():
                 proj.get('damage', 1),
                 'projectile',
                 bird=proj.get('owner'),
+                armor_cut=afflictions.armor_cut(obs),
                 scaled=False,
                 armor_ignore=proj.get('armor_ignore'),
             )
             obs['hp'] -= damage
+            _afflict_from_shot(proj, obs)
 
             owner = proj.get('owner')
             if owner is not None:

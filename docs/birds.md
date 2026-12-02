@@ -27,7 +27,7 @@ What every bird does, read from the code (not from the descriptions in
 - **Damage and speed:** contact damage grows with the bird's speed, boosts
   included (rise bonus, sprint, Blue power, tailwind), never with the gear.
   `speed_damage` says how strongly: 1 for most birds; Blue 2, Stealth 1.6,
-  Clockwork and Twister 1.5, Berserk 1.3, White 1.2, Glitch 1–2 at random.
+  Clockwork and Twister 1.5, White 1.2, Glitch 1–2 at random.
 
 ## The birds
 
@@ -48,9 +48,9 @@ What every bird does, read from the code (not from the descriptions in
 | **Glitch** | 30 | 10 | none | Random speed 10–60 every tick and damage ×1–8; random prestige 1–7; each tick small chances to flip direction (0.3%), swap lanes with another bird (0.3%), nudge your cursor (0.2%) or copy itself into a random lane (0.2%, replacing that bird or reviving an empty slot); ignores 2% of bounces; survives the floor 10% of the time; ignores 5% of loot and upgrades 10% of what it collects | random | legendary |
 | **Rainbow** | 60 | 30 | none | Wraps from the floor to the ceiling instead of dying while it has charge; charge 100, −5 per second; every UP on its lane has a 25% chance of +25; dies at 0 | +5 | mythical |
 | **Twister** | 40 | 45 | Tailwind for 2 s on its lane and both neighbours: +20 speed rising, −10 falling | — | +2 | rare |
-| **Frosty** | 29 | 28 | For 2 s its freeze chance becomes 60% | Hitting a bat or a boss: 30% chance (a third of that on bosses) to freeze it for 3 s: it moves at 40% speed and has 20 less armor | +1 | uncommon |
-| **Poison** | 31 | 27 | For 2 s its poison chance becomes 60% | Hitting a bat or a boss: 30% chance (a third on bosses) to poison it, 20 HP/s for 5 s | +1 | uncommon |
-| **Berserk** | 32 | 40 | For 2 s its bleed chance becomes 60% | Hitting a bat or a boss: 30% chance (a third on bosses) to make it bleed, 10 HP/s for 10 s and 10 less armor | +1 | uncommon |
+| **Frosty** | 29 | 10 | Frost wave: every bat and obstacle in its lane and the two beside it, within 2 rows (× power potency), freezes with 75% of its chance | Freezes what it hits (bats, bosses, obstacles: their armor) with its chance (see below) | +1 | uncommon |
+| **Poison** | 31 | 10 | Virulence: for 2 s (× power duration) its poison chance ×1.5 (× power potency) | Poisons what it hits with its chance | +1 | uncommon |
+| **Berserk** | 30 | 10 | Frenzy: for 2 s (× power duration) +5 speed while rising (more damage) and its bleed chance ×1.5 (× power potency) | Makes what it hits bleed with its chance | +1 | uncommon |
 | **Rock** | 19 | 31 | For 3 s: pushes 2 rows and speed 30 | Hitting a bat pushes it up 1 row | +1 | uncommon |
 | **Zombie** | 20 | 1 | none | Not hatched: a necromancer raises it in an empty lane, or its zombies bite one of your birds (2%). Bounces by itself while a necromancer lives; scares falling neighbours and may bite them; no score, prestige or XP; collects nothing. One a necromancer raised costs no life when lost | 0 | – |
 
@@ -59,17 +59,22 @@ rarity while a lane is free (see `docs/cards.md`).
 
 ## Afflictions on enemies
 
-Frosty, Poison and Berserk afflict what they hit by contact (not mini bats,
-obstacles or projectiles); `src/engine/logic/afflictions.py`.
+Frosty, Poison and Berserk afflict what they hit by contact (not mini bats;
+obstacles only freeze); `src/engine/logic/afflictions.py`. The chance is the
+bird's `affliction_chance` (10%) + 2 × its luck, at most 60% (a third of it on
+bosses); Poison's and Berserk's powers raise it for a while.
 
-- **Frozen:** moves at 40% speed, 20 less armor, for 3 s.
-- **Poisoned:** 20 HP per second for 5 s (100 in all).
-- **Bleeding:** 10 HP per second for 10 s (100 in all) and 10 less armor.
+The same affliction again adds a stack (up to 5) and restarts it; every stack adds
+its effect, × the power potency of the bird that put it, and it lasts × that
+bird's power duration. Different afflictions add up.
+
+- **Frozen:** stands still, 20 less armor a stack, for 3 s.
+- **Poisoned:** 20 HP per second a stack for 5 s.
+- **Bleeding:** 10 HP per second a stack for 10 s, and 10 less armor a stack.
 
 Damage over time is scaled by the enemy's `damage_taken` (Hulking elites take
 less) but ignores armor; its XP and the kill go to the bird that
-applied it. Hitting an afflicted enemy again restarts the affliction; different
-afflictions stack. Marks above the enemy: `*` frozen, `%` poisoned, `~` bleeding.
+applied it. Marks above the enemy: `*` frozen, `%` poisoned, `~` bleeding.
 
 ## Synergies
 
@@ -91,8 +96,11 @@ Values are in `config.yml` `synergies` (code: `src/engine/synergies.py`).
   like any other bird and adds 1 to its charge (never above the maximum).
 - **Twister next to Blue:** each Twister adds +4 to the Blue's sprint after a
   bounce (faster, and more damage: speed damage counts active boosts).
-- **Frosty / Poison next to Red or Purple:** the shots freeze or poison what
-  they hit (contact hits are not affected).
+- **Frosty / Poison next to Red or Purple:** each shot is altered with the
+  Frosty's / Poison's own contact chance; an altered shot freezes or poisons
+  what it hits every time.
+- **Berserk next to Blue:** the Blue's contact hits make bleed with the
+  Berserk's chance (the bleed is the Berserk's).
 - **Cookie next to Cookie:** each Cookie neighbour adds +25% to the XP a
   Cookie earns, so its crumbs (75% of its XP) carry more.
 - **White relay** (its power, not a synergy): a White fires the powers of the

@@ -15,8 +15,7 @@ def bat(**extra):
 
 def afflict(bird, color, target, is_boss=False):
     game_state.birds.colors[bird] = color
-    stats.add_modifier(bird, 'affliction_chance', add=1)
-    return afflictions.try_afflict(bird, target, is_boss)
+    return afflictions.try_afflict(bird, target, is_boss, always=True)  # the effect, not the odds
 
 
 def test_frozen_bats_stand_still_and_lose_armor():
@@ -82,3 +81,59 @@ def test_bosses_can_be_afflicted_and_die_of_it(monkeypatch):
         afflictions.update()
         assert boss['hp'] == 15 - 20 and boss['state'] == 'dying'
         assert id(boss) not in sim.state.special.poisoned_enemies
+
+
+def test_the_chance_follows_luck_and_the_power_raises_it():
+    with Simulation(seed=1, key_rate=0):
+        game_state.birds.colors[0] = POISON
+        base = stats.bird(0, 'affliction_chance') + 2 * stats.bird(0, 'luck')
+        assert afflictions.chance(0) == base
+        stats.add_modifier(0, 'luck', add=0.1)
+        assert abs(afflictions.chance(0) - (base + 0.2)) < 1e-9
+        stats.add_modifier(0, 'luck', add=1)
+        assert afflictions.chance(0) == 0.6  # at most max_chance
+        game_state.special.poison_boosted[0] = clock.now() + 2  # virulence
+        assert abs(afflictions.chance(0) - 0.6 * 1.5 * stats.bird(0, 'power_potency')) < 1e-9
+
+
+def test_the_same_affliction_stacks_and_the_power_cards_make_it_stronger_and_longer():
+    with Simulation(seed=1, key_rate=0):
+        target = bat()
+        game_state.enemies.bats[:] = [target]
+        game_state.birds.colors[0] = POISON
+        for _ in range(7):
+            afflictions.apply(0, target)
+        entry = game_state.special.poisoned_enemies[id(target)]
+        assert entry['stacks'] == 5 and entry['damage_per_second'] == 20 * 5
+        stats.add_modifier(0, 'power_potency', mul=2)
+        stats.add_modifier(0, 'power_duration', mul=2)
+        afflictions.apply(0, target)
+        entry = game_state.special.poisoned_enemies[id(target)]
+        assert entry['damage_per_second'] == 20 * stats.bird(0, 'power_potency') * 5
+        assert abs(entry['end_time'] - clock.now() - 5.0 * stats.bird(0, 'power_duration')) < 1e-6
+
+
+def test_a_frosty_freezes_obstacles_their_armor_only():
+    with Simulation(seed=1, key_rate=0):
+        rock = enemy_stats.equip_obstacle({'tier': 4, 'hp': 300, 'y_pos': 5, 'lane': 3})
+        game_state.enemies.obstacles[:] = [rock]
+        game_state.birds.colors[0] = FROSTY
+        assert afflictions.apply(0, rock) == 'frozen'
+        assert afflictions.armor_cut(rock) == 20
+        game_state.birds.colors[1] = POISON
+        assert afflictions.try_afflict(1, rock, always=True) is None  # obstacles only freeze
+
+
+def test_a_berserk_beside_a_blue_makes_its_hits_bleed():
+    from src.entities.sprites import BLUE
+
+    with Simulation(seed=1, key_rate=0):
+        lanes = game_state.birds.random_lanes
+        blue = 0
+        berserk = next(j for j in range(9) if abs(lanes[j] - lanes[blue]) == 1)
+        game_state.birds.colors[blue] = BLUE
+        game_state.birds.colors[berserk] = BERSERK
+        game_state.birds.lost[berserk] = False
+        stats.add_modifier(berserk, 'luck', add=1)  # its chance at its most
+        hits = sum(berserk in afflictions.contact_afflictions(blue) for _ in range(400))
+        assert 180 < hits < 300  # about 60%

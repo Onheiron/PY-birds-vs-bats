@@ -22,6 +22,8 @@ def active_speed_boost(bird_idx):
             boost += (stats.bird(bird_idx, 'bounce_sprint') + synergies.blue_sprint(bird_idx)) / 10
         if special.speed_boosts.get(bird_idx, 0) > 0:
             boost += 1
+        if special.berserk_boosted.get(bird_idx, 0) > clock.now():  # Berserk's frenzy
+            boost += getattr(constants.berserk, 'sprint_speed', 5) / 10
         if state.powerups.tailwind_active:
             boost += max(0, state.powerups.tailwind_up_bonus)
     return max(0.0, boost)

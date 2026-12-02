@@ -564,25 +564,38 @@ twister:
   tailwind_up_bonus: 2        # Speed boost when going up
   tailwind_down_penalty: 1    # Speed reduction when going down
 
+# Afflicters: chance on contact = affliction_chance + luck_factor × luck (at most max_chance).
+# The same affliction again adds a stack (up to max_stacks): each stack adds its effect
+# (× power potency) and the affliction lasts × power duration.
 frosty:
-  boosted_chance: 0.60        # 60% when power active
-  boost_duration: 2.0         # Power boost lasts 2s
-  freeze_duration: 3.0        # Frozen enemies stay frozen 3s
-  freeze_slow: 0.0            # Frozen bats stand still (0.4 would be: move at 40% of their speed)
-  armor_reduction: 20         # Frozen enemies lose 20 armor
+  luck_factor: 2.0
+  max_chance: 0.6
+  max_stacks: 5
+  freeze_duration: 3.0        # seconds frozen
+  freeze_slow: 0.0            # frozen bats stand still (0.4 would be: move at 40% of their speed)
+  armor_reduction: 20         # armor lost a stack (obstacles too)
+  wave_rows: 2                # power: bats and obstacles within these rows (× power potency)...
+  wave_share: 0.75            # ...in its lane and the two beside it freeze with this share of its chance
 
 poison:
-  boosted_chance: 0.60
-  boost_duration: 2.0
-  effect_duration: 5.0        # Poison lasts 5s
-  damage_per_second: 20        # HP per second
+  luck_factor: 2.0
+  max_chance: 0.6
+  max_stacks: 5
+  boost_duration: 2.0         # power: for these seconds (× power duration)...
+  boost_mult: 1.5             # ...its chance × this (× power potency)
+  effect_duration: 5.0        # seconds poisoned
+  damage_per_second: 20       # HP a second, a stack
 
 berserk:
-  boosted_chance: 0.60
-  boost_duration: 2.0
-  effect_duration: 10.0       # Bleed lasts 10s
-  damage_per_second: 10        # HP per second
-  armor_reduction: 10          # armor lost while bleeding
+  luck_factor: 2.0
+  max_chance: 0.6
+  max_stacks: 5
+  boost_duration: 2.0         # power (frenzy): for these seconds (× power duration)...
+  boost_mult: 1.5             # ...its bleed chance × this (× power potency)...
+  sprint_speed: 5             # ...and this much speed while rising (the Blue's sprint: 10)
+  effect_duration: 10.0       # seconds bleeding
+  damage_per_second: 10       # HP a second, a stack
+  armor_reduction: 10         # armor lost a stack
 
 rock:
   boosted_push_rows: 2        # Push when power active
@@ -750,11 +763,11 @@ bird_stats:
                 score_mult: 1.3}
     TWISTER:   {speed: 40, damage: 45, speed_damage: 1.5, rise_speed_bonus: 5, fall_speed_bonus: -5, knockback: 1,
                 fear_resist: 0.2, prestige: 2, weight: 0.9}
-    FROSTY:    {speed: 29, damage: 28, affliction_chance: 0.3, vs_elites: 0.1, fear_duration_mult: 0.9,
+    FROSTY:    {speed: 29, damage: 10, affliction_chance: 0.1, vs_elites: 0.1, fear_duration_mult: 0.9,
                 impact_stun: 0.8, prestige: 1}
-    POISON:    {speed: 31, damage: 27, affliction_chance: 0.3, crit_chance: 0.05, power_duration: 1.1,
+    POISON:    {speed: 31, damage: 10, affliction_chance: 0.1, crit_chance: 0.05, power_duration: 1.1,
                 prestige: 1}
-    BERSERK:   {speed: 32, damage: 40, speed_damage: 1.3, affliction_chance: 0.3, crit_chance: 0.15, fear_immunity: 0.25,
+    BERSERK:   {speed: 30, damage: 10, affliction_chance: 0.1, crit_chance: 0.10, fear_immunity: 0.25,
                 impact_stun: 1.3, prestige: 1}
     ROCK:      {speed: 19, damage: 31, fall_speed_bonus: 3, knockback: 1, armor_pierce: 4, weight: 2.0,
                 impact_stun: 0.6, fear_resist: 0.3, prestige: 1}

@@ -284,19 +284,21 @@ def _power_twister(bird_idx, bird_lane):
 
 
 def _power_frosty(bird_idx, _bird_lane=None):
-    """Frosty power: boost freeze chance to 60% for 2s."""
-    duration = getattr(constants.frosty, 'boost_duration', 2.0) * stats.bird(bird_idx, 'power_duration')
-    state.special.frosty_boosted[bird_idx] = clock.now() + duration
+    """Frosty power: a frost wave over its lane and the two beside it (afflictions.frost_wave)."""
+    from src.engine.logic import afflictions
+
+    afflictions.frost_wave(bird_idx)
 
 
 def _power_poison(bird_idx, _bird_lane=None):
-    """Poison power: boost poison chance to 60% for 2s."""
+    """Poison power: virulence, its poison chance × boost_mult (× power potency) for a while."""
     duration = getattr(constants.poison, 'boost_duration', 2.0) * stats.bird(bird_idx, 'power_duration')
     state.special.poison_boosted[bird_idx] = clock.now() + duration
 
 
 def _power_berserk(bird_idx, _bird_lane=None):
-    """Berserk power: boost bleed chance to 60% for 2s."""
+    """Berserk power: frenzy, a sprint (+sprint_speed rising, so more damage) and its bleed
+    chance × boost_mult (× power potency), for a while."""
     duration = getattr(constants.berserk, 'boost_duration', 2.0) * stats.bird(bird_idx, 'power_duration')
     state.special.berserk_boosted[bird_idx] = clock.now() + duration
 

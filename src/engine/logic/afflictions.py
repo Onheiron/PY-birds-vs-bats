@@ -1,18 +1,23 @@
-"""Afflictions that birds put on bats and bosses: frozen, poisoned, bleeding.
+"""Afflictions that birds put on bats, bosses and obstacles: frozen, poisoned, bleeding.
 
-Frosty freezes, Poison poisons, Berserk makes bleed. Each contact hit has
-the bird's ``affliction_chance`` (its kind's ``boosted_chance`` while its
-power is active); against bosses the chance is multiplied by
-``combat.boss_affliction_factor``.
+Frosty freezes, Poison poisons, Berserk makes bleed. A contact hit afflicts with the
+bird's chance (``chance``): its ``affliction_chance`` + ``luck_factor`` × its luck, at most
+``max_chance``; a Poison's power multiplies it for a while, and so does a Berserk's
+(× power potency). Against bosses the chance is multiplied by
+``combat.boss_affliction_factor``. Obstacles can only be frozen (their armor).
 
-- Frozen (``frosty``): the target moves ``freeze_slow`` times as fast (0: it stands still) and
-  loses ``armor_reduction`` armor, for ``freeze_duration`` seconds.
-- Poisoned (``poison``): ``damage_per_second`` for ``effect_duration`` s.
-- Bleeding (``berserk``): ``damage_per_second`` for ``effect_duration`` s and
-  ``armor_reduction`` armor less.
+The same affliction again on a target adds a stack (up to ``max_stacks``) and restarts
+it; each stack adds its effect, × the power potency of the bird that put it there, and
+lasts × that bird's power duration. Different afflictions add up.
 
-Damage over time is scaled by the target's ``damage_taken`` stat; its XP,
-and the kill, go to the bird that applied it.
+- Frozen (``frosty``): the target moves ``freeze_slow`` times as fast (0: it stands still)
+  and loses ``armor_reduction`` armor a stack, for ``freeze_duration`` seconds.
+- Poisoned (``poison``): ``damage_per_second`` a stack for ``effect_duration`` s.
+- Bleeding (``berserk``): ``damage_per_second`` a stack for ``effect_duration`` s and
+  ``armor_reduction`` armor less a stack.
+
+Damage over time is scaled by the target's ``damage_taken`` stat; its XP, and the kill,
+go to the bird that applied it.
 """
 
 import random
@@ -38,43 +43,123 @@ def _value(section, key, default):
     return getattr(_cfg(section), key, default)
 
 
-def try_afflict(bird_idx, target, is_boss=False, always=False):
-    """Maybe put the bird's affliction on ``target`` (a bat or the boss) after a contact hit.
-
-    ``always``: a shot carrying the affliction (Frosty / Poison next to a shooter)
-    applies it every time (against a boss, the boss factor still applies).
-    """
+def kind_of(bird_idx):
     kind = get_bird_type_by_color(state.birds.colors[bird_idx])
-    if kind not in AFFLICTIONS:
-        return None
-    name, section, table, boost_table = AFFLICTIONS[kind]
-    now = clock.now()
-    boosts = getattr(state.special, boost_table)
-    if always:
-        chance = 1.0
-    elif bird_idx in boosts and now < boosts[bird_idx]:
-        chance = _value(section, 'boosted_chance', 0.60)
-    else:
-        chance = stats.bird(bird_idx, 'affliction_chance')
-    if is_boss:
-        chance *= float(getattr(constants.combat, 'boss_affliction_factor', 0.33))
-    if random.random() >= chance:
-        return None
-    if bird_idx in boosts and now < boosts[bird_idx]:
-        events.emit('power_effect', bird=bird_idx, kind=kind, effect='boosted afflictions', count=1)
+    return kind if kind in AFFLICTIONS else None
 
-    entry = {'bat': target, 'owner': bird_idx, 'last_tick': now}
+
+def boosted(bird_idx):
+    """Is the bird's power (Poison's virulence, Berserk's frenzy) raising its chance now?"""
+    kind = kind_of(bird_idx)
+    if kind not in ('POISON', 'BERSERK'):
+        return False
+    table = getattr(state.special, AFFLICTIONS[kind][3])
+    return bird_idx in table and clock.now() < table[bird_idx]
+
+
+def chance(bird_idx):
+    """Chance that a contact hit of the bird afflicts: its affliction_chance + luck_factor × luck
+    (at most max_chance), × its power's boost while that lasts (× power potency)."""
+    kind = kind_of(bird_idx)
+    if kind is None:
+        return 0.0
+    section = AFFLICTIONS[kind][1]
+    base = stats.bird(bird_idx, 'affliction_chance') + _value(section, 'luck_factor', 2.0) * stats.bird(
+        bird_idx, 'luck'
+    )
+    value = min(_value(section, 'max_chance', 0.6), base)
+    if boosted(bird_idx):
+        value *= _value(section, 'boost_mult', 1.5) * stats.bird(bird_idx, 'power_potency')
+    return min(0.95, value)
+
+
+def try_afflict(bird_idx, target, is_boss=False, always=False):
+    """Maybe put the bird's affliction on ``target`` (a bat, the boss or an obstacle) after a hit.
+
+    ``always``: a shot altered by an afflicting neighbour applies it every time (against
+    a boss, the boss factor still applies). Obstacles only freeze.
+    """
+    kind = kind_of(bird_idx)
+    if kind is None:
+        return None
+    name = AFFLICTIONS[kind][0]
+    if target in state.enemies.obstacles and name != 'frozen':
+        return None
+    odds = 1.0 if always else chance(bird_idx)
+    if is_boss:
+        odds *= float(getattr(constants.combat, 'boss_affliction_factor', 0.33))
+    if random.random() >= odds:
+        return None
+    if boosted(bird_idx):
+        events.emit('power_effect', bird=bird_idx, kind=kind, effect='boosted afflictions', count=1)
+    return apply(bird_idx, target)
+
+
+def apply(bird_idx, target):
+    """Put (or stack) the bird's affliction on ``target``; returns its name."""
+    kind = kind_of(bird_idx)
+    name, section, table_name, _ = AFFLICTIONS[kind]
+    now = clock.now()
+    potency = stats.bird(bird_idx, 'power_potency')
+    duration = stats.bird(bird_idx, 'power_duration')
+    table = getattr(state.special, table_name)
+    entry = table.get(id(target))
+    if entry is None or entry.get('bat') is not target:
+        entry = {'bat': target, 'owner': bird_idx, 'last_tick': now, 'stacks': 0}
+    entry['stacks'] = min(int(_value(section, 'max_stacks', 5)), entry.get('stacks', 0) + 1)
+    entry['owner'] = bird_idx
+    stacks = entry['stacks']
     if name == 'frozen':
-        entry['end_time'] = now + _value(section, 'freeze_duration', 3.0)
-        entry['armor_reduction'] = _value(section, 'armor_reduction', 20)
+        entry['end_time'] = now + _value(section, 'freeze_duration', 3.0) * duration
+        entry['armor_reduction'] = _value(section, 'armor_reduction', 20) * potency * stacks
         entry['slow'] = _value(section, 'freeze_slow', 0.4)
     else:
-        entry['end_time'] = now + _value(section, 'effect_duration', 5.0 if name == 'poisoned' else 10.0)
-        entry['damage_per_second'] = _value(section, 'damage_per_second', 20 if name == 'poisoned' else 10)
+        entry['end_time'] = now + _value(section, 'effect_duration', 5.0 if name == 'poisoned' else 10.0) * duration
+        dps = _value(section, 'damage_per_second', 20 if name == 'poisoned' else 10)
+        entry['damage_per_second'] = dps * potency * stacks
         if name == 'bleeding':
-            entry['armor_reduction'] = _value(section, 'armor_reduction', 10)
-    getattr(state.special, table)[id(target)] = entry
+            entry['armor_reduction'] = _value(section, 'armor_reduction', 10) * potency * stacks
+    table[id(target)] = entry
     return name
+
+
+def frost_wave(bird_idx):
+    """Frosty's power: every bat and obstacle in its lane and the two beside it, within
+    ``wave_rows`` × power potency rows of it, freezes with ``wave_share`` of its chance."""
+    lane = state.birds.random_lanes[bird_idx]
+    positions = constants.layout.lane_positions
+    lanes = [ln for ln in (lane - 1, lane, lane + 1) if 0 <= ln < constants.layout.num_lanes]
+    xs = [positions[ln] for ln in lanes]
+    rows = _value('frosty', 'wave_rows', 2) * stats.bird(bird_idx, 'power_potency')
+    y = state.birds.y[bird_idx]
+    odds = _value('frosty', 'wave_share', 0.75) * chance(bird_idx)
+    frozen = 0
+    for bat in list(state.enemies.bats):
+        left, right = bat['x_pos'], bat['x_pos'] + enemy_stats.bat_width(bat)
+        if any(left <= x <= right for x in xs) and abs(bat['y_pos'] - y) <= rows and random.random() < odds:
+            apply(bird_idx, bat)
+            frozen += 1
+    from src.engine.logic.helpers import get_obstacle_lanes
+
+    for obs in list(state.enemies.obstacles):
+        if obs.get('hp', 0) <= 0 or not set(lanes) & set(get_obstacle_lanes(obs)):
+            continue
+        if abs(obs['y_pos'] - y) <= rows and random.random() < odds:
+            apply(bird_idx, obs)
+            frozen += 1
+    events.emit('power_effect', bird=bird_idx, kind='FROSTY', effect='frost wave', count=frozen)
+    return frozen
+
+
+def contact_afflictions(i):
+    """Berserk beside a Blue: the Blue's contact hits may make bleed, with the Berserk's chance
+    (each Berserk beside it rolls; the bleed is the Berserk's)."""
+    from src.engine import synergies
+    from src.entities.bird_types import BirdType
+
+    if synergies.kind(i) != BirdType.BLUE:
+        return []
+    return [j for j in synergies.neighbours(i) if synergies.kind(j) == BirdType.BERSERK and random.random() < chance(j)]
 
 
 def armor_cut(target):
@@ -97,7 +182,7 @@ def _alive(target):
     boss = state.enemies.boss
     if target is boss:
         return boss.get('state') not in ('dying', 'dead') and boss.get('hp', 0) > 0
-    return target in state.enemies.bats
+    return target in state.enemies.bats or target in state.enemies.obstacles
 
 
 def _kill(target, owner):
