@@ -94,6 +94,7 @@ class Skill:
     swap_slack: int = 45  # frames of slack a strategic swap needs before the next bird is due
     # Powers
     purple_charge: float = 2.0  # seconds a Purple charges before release (0 = fire at once)
+    cookie_xp: int = 1500  # a Cookie drops a crumb (75% of its XP) once it has this much
     # Hold a Red shot until its shooter neighbours rise (unless the enemy is close): no longer
     # needed since 2.7.1, when neighbours count whichever way they fly
     red_battery: bool = False
@@ -255,6 +256,7 @@ class Bot:
         self.target_lane = None  # the lane of the intent the key being decided belongs to
         self.intent_lane = None  # the intent under way
         self.next_intent = 0  # frame from which a new intent can start
+        self.served_crumbs = set()  # Cookie crumbs a bird was already swapped in for
         self.chasing = None  # the bird the cursor is running for
         self.view = {}  # bird -> (y, vy) it sees or remembers this frame
         self.waiting_for_loot = set()  # falling birds it lets fall through loot first
@@ -332,7 +334,9 @@ class Bot:
                 bird_type = get_bird_type_by_color(state.birds.colors[i])
                 rising = state.birds.vy[i] == -1
                 if bird_type == BirdType.COOKIE and rising and not state.birds.power_used[i]:
-                    return True  # Cookie power: each crumb brings it closer to death
+                    # its crumb only once it is loaded with XP, and one at a time (the swaps hand them out)
+                    if state.birds.per_bird_xp[i] < self.skill.cookie_xp or self._crumb_waiting() is not None:
+                        return True
         return False
 
     # ------------------------------------------------------------------ targets
@@ -461,6 +465,8 @@ class Bot:
         if lane in state.spells.silenced_lanes or i in state.special.poisoned_birds:
             return False
         bird_type = get_bird_type_by_color(state.birds.colors[i])
+        if bird_type == BirdType.COOKIE:  # a crumb once it is loaded with XP (the 5th one ends it: fine)
+            return state.birds.per_bird_xp[i] >= self.skill.cookie_xp and self._crumb_waiting() is None
         if bird_type == BirdType.ROCK:  # gathers inertia (up to 3) before it rams an enemy above
             from src.engine.logic import rock
 
@@ -762,9 +768,42 @@ class Bot:
         self.abandon |= {i for i, z in state.special.zombies.items() if z.get('raised')}
         self.counts['birds let go'] += len(self.abandon - before)
 
+    def _crumb_waiting(self, unserved=False):
+        """A Cookie's crumb still on the field (the lane of the first one), or None.
+        ``unserved``: only a crumb no bird has been swapped in for yet."""
+        for loot in state.items.loot_items:
+            if loot.get('type') == 'cookie_crumb' and not (unserved and id(loot) in self.served_crumbs):
+                positions = constants.layout.lane_positions
+                lane = min(range(len(positions)), key=lambda ln: abs(positions[ln] - loot['x_pos']))
+                if unserved:
+                    self.served_crumbs.add(id(loot))
+                return lane
+        return None
+
+    def _crumb_swap(self):
+        """Swap the bird that needs XP most (the lowest XP but a Cookie's) into a crumb's lane:
+        it starts again from the starting line and rises through the crumb."""
+        lane = self._crumb_waiting(unserved=True)  # one swap a crumb
+        if lane is None:
+            return None
+        takers = [
+            i
+            for i in strategy.alive()
+            if get_bird_type_by_color(state.birds.colors[i]) not in (BirdType.COOKIE, BirdType.GOLD, BirdType.ZOMBIE)
+            and state.birds.home_lanes[i] != lane
+        ]
+        if not takers:
+            return None
+        taker = min(takers, key=lambda i: state.birds.per_bird_xp[i])
+        return lane, state.birds.home_lanes[taker]
+
     def _plan_swap(self, slack):
-        """Start a strategic swap (brake or formation) when there is time for it."""
+        """Start a strategic swap (brake, a Cookie's crumb, formation) when there is time for it."""
         if self.plan is not None or slack < 120 or not strategy.can_swap():
+            return
+        pair = self._crumb_swap()
+        if pair:
+            self.plan = (*pair, 'crumb swaps')
             return
         falling = sum(1 for i in strategy.alive() if state.birds.vy[i] == 1)
         if strategy.wants_brake(self.skill, falling):
@@ -1005,7 +1044,8 @@ class Bot:
         if key is None:
             return self._fumble(keys)
         target = self.target_lane if self.target_lane is not None else state.player.lane
-        if target != self.intent_lane:
+        combo = self.plan is not None or plan is not None  # a swap's keys: played without looking
+        if target != self.intent_lane and not combo:
             if self.frame < self.next_intent:
                 self.plan = plan  # still thinking: the new intent waits
                 return self._fumble(keys)
@@ -1018,7 +1058,6 @@ class Bot:
                 self.up_cooldown = self.skill.burst_up
         elif self.cooldown == 0:
             keys.append(key)
-            combo = self.plan is not None or plan is not None
             self.cooldown = self.skill.combo_interval if combo else self.skill.burst_move
             if not two_hands:
                 self.up_cooldown = self.cooldown
