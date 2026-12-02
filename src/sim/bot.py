@@ -228,6 +228,21 @@ def profile(name, **changes):
     return replace(PROFILES[name], **changes)
 
 
+# Who a Cookie's crumb is worth most to: birds it makes evolve (grade S), strong birds it makes A1
+_EVOLVING = {BirdType.YELLOW, BirdType.RED, BirdType.BLUE}
+_STRONG = {
+    BirdType.BLUE,
+    BirdType.RED,
+    BirdType.PURPLE,
+    BirdType.ROCK,
+    BirdType.BERSERK,
+    BirdType.FROSTY,
+    BirdType.POISON,
+    BirdType.PATCHWORK,
+    BirdType.TWISTER,
+}
+_GRADE_A1, _GRADE_S = 3450, 11231  # XP (progression.xp_base 500, grade_exp_factor 1.07)
+
 # Powers that are always worth firing when the bot has time
 _FREE_POWERS = {BirdType.TWISTER}
 # Powers worth firing when an enemy is in the bird's lane, above it
@@ -799,7 +814,20 @@ class Bot:
         ]
         if not takers:
             return None
-        taker = min(takers, key=lambda i: state.birds.per_bird_xp[i])
+        crumb = next((loot for loot in state.items.loot_items if loot.get('type') == 'cookie_crumb'), None)
+        gift = crumb.get('xp', 0) if crumb else 0
+
+        def worth(i):
+            """Evolution first, then a strong bird's A1 (a second power an ascent), then the poorest."""
+            xp = state.birds.per_bird_xp[i]
+            kind = get_bird_type_by_color(state.birds.colors[i])
+            if kind in _EVOLVING and xp < _GRADE_S <= xp + gift:
+                return (3, xp)
+            if kind in _STRONG and xp < _GRADE_A1 <= xp + gift:
+                return (2, xp)
+            return (1, -xp)
+
+        taker = max(takers, key=worth)
         return lane, state.birds.home_lanes[taker]
 
     def _plan_swap(self, slack):
