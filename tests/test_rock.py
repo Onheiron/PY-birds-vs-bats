@@ -57,3 +57,13 @@ def test_much_later_it_still_takes_only_three_ups():
         for _ in range(3):
             sim.press('UP')
         assert state.birds.vy[0] == -1
+
+
+def test_without_inertia_it_does_not_push():
+    from src.engine import stats
+
+    with Simulation(seed=1, key_rate=0) as sim:
+        rising_rock(sim)
+        assert stats.bird(0, 'knockback') + rock.knockback(0) == 0
+        sim.press('UP')
+        assert stats.bird(0, 'knockback') + rock.knockback(0) == 1

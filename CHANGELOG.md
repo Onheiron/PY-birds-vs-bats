@@ -6,7 +6,7 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
 ## 2.7.1a1
 
-- Rock: UP while it rises loads inertia (up to 3: faster, harder, more knockback); after a hit it hangs, then falls a step at a time, and it takes one UP a step to bounce it back.
+- Rock: UP while it rises loads inertia (up to 3: faster, harder, and a row of knockback each; none without it); after a hit it hangs, then falls a step at a time, and it takes one UP a step to bounce it back.
 - Frosty, Poison, Berserk: weaker bodies (about a Red); their chance follows their luck (20% + 2 × luck: 30% to start).
 - Berserk's frenzy also gives +25% crit chance.
 - Afflictions stack (up to 5): each stack adds its effect; power cards make them stronger and longer.
