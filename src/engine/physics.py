@@ -7,7 +7,7 @@ from src.core import constants, state
 from src.engine import clock, enemy_stats, hazards, stats, synergies
 from src.engine.birds import reset_bird_power, set_ball_vy
 from src.engine.logic import rock
-from src.entities.sprites import CLOCKWORK, GLITCH, GOLD, ROCK
+from src.entities.sprites import CLOCKWORK, GLITCH, GOLD, ROCK, STEALTH
 
 
 def move_interval(speed):
@@ -79,6 +79,8 @@ def update_bird_positions():
             state.birds.speeds[i] = random.randint(constants.glitch.speed.min, constants.glitch.speed.max)
 
         current_speed = state.birds.speeds[i]
+        if state.birds.colors[i] == STEALTH and i in state.special.stealth_timers:
+            current_speed = max(current_speed, constants.stealth.speed_boost)  # tangible: at least its power speed
 
         # Stat bonuses: rising / falling speed, and the sprint after a bounce
         if state.birds.vy[i] == -1:

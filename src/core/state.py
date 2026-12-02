@@ -75,8 +75,7 @@ def _new_special():
         # {bird_idx: {'end_time': float}} - press UP = instant death
         bleeding_birds={},
         # Stealth
-        stealth_timers={},
-        stealth_prev_speeds={},
+        stealth_timers={},  # bird -> game time its tangible power ends
         # Clockwork
         clockwork_charge={},  # bird_idx -> current charge (0-3)
         clockwork_last_decay={},  # bird_idx -> timestamp of last decay

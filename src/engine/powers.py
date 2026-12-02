@@ -269,13 +269,9 @@ def _power_clockwork(bird_idx, _bird_lane=None):
 
 
 def _power_stealth(bird_idx, bird_lane):
-    """Stealth power: become tangible with speed boost."""
-    state.special.stealth_timers[bird_idx] = max(
-        1,
-        int(constants.stealth.tangible_seconds * stats.bird(bird_idx, 'power_duration') / constants.timing.base_sleep),
-    )
-    state.special.stealth_prev_speeds[bird_idx] = state.birds.speeds[bird_idx]
-    state.birds.speeds[bird_idx] = constants.stealth.speed_boost
+    """Stealth power: tangible until then (game time), moving at least at stealth.speed_boost."""
+    seconds = constants.stealth.tangible_seconds * stats.bird(bird_idx, 'power_duration')
+    state.special.stealth_timers[bird_idx] = clock.now() + seconds
 
 
 def _power_twister(bird_idx, bird_lane):

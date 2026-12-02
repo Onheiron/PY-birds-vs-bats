@@ -66,13 +66,10 @@ def update_special_bird_states():
         if boost_info['frames'] <= 0:
             del state.special.dive_fall_boosts[bird_idx]
 
-    # Stealth timers
+    # Stealth: tangible until its end time (game time)
     for bird_idx in list(state.special.stealth_timers.keys()):
-        state.special.stealth_timers[bird_idx] -= 1
-        if state.special.stealth_timers[bird_idx] <= 0:
+        if state.special.stealth_timers[bird_idx] <= now:
             del state.special.stealth_timers[bird_idx]
-            if bird_idx in state.special.stealth_prev_speeds:
-                state.birds.speeds[bird_idx] = state.special.stealth_prev_speeds.pop(bird_idx)
 
     # Purple just-fired protection
     for i in range(constants.layout.num_balls):
