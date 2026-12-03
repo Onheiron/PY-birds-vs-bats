@@ -4,7 +4,7 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
-## 2.7.1a1
+## 2.7.1
 
 - Gold: prestige 3 -> 10: hard to keep alive, a lot of score and prestige while it lives.
 - Fix: the game over jingle was cut at once (it could land on a music channel): now it plays alone, the other effects stop.
