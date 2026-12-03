@@ -11,6 +11,7 @@ from src.ui.colors import (
     HEADER_BORDER,
     HEADER_LABEL,
     HEADER_VALUE,
+    apply_bold,
     get_position_color,
     grade_letter_color,
 )
@@ -121,8 +122,18 @@ def draw_header(fb):
     _header_cache.store(fb, cache_key, 0, 0, TOTAL_WIDTH, HEADER_HEIGHT)
 
 
-BOSS_BAR_FULL = '\033[38;5;196m'  # its health: red
+BOSS_BAR_FULL_RGB = (200, 70, 255)  # full health: bright purple...
+BOSS_BAR_LOW_RGB = (110, 0, 0)  # ...darker and darker red as it runs out
 BOSS_BAR_EMPTY = '\033[38;5;238m'
+
+
+def boss_bar_color(ratio):
+    """The colour of the boss's health at ``ratio`` (1 full, 0 dead)."""
+    from src.ui.colors import _rgb_escape
+
+    ratio = max(0.0, min(1.0, ratio))
+    r, g, b = (int(low + (full - low) * ratio) for full, low in zip(BOSS_BAR_FULL_RGB, BOSS_BAR_LOW_RGB, strict=True))
+    return apply_bold(_rgb_escape(r, g, b))
 
 
 def draw_boss_bar(fb):
@@ -136,7 +147,8 @@ def draw_boss_bar(fb):
     x = GAME_X_OFFSET
     fb.put_string(x, HEADER_HEIGHT, label, HEADER_VALUE)
     x += len(label)
-    fb.put_string(x, HEADER_HEIGHT, full, BOSS_BAR_FULL)
+    hp, top = announce.health()
+    fb.put_string(x, HEADER_HEIGHT, full, boss_bar_color(hp / top))
     x += len(full)
     fb.put_string(x, HEADER_HEIGHT, empty, BOSS_BAR_EMPTY)
     x += len(empty)
