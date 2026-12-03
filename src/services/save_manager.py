@@ -623,6 +623,7 @@ def _build_game_dict():
         'swaps_used': state.game.swaps_used,
         'frame_count': state.game.frame_count,
         'meta_applied': getattr(state.game, 'meta_applied', False),
+        'run_upgrades': getattr(state.game, 'run_upgrades', None),
         'mode': getattr(state.game, 'mode', 'normal'),
         'loop': getattr(state.game, 'loop', 1),
         'finale': bool(getattr(state.game, 'finale', False)),
@@ -782,6 +783,7 @@ def _restore_game_state(data):
         'swaps_used',
         'frame_count',
         'meta_applied',
+        'run_upgrades',
         'mode',
         'loop',
         'finale',
@@ -794,6 +796,8 @@ def _restore_game_state(data):
     if 'meta_applied' not in data:
         # Saves from before the meta progression: do not stack upgrades on them
         state.game.meta_applied = True
+    if 'run_upgrades' not in data:
+        state.game.run_upgrades = None  # saved before upgrades were frozen per run
     # For old saves without momentum, initialize it to score value
     if 'momentum' not in data and 'score' in data:
         state.game.momentum = data['score']

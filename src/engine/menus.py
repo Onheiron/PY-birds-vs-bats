@@ -962,7 +962,10 @@ def _buy(uid):
         entry = meta.upgrades()[uid]
         name = (entry if isinstance(entry, dict) else vars(entry)).get('name', uid)
         if meta.buy(uid):
-            notify(f'{name} {meta.level_of(uid)}: {meta.describe_upgrade(uid, meta.level_of(uid))}', title='Upgrade!')
+            notify(
+                f'{name} {meta.level_of(uid)}: {meta.describe_upgrade(uid, meta.level_of(uid))}. {_from_next_run()}',
+                title='Upgrade!',
+            )
             return
         missing = meta.missing_requirements(uid)
         if missing:
@@ -974,6 +977,13 @@ def _buy(uid):
             notify(f'{name} costs {meta.cost(uid)} feathers ❖', title='Not enough feathers')
 
     return buy
+
+
+def _from_next_run():
+    """Upgrades apply from the start of a new game: never to the one in progress (CONTINUE)."""
+    if save_manager.get_save_path(0).exists():
+        return 'From your next NEW game: not the one in progress'
+    return 'From your next game'
 
 
 def _upgrade_name(uid):
@@ -990,7 +1000,8 @@ def upgrade_hint(screen_id, cursor):
     if uid is None:
         from src.ui import controls
 
-        return controls.hint(f"Feathers: {meta.profile().get('gold', 0)} ❖   {{select}} Buy  {{back}} Back")
+        when = '   New upgrades: from your next new game' if save_manager.get_save_path(0).exists() else ''
+        return controls.hint(f"Feathers: {meta.profile().get('gold', 0)} ❖{when}   {{select}} Buy  {{back}} Back")
     entry = meta.upgrades()[uid]
     desc = (entry if isinstance(entry, dict) else vars(entry)).get('desc', '')
     missing = meta.missing_requirements(uid)

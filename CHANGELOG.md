@@ -4,6 +4,11 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.2a1
+
+- FLOCK > UPGRADES: long names (the Veterans) no longer hide the level and the cost.
+- Upgrades bought after leaving a game in progress apply from your next new game, not to the one you continue (the menu says so).
+
 ## 2.7.1
 
 - Gold: prestige 3 -> 10: hard to keep alive, a lot of score and prestige while it lives.

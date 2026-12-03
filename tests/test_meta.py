@@ -190,3 +190,38 @@ def test_feathers_spent_on_a_removed_upgrade_come_back(tmp_path, monkeypatch):
     profile = save_manager.load_profile()
     assert profile['gold'] == 10 + 25 + 60
     assert profile['upgrades'] == {'sharp_talons': 1}
+
+
+def test_upgrades_bought_during_a_run_wait_for_the_next_new_run():
+    from src.engine import merchant
+
+    with Simulation(seed=1, key_rate=0):
+        fresh(gold=1000)
+        price, digger = merchant.price(100), meta.run_reward_parts()[2]
+        # Left the game to spend its feathers: the run in progress keeps what it started with
+        for upgrade in ('gold_digger', 'merchant_stock', 'haggling'):
+            assert meta.buy(upgrade, save=False)
+        assert meta.run_reward_parts()[2] == digger and merchant.price(100) == price
+        meta.start_run()  # CONTINUE: the same run
+        assert meta.run_reward_parts()[2] == digger and merchant.price(100) == price
+        # A new run has them
+        state.game.meta_applied = False
+        state.game.run_upgrades = None
+        meta.start_run()
+        assert meta.run_reward_parts()[2] > digger and merchant.price(100) < price
+
+
+def test_the_upgrade_menus_show_every_level_and_cost():
+    from src.engine import menus
+    from src.ui.layers import menus as menu_layer
+
+    with Simulation(seed=1, key_rate=0):
+        fresh(gold=0)
+        for make_style in (lambda: menu_layer.title_style(5), menu_layer.pause_style):
+            for branch in menus._branches():
+                items = menus.SCREENS[f'upgrades_{branch}'].items()
+                style, lines = menu_layer.layout(make_style(), items)
+                for item, line in zip(items, lines):
+                    assert len(line) <= style.width - 4, line
+                    if item.kind == 'option':
+                        assert line.endswith(f'< {item.value()} >'), line

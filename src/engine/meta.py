@@ -109,6 +109,7 @@ def start_run():
     if not getattr(state.game, 'meta_applied', False):
         apply_upgrades()
         state.game.meta_applied = True
+        state.game.run_upgrades = dict(profile().get('upgrades', {}))
 
 
 def end_run(save=True):
@@ -157,7 +158,7 @@ def run_reward_parts():
     )
     table = list(cfg.get('difficulty') or [1.0])
     difficulty = float(table[min(max(0, state.settings.difficulty), len(table) - 1)])
-    return base, difficulty, 1 + upgrade_value('gold_pct') / 100
+    return base, difficulty, 1 + upgrade_value('gold_pct', in_run=True) / 100
 
 
 def run_gold():
@@ -461,6 +462,13 @@ def level_of(upgrade_id):
     return profile().get('upgrades', {}).get(upgrade_id, 0)
 
 
+def run_level_of(upgrade_id):
+    """The level the run in progress started with: an upgrade bought since (leaving the game to
+    spend its feathers) waits for the next new run."""
+    levels = getattr(state.game, 'run_upgrades', None)
+    return level_of(upgrade_id) if levels is None else levels.get(upgrade_id, 0)
+
+
 def cost(upgrade_id):
     """Gold for the next level of an upgrade, or None at its maximum."""
     entry = _as_dict(upgrades()[upgrade_id])
@@ -523,11 +531,13 @@ def upgrade_effects(upgrade_id, level=None):
     return out
 
 
-def upgrade_value(key):
-    """Sum of a special effect (``gold_pct``, ``lives``) over every upgrade owned."""
+def upgrade_value(key, in_run=False):
+    """Sum of a special effect (``gold_pct``, ``lives``) over every upgrade owned; ``in_run``:
+    with the levels the run in progress started with."""
     total = 0.0
     for upgrade_id in upgrades():
-        for effect in upgrade_effects(upgrade_id):
+        level = run_level_of(upgrade_id) if in_run else None
+        for effect in upgrade_effects(upgrade_id, level):
             total += effect.get(key, 0)
     return total
 

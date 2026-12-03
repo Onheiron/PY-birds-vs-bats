@@ -217,6 +217,7 @@ def _new_game():
         momentum=getattr(constants.speed, 'starting_momentum', 100),  # Momentum (from config)
         level=1,  # Level as milestone (1-18, displayed as 1-1 to 6-3)
         meta_applied=False,  # upgrades of the meta progression applied to this run
+        run_upgrades=None,  # upgrade levels this run started with: bought later, they wait for a new run
         level_group=1,  # Group number (1-6)
         level_sub=1,  # Sub-level within group (1-3)
         speed=1,  # Speed level (1-10) - controls game pace

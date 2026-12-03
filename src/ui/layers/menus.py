@@ -75,7 +75,8 @@ def title_style(y):
 def item_text(item, style):
     """The text of a menu line, laid out according to the item kind."""
     if item.kind == 'option':
-        return f"{item.name:<{style.label_width}}< {item.value()} >"
+        name = item.name if len(item.name) < style.label_width else item.name[: style.label_width - 2] + '…'
+        return f"{name:<{style.label_width}}< {item.value()} >"
     if item.kind == 'binding':
         return f"{item.name:<16}{item.value():>5}"
     if item.kind == 'slot':
@@ -190,17 +191,35 @@ def draw_page(fb, style, content):
     fb.put_string(x, y + 1, hint_text('page')[:width], MENU_BORDER_COLOR)
 
 
-def draw_screen(fb, style, screen, selected):
-    """Draw any screen of the menu tree with the given style."""
-    if screen.content:
-        draw_page(fb, style, screen.content)
-        return
-    items = screen.items()
+def layout(style, items):
+    """The style and the lines of a screen's items: option values share a column, and a line
+    too wide for the box (an upgrade's name, level and cost) widens a centred box, or else
+    shortens the names, so the values stay in view."""
     # Long option names push every option value of the screen to the same column
     longest = max((len(item.name) + 1 for item in items if item.kind == 'option'), default=0)
     if longest > style.label_width:
         style = replace(style, label_width=longest)
     lines = [item_text(item, style) for item in items]
+    longest_line = max((len(line) for line in lines), default=0)
+    if longest_line > style.width - 4:
+        # Too wide for the box (an upgrade's name, level and cost): a centred box grows to fit;
+        # one that cannot (the pause panel) shortens the names so the values stay in view
+        if style.center_hint:
+            width = min(longest_line + 4, TOTAL_WIDTH - 2)
+            style = replace(style, width=width, x=(TOTAL_WIDTH - width) // 2)
+        if longest_line > style.width - 4:
+            cut = longest_line - (style.width - 4)
+            style = replace(style, label_width=max(6, style.label_width - cut))
+            lines = [item_text(item, style) for item in items]
+    return style, lines
+
+
+def draw_screen(fb, style, screen, selected):
+    """Draw any screen of the menu tree with the given style."""
+    if screen.content:
+        draw_page(fb, style, screen.content)
+        return
+    style, lines = layout(style, screen.items())
     hint = menus.upgrade_hint(screen.id, selected) if screen.hint == 'upgrade' else screen_hint(screen)
     draw_box(fb, style, screen.title, lines, selected, hint)
 

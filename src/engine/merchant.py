@@ -30,7 +30,7 @@ def _as_dict(node):
 
 def price(base):
     """A ware's price this run: × the difficulty's factor, less Haggling."""
-    discount = min(90.0, meta.upgrade_value('merchant_discount')) if state.meta.profile else 0.0
+    discount = min(90.0, meta.upgrade_value('merchant_discount', in_run=True)) if state.meta.profile else 0.0
     return max(1, int(round(float(base) * meta.difficulty_factor() * (1 - discount / 100))))
 
 
@@ -39,7 +39,7 @@ def wares():
     cfg = _cfg()
     table = _as_dict(cfg.get('wares'))
     names = list(cfg.get('stock') or [])
-    extra = int(meta.upgrade_value('merchant_stock')) if state.meta.profile else 0
+    extra = int(meta.upgrade_value('merchant_stock', in_run=True)) if state.meta.profile else 0
     names += list(cfg.get('extra') or [])[:extra]
     out = []
     for name in names:
