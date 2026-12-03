@@ -186,8 +186,11 @@ def free_column(bat):
 
 def card():
     """The right panel card of the waves (None: no wave)."""
-    if state.enemies.boss is not None:
-        return None
+    from src.engine.logic.bosses import announce
+
+    boss_card = announce.card()  # the boss coming or just arrived: its card takes the place
+    if boss_card is not None or state.enemies.boss is not None:
+        return boss_card
     now = clock.now()
     coming = [w for w in state.enemies.waves if w['starts_at'] > now]
     if coming:

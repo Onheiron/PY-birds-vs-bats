@@ -121,6 +121,28 @@ def draw_header(fb):
     _header_cache.store(fb, cache_key, 0, 0, TOTAL_WIDTH, HEADER_HEIGHT)
 
 
+BOSS_BAR_FULL = '\033[38;5;196m'  # its health: red
+BOSS_BAR_EMPTY = '\033[38;5;238m'
+
+
+def draw_boss_bar(fb):
+    """The boss on the field: its name and health on the playfield's first row, under its ceiling."""
+    from src.engine.logic.bosses import announce
+
+    line = announce.bar(constants.layout.width)
+    if line is None:
+        return
+    label, full, empty, numbers = line
+    x = GAME_X_OFFSET
+    fb.put_string(x, HEADER_HEIGHT, label, HEADER_VALUE)
+    x += len(label)
+    fb.put_string(x, HEADER_HEIGHT, full, BOSS_BAR_FULL)
+    x += len(full)
+    fb.put_string(x, HEADER_HEIGHT, empty, BOSS_BAR_EMPTY)
+    x += len(empty)
+    fb.put_string(x, HEADER_HEIGHT, numbers, HEADER_VALUE)
+
+
 def draw_starting_line(fb):
     """Render starting line to framebuffer."""
     starting_line_y = constants.layout.starting_line
