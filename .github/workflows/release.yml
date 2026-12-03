@@ -259,3 +259,27 @@ jobs:
           for channel in linux mac mac-intel windows; do
             butler/butler push "itch/$channel" "${{ vars.ITCH_GAME }}:$channel" --userversion "$VERSION"
           done
+
+  prune:
+    name: Keep the last alpha and the last 3 releases
+    needs: [verify, publish, pypi, itch]
+    # At the end of every published run (PyPI and itch.io, when they run, have taken what they need)
+    if: always() && needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      # Their git tags stay: online.yml replays every game with its version's code
+      - name: Delete the older releases
+        run: |
+          # Newest first (the API's order): the latest pre-release (alpha) and the 3 latest releases are kept
+          gh api "repos/$REPO/releases?per_page=100" --paginate \
+            --jq '.[] | select(.draft | not) | [.id, .tag_name, .prerelease] | @tsv' |
+          awk -F'\t' '$3=="true" {if (++alpha > 1) print $1 "\t" $2; next} {if (++stable > 3) print $1 "\t" $2}' |
+          while IFS=$'\t' read -r id tag; do
+            echo "Deleting release $tag"
+            gh api -X DELETE "repos/$REPO/releases/$id"
+          done
