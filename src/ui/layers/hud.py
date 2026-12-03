@@ -136,23 +136,34 @@ def boss_bar_color(ratio):
     return apply_bold(_rgb_escape(r, g, b))
 
 
+_boss_bar_cache = {'key': None, 'parts': ()}  # the bar's pieces, rebuilt only when the health changes
+
+
 def draw_boss_bar(fb):
     """The boss on the field: its name and health on the playfield's first row, under its ceiling."""
     from src.engine.logic.bosses import announce
 
-    line = announce.bar(constants.layout.width)
-    if line is None:
+    boss = state.enemies.boss
+    life = announce.health() if boss is not None and boss.get('state') != 'dead' else None
+    if life is None:
         return
-    label, full, empty, numbers = line
-    x = GAME_X_OFFSET
-    fb.put_string(x, HEADER_HEIGHT, label, HEADER_VALUE)
-    x += len(label)
-    hp, top = announce.health()
-    fb.put_string(x, HEADER_HEIGHT, full, boss_bar_color(hp / top))
-    x += len(full)
-    fb.put_string(x, HEADER_HEIGHT, empty, BOSS_BAR_EMPTY)
-    x += len(empty)
-    fb.put_string(x, HEADER_HEIGHT, numbers, HEADER_VALUE)
+    key = (boss.get('boss_type'), life, constants.layout.width)
+    if key != _boss_bar_cache['key']:
+        label, full, empty, numbers = announce.bar(constants.layout.width)
+        hp, top = life
+        x, parts = GAME_X_OFFSET, []
+        for text, color in (
+            (label, HEADER_VALUE),
+            (full, boss_bar_color(hp / top)),
+            (empty, BOSS_BAR_EMPTY),
+            (numbers, HEADER_VALUE),
+        ):
+            if text:
+                parts.append((x, text, color))
+            x += len(text)
+        _boss_bar_cache['key'], _boss_bar_cache['parts'] = key, tuple(parts)
+    for x, text, color in _boss_bar_cache['parts']:
+        fb.put_string(x, HEADER_HEIGHT, text, color)
 
 
 def draw_starting_line(fb):
