@@ -4,17 +4,11 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
-## 2.7.2a3
+## 2.7.2
 
 - The boss's health bar is bright purple when full and turns darker and darker red as it runs out.
-
-## 2.7.2a2
-
 - The boss is announced in the right panel like the waves ("Boss in Ns", then "Boss!" with its name).
 - While it is on the field its health bar runs along the top of the playfield.
-
-## 2.7.2a1
-
 - FLOCK > UPGRADES: long names (the Veterans) no longer hide the level and the cost.
 - Upgrades bought after leaving a game in progress apply from your next new game, not to the one you continue (the menu says so).
 
