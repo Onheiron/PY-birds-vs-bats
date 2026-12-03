@@ -1,6 +1,6 @@
 """The name entry at game over: typed keys, and the on-screen keyboard for gamepads."""
 
-from src.ui.game_over import KEYBOARD_ROWS, name_entry_key
+from src.ui.game_over import KEYBOARD_ROWS, enter_key, name_entry_key
 
 
 def press(keys, name='', cursor=(0, 0), lower=False, max_length=20):
@@ -34,3 +34,10 @@ def test_the_on_screen_keyboard_types_moves_and_confirms():
 
 def test_the_name_has_a_maximum_length():
     assert press(['PICK'] * 30, max_length=5)[0] == 'AAAAA'
+
+
+def test_on_a_keyboard_enter_picks_the_key_under_the_cursor_after_the_arrows():
+    assert enter_key('ENTER', navigating=True) == 'PICK'
+    assert enter_key('ENTER', navigating=False) == 'ENTER'  # after typed letters: confirm
+    name, cursor, lower, done = press(['RIGHT', enter_key('ENTER', True)])
+    assert name == 'B' and done is None

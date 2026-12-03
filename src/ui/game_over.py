@@ -142,7 +142,7 @@ def draw(fb, elapsed_str, selected=0, player_name="", phase="menu", name_max_len
         centered(name_y + 1, f"[ {player_name}_{padding} ]", GREEN)
         _draw_keyboard(fb, center_x, name_y + 3, cursor, lower)
         if controls.active_profile() == 'keyboard':
-            footer = controls.hint("Type your name, or pick keys with the arrows | {confirm} confirm | ESC skip")
+            footer = controls.hint("Type your name, or arrows + {confirm} to pick keys (OK to confirm) | ESC skip")
         else:
             footer = controls.hint("D-pad pick a key | {select} type | {delete} delete | {pause} done")
     else:
@@ -196,14 +196,26 @@ def name_entry_key(name, key, cursor, lower, max_length):
     return name, cursor, lower, None
 
 
+def enter_key(key, navigating):
+    """ENTER on a keyboard: after the arrows it types the key under the cursor (PICK, as a
+    gamepad's A; OK confirms), after typed letters it confirms the name."""
+    return 'PICK' if key == 'ENTER' and navigating else key
+
+
 def _ask_player_name(fb, clock, elapsed_str, max_length):
     """Name entry phase. Returns the typed name ('' when skipped)."""
     name, cursor, lower = "", (0, 0), False
+    navigating = False  # the arrows were used last: ENTER types the key under the cursor
     while True:
         draw(fb, elapsed_str, 0, name, "name", max_length, cursor, lower)
         terminal.write_frame(fb.render())
 
         for key in read_keys(text=True):
+            if key in ('UP', 'DOWN', 'LEFT', 'RIGHT'):
+                navigating = True
+            elif key not in ('ENTER', 'PICK'):
+                navigating = False  # typed on the keyboard
+            key = enter_key(key, navigating)
             name, cursor, lower, done = name_entry_key(name, key, cursor, lower, max_length)
             if done is not None:
                 return done
