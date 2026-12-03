@@ -102,6 +102,10 @@ def _process(key):
         handle_bounce()
     elif key in ('POWER', 'DOWN'):
         handle_power()  # only with SETTINGS > CONTROLS > POWER BUTTON on X / DOWN
+    elif key == 'ENTER':  # [Y] on a gamepad: the flock back in the chosen formation
+        from src.engine import formation
+
+        formation.auto()
     elif key == 'QUIT':
         state.game.quit_requested = True
         state.game.game_over = True

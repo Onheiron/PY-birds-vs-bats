@@ -70,38 +70,37 @@ def _find_bird_in_lane(lane):
     return -1
 
 
-def _execute_swap():
-    """Execute a bird swap between selected lane and current lane.
-
-    The two birds the player sees in the lanes swap lanes, and their homes (where portals
-    send them back) swap too.
-    """
-
+def swap_cost():
+    """Momentum a swap costs now: 20% of the momentum between this gear and the next."""
     gear = compute_gear_from_momentum(state.game.momentum)
-    gear_momentum_delta = calculate_gear_threshold(gear + 1) - calculate_gear_threshold(gear)
-    swap_cost = gear_momentum_delta * 0.2  # Swap costs 20% of gear momentum delta
+    return (calculate_gear_threshold(gear + 1) - calculate_gear_threshold(gear)) * 0.2
 
-    # Check if we have enough MOMENTUM for the swap
-    if state.game.momentum < swap_cost:
-        state.player.selected_lane = None
-        return
 
-    current_lane = state.player.lane
-    selected_lane = state.player.selected_lane
+def _execute_swap():
+    """Execute a bird swap between selected lane and current lane."""
+    swap_lanes(state.player.selected_lane, state.player.lane)
+    state.player.selected_lane = None
+
+
+def swap_lanes(lane_a, lane_b):
+    """The birds the player sees in two lanes change lanes (and their homes, where portals send
+    them back), for the momentum of a swap. False: not enough momentum, or no bird slot there."""
+    cost = swap_cost()
+    if state.game.momentum < cost:
+        return False
 
     # The birds the player sees in the two lanes (each lane holds exactly one slot)
     from src.engine.logic.helpers import repair_lanes
 
     repair_lanes()
-    bird_in_selected = _find_bird_in_lane(selected_lane)
-    bird_in_current = _find_bird_in_lane(current_lane)
+    bird_in_selected = _find_bird_in_lane(lane_a)
+    bird_in_current = _find_bird_in_lane(lane_b)
 
     if bird_in_selected < 0 or bird_in_current < 0:
-        state.player.selected_lane = None
-        return
+        return False
 
     # Deduct momentum (not score - score never decreases)
-    deduct_momentum(swap_cost)
+    deduct_momentum(cost)
     state.game.swaps_used += 1
     events.emit('swap', swaps=state.game.swaps_used)
 
@@ -136,8 +135,7 @@ def _execute_swap():
         if not state.birds.lost[idx] and not is_orange_egg_state(idx):
             state.birds.y[idx] = constants.layout.starting_line
             set_ball_vy(idx, -1)
-
-    state.player.selected_lane = None
+    return True
 
 
 def _charging_purples_here():

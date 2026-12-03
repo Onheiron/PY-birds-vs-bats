@@ -88,6 +88,23 @@ class System:
     when: Callable[[], bool] | None = None
 
 
+def _discover_flock():
+    """Every kind of bird that joins the flock (hatched, evolved, bitten, glitched) goes in the
+    Birdpedia: the BIRD-DEX and the formations know it from then on."""
+    from src.services import save_manager
+
+    if getattr(state, '_replaying', False) or not save_manager.checkpoints_enabled:
+        return  # a replay or a bot game discovers nothing
+    from src.entities.bird_types import get_bird_type_by_color
+
+    known = state.discovery.birds
+    for i, color in enumerate(state.birds.colors):
+        if not state.birds.lost[i]:
+            kind = get_bird_type_by_color(color)
+            if kind and kind not in known:
+                save_manager.discover_bird(kind)
+
+
 def _tutorial_update():
     from src.engine import tutorial
 
@@ -174,6 +191,7 @@ SYSTEMS = (
     System('orange eggs', Phase.CLEANUP, restore_orange_eggs),
     System('boss outcome', Phase.CLEANUP, _BossWatch()),
     System('dynamic music', Phase.CLEANUP, sync_active_birds),
+    System('discovery', Phase.CLEANUP, _discover_flock),
     System('tutorial', Phase.CLEANUP, _tutorial_update),
 )
 

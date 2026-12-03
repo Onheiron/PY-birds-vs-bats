@@ -83,6 +83,92 @@ TIPS = {
     ),
 }
 
+# The first time a kind of bird is in your flock (hatched, evolved, bitten...): what it does.
+# Yellow, Red and Blue are the starting flock: the first tips explain them.
+BIRD_TIPS = {
+    'PURPLE': (
+        'New bird: Purple',
+        'Hold {bounce} on its lane while it rises: it stops and charges, and fires when '
+        'you let go. The longer the charge and the more Reds beside it, the harder the shot.',
+    ),
+    'PATCHWORK': (
+        'New bird: Patchwork',
+        'No power of its own: it takes the best stats of its two neighbours, and counts '
+        'as a Yellow and as a Red for their bonuses.',
+    ),
+    'CLOCKWORK': (
+        'New bird: Clockwork',
+        'It bounces by itself while it has charge. {bounce} on it while it rises '
+        'winds it up (+1, up to 3): its speed is its charge. It loses one every 30 s.',
+    ),
+    'COOKIE': (
+        'New bird: Cookie',
+        'Learns 1.5x faster. {bounce} while it rises drops a crumb of its XP for '
+        'another bird to pick up; after its 5th crumb it is gone.',
+    ),
+    'STEALTH': (
+        'New bird: Stealth',
+        'It passes through enemies, obstacles and loot. {bounce} while it rises '
+        'makes it solid for 3 s: fast, very strong and fearless. Time it on what is above.',
+    ),
+    'TWISTER': (
+        'New bird: Twister',
+        '{bounce} while it rises: a tailwind on its lane and both neighbours. '
+        'Birds there rise faster (and hit harder) and fall slower.',
+    ),
+    'FROSTY': (
+        'New bird: Frosty',
+        'What it hits may freeze: frozen bats move slowly and lose armor. {bounce} while '
+        'it rises sends a frost wave over three lanes. Next to a Red, the Red shots freeze.',
+    ),
+    'POISON': (
+        'New bird: Poison',
+        'What it hits may be poisoned. {bounce} while it rises makes its poisons '
+        'virulent: the target slows and loses armor for good. Next to a Red, the Red shots poison.',
+    ),
+    'BERSERK': (
+        'New bird: Berserk',
+        'What it hits may bleed. {bounce} while it rises: a frenzy, faster, more crits and more bleeding.',
+    ),
+    'ROCK': (
+        'New bird: Rock',
+        'Slow and heavy. Every {bounce} while it rises (up to 3) loads inertia: faster, '
+        'harder hits and knockback. After a hit it hangs, then falls in steps: one {bounce} a step.',
+    ),
+    'DINOSAUR': (
+        'New bird: Dinosaur',
+        'Big and heavy: it takes 15 presses of {bounce} to bounce it (every third '
+        'slows its fall). It hits hard and scores double.',
+    ),
+    'GLITCH': (
+        'New bird: Glitch',
+        'Anything can happen: random speed, damage and prestige, it may swap lanes, nudge your cursor or copy itself.',
+    ),
+    'RAINBOW': (
+        'New bird: Rainbow',
+        'At the floor it wraps to the ceiling while it has charge. The charge runs '
+        'out; {bounce} on its lane may give some back.',
+    ),
+    'WHITE': (
+        'Evolution: White',
+        'A Blue at grade S. Its power bounces falling birds within two lanes and fires '
+        'the powers of the Yellow, Red and Blue birds there.',
+    ),
+    'ORANGE': (
+        'Evolution: Phoenix',
+        'A Red at grade S. It kills anything in one hit. At the ceiling it turns into '
+        'an egg: {bounce} on its lane may wake it, but an egg not woken in time is lost.',
+    ),
+    'GOLD': (
+        'Evolution: Gold',
+        'A Yellow at grade S. Barely hurts enemies, but a lot of score and prestige: hard to keep alive, worth it.',
+    ),
+    'ZOMBIE': (
+        'Zombie',
+        'A bat bit one of your birds. It scores nothing and may bite its neighbours: keep your flock away from it.',
+    ),
+}
+
 _started = {'frame': None, 'last': None}
 GAP_SECONDS = 10  # seconds of play between two tips (the tips an event brings do not wait)
 
@@ -123,7 +209,7 @@ def show(tip_id, focus=None, **fields):
     ('obstacle', id), ('anchor', 'gear'); ``fields`` fill the text ({pair}...)."""
     if not enabled() or state.ui.tip is not None or tip_id in _seen():
         return False
-    title, text = TIPS[tip_id]
+    title, text = TIPS[tip_id] if tip_id in TIPS else BIRD_TIPS[tip_id.removeprefix('bird_')]
     for name, value in fields.items():
         text = text.replace('{' + name + '}', str(value))
     state.ui.tip = {'id': tip_id, 'title': title, 'text': text, 'focus': focus}
@@ -144,7 +230,7 @@ def skip_all():
     state.ui.tip = None
     if state.meta.profile is not None:
         seen = state.meta.profile.setdefault('tutorial_seen', [])
-        seen.extend(t for t in TIPS if t not in seen)
+        seen.extend(t for t in [*TIPS, *(f'bird_{k}' for k in BIRD_TIPS)] if t not in seen)
     state.settings.tutorial = False
     if not getattr(state, '_replaying', False):
         from src.services import save_manager
@@ -225,6 +311,8 @@ def update():
         return
     if 'bounce' not in seen:
         return
+    if new_bird_tip():
+        return
     rising = [i for i in under_cursor if birds.vy[i] == -1]
     if rising and show('power', focus=('bird', rising[0])):
         return
@@ -254,6 +342,22 @@ def update():
         return
 
 
+def new_bird_tip():
+    """The tip of a kind of bird in the flock for the first time, if one is due."""
+    seen = _seen()
+    for i in range(constants.layout.num_balls):
+        kind = _kind(i)
+        if not state.birds.lost[i] and kind in BIRD_TIPS and f'bird_{kind}' not in seen:
+            return show(f'bird_{kind}', focus=('bird', i))
+    return False
+
+
+def _on_new_bird(**_fields):
+    """A bird hatched or evolved: if it is a new kind, what it does (at once)."""
+    if 'bounce' in _seen():
+        new_bird_tip()
+
+
 def _on_swap(**_fields):
     """A swap that puts a synergy side by side: what it does."""
     before = _started.get('pairs') or {}
@@ -276,3 +380,5 @@ def subscribe():
     events.on('swap', _on_swap)
     events.on('boss_spawned', _on_boss_spawned)
     events.on('choice_offered', _on_choice_offered)
+    events.on('bird_hatched', _on_new_bird)
+    events.on('bird_evolved', _on_new_bird)

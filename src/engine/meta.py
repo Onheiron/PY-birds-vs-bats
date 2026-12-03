@@ -207,17 +207,20 @@ def unlock_goal(name):
 
 
 FORMATION_EXCLUDED = ('WHITE', 'GOLD', 'ORANGE', 'ZOMBIE')  # evolved or undead: never in a formation
+MAX_FORMATIONS = 6  # the first (the starting birds) and five more
 
 
 def formation_unlocked():
+    """The Formations upgrade: formations besides the first, with any bird seen."""
     return state.meta.profile is not None and upgrade_value('formation') > 0
 
 
 def formation_choices():
-    """Bird types a formation may hold: the ones discovered (Yellow, Red and Blue always)."""
+    """Bird types the extra formations may hold: every one seen (Yellow, Red and Blue always),
+    evolutions too (a run can bring them); never a Zombie."""
     from src.entities.bird_types import BirdType
 
-    names = [n for n in dir(BirdType) if n.isupper() and n not in FORMATION_EXCLUDED]
+    names = [n for n in dir(BirdType) if n.isupper() and n != 'ZOMBIE']
     known = set(state.discovery.birds) | {BirdType.YELLOW, BirdType.RED, BirdType.BLUE}
     order = ['YELLOW', 'RED', 'BLUE', 'PURPLE']
     names.sort(key=lambda n: (order.index(n) if n in order else len(order), n))
@@ -230,17 +233,63 @@ def default_flock():
     return birds + ['YELLOW'] * (constants.layout.num_balls - len(birds))
 
 
+def _is_start_flock(birds):
+    return birds is not None and len(birds) == constants.layout.num_balls and sorted(birds) == sorted(default_flock())
+
+
+def formations(prof=None, store=False):
+    """The player's formations (profile['formations']): the first holds the starting birds
+    (their lanes), the others any birds seen, the targets of the auto-formation. A profile of
+    before keeps its one formation: the first if it held the starting birds, else the second.
+    ``store``: write them in the profile (to change them); otherwise reading changes nothing."""
+    prof = profile() if prof is None else prof
+    if prof is None:
+        return [default_flock()]
+    found = prof.get('formations')
+    if not found:
+        old = prof.get('formation')
+        found = [list(old) if _is_start_flock(old) else default_flock()]
+        if old and not _is_start_flock(old) and len(old) == constants.layout.num_balls:
+            found.append(list(old))
+        if store:
+            prof.pop('formation', None)
+            prof['formations'] = found
+            prof['formation_random'] = not old  # no lanes set: random lanes, as before
+    if not _is_start_flock(found[0]):
+        found[0] = default_flock()
+    return found
+
+
+def formation_random(prof=None):
+    """The starting birds in random lanes (FLOCK > FORMATIONS > START > RANDOM LANES)."""
+    prof = profile() if prof is None else prof
+    if prof is None:
+        return True
+    if 'formation_random' in prof:
+        return bool(prof['formation_random'])
+    return not prof.get('formation')  # a profile of before: random unless lanes were set
+
+
 def formation():
-    """The bird of each lane the player set (profile['formation'], lane by lane), or None: the
-    default flock in random lanes. Anyone may place the default birds; the Formation upgrade
-    lets them choose which birds too, among the ones discovered."""
-    chosen = profile().get('formation') if state.meta.profile is not None else None
-    if not chosen or len(chosen) != constants.layout.num_balls:
+    """The lane of each starting bird (the first formation), or None: random lanes."""
+    if state.meta.profile is None:
         return None
-    if formation_unlocked():
-        allowed = set(formation_choices())
-        return list(chosen) if all(bird in allowed for bird in chosen) else None
-    return list(chosen) if sorted(chosen) == sorted(default_flock()) else None
+    return None if formation_random() else list(formations()[0])
+
+
+def formation_name(index):
+    return 'START' if index == 0 else f'FORMATION {index + 1}'
+
+
+def selected_formation():
+    """The index of the formation the auto-formation aims at (PAUSE > FORMATION)."""
+    if state.meta.profile is None:
+        return 0
+    index = getattr(state.game, 'formation_target', None)
+    if index is None:
+        index = profile().get('formation_selected', 0) or 0
+    index = int(index)
+    return index if 0 <= index < len(formations()) else 0
 
 
 def _count(name, amount=1):
@@ -590,7 +639,7 @@ def describe_upgrade(upgrade_id, level=None):
             who = str(effect['bird']).title() + ' birds' if effect.get('bird') else 'every bird'
             parts.append(f"{who} start {int(effect['start_grade'])} grade{'s' if effect['start_grade'] > 1 else ''} up")
         elif 'formation' in effect:
-            parts.append('choose the starting flock (NEW GAME > FORMATION)')
+            parts.append('more formations, with any bird seen (FLOCK > FORMATIONS)')
         elif 'opening_eggs' in effect:
             parts.append(f"{int(effect['opening_eggs'])} common egg at the start")
         elif 'merchant_stock' in effect:

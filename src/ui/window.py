@@ -415,7 +415,7 @@ class Window:
             return {self.X: 'ENTER', self.Y: 'r', self.B: 's'}.get(button)
         if context == 'menu':
             return {self.A: 'ENTER', self.B: 'ESC', self.X: 'r', self.Y: 's'}.get(button)
-        return {self.A: 'UP', self.B: 'SPACE', self.X: 'POWER'}.get(button)  # Y: nothing
+        return {self.A: 'UP', self.B: 'SPACE', self.X: 'POWER', self.Y: 'ENTER'}.get(button)  # Y: auto-formation
 
     def _second_pad(self, instance_id):
         """In a CO-OP game on one machine, any pad but the first is the second player's."""

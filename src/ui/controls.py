@@ -48,6 +48,7 @@ _PAD = {
     'quit': '[Menu]',
     'power': '[X]',
     'ok': '[X]',  # tutorial tips: not A, the bounce
+    'formation': '[Y]',
 }
 
 LABELS = {
@@ -71,6 +72,7 @@ LABELS = {
         rebind='✕',
         power='□',
         ok='□',
+        formation='△',
     ),
 }
 
@@ -102,6 +104,7 @@ def keyboard_labels():
         'quit': 'Q',
         'power': '↓',
         'ok': '⏎',
+        'formation': '⏎',
     }
 
 

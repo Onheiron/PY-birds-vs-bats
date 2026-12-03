@@ -24,14 +24,17 @@ def test_upgrade_levels_add_up():
         assert meta.upgrade_value('rerolls') == 3
 
 
-def test_a_chosen_formation_is_the_starting_flock():
+def test_the_first_formation_is_the_starting_flock():
     with Simulation(seed=1, key_rate=0):
-        flock = [BirdType.RED] * 9
-        new_run({'formation': 1}, formation=flock)
-        assert [get_bird_type_by_color(c) for c in state.birds.colors] == flock
-        new_run({}, formation=flock)  # without the upgrade: the default flock
-        assert [get_bird_type_by_color(c) for c in state.birds.colors] != flock
-        assert BirdType.WHITE not in meta.formation_choices()  # evolved birds are never chosen
+        start = [BirdType.BLUE, BirdType.BLUE] + [BirdType.RED] * 3 + [BirdType.YELLOW] * 4
+        new_run({'formation': 1}, formations=[start, [BirdType.RED] * 9], formation_random=False)
+        assert [get_bird_type_by_color(c) for c in state.birds.colors] == start
+        assert state.birds.random_lanes == list(range(9))  # in the lanes set
+        # A formation of before with other birds: kept as the second, the start is the usual flock
+        new_run({'formation': 1}, formation=[BirdType.RED] * 9)
+        assert sorted(get_bird_type_by_color(c) for c in state.birds.colors) == sorted(meta.default_flock())
+        assert meta.formations()[1] == [BirdType.RED] * 9
+        assert BirdType.ZOMBIE not in meta.formation_choices()
 
 
 def test_training_and_veterans_start_birds_graded_up():

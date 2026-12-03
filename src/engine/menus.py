@@ -282,20 +282,25 @@ def _update_items():
     return [Item(name, 'option' if value else 'plain', (lambda v=value: v) if value else None, on_enter=updater.choose)]
 
 
-_picked_lane = {'lane': None}  # FORMATION: the lane picked up, waiting for a second ENTER to swap
+_picked_lane = {'lane': None}  # FORMATIONS: the lane picked up, waiting for a second ENTER to swap
+_editing = {'index': 0}  # FORMATIONS: the formation open in the editor
 
 
 def _formation_list():
-    """The bird of each lane: the player's, or the default flock in its usual order."""
+    """The bird of each lane of the formation being edited."""
     from src.engine import meta
 
-    return meta.formation() or meta.default_flock()
+    found = meta.formations()
+    _editing['index'] = min(_editing['index'], len(found) - 1)
+    return list(found[_editing['index']])
 
 
 def _save_formation(birds):
     from src.engine import meta
 
-    meta.profile()['formation'] = list(birds)
+    meta.formations(store=True)[_editing['index']] = list(birds)
+    if _editing['index'] == 0:
+        meta.profile()['formation_random'] = False  # lanes set: the start uses them
     save_manager.save_profile(meta.profile())
 
 
@@ -313,11 +318,11 @@ def _lane_enter(lane):
 
 
 def _lane_change(lane, delta):
-    """LEFT / RIGHT on a lane: another bird there (only with the Formation upgrade)."""
+    """LEFT / RIGHT on a lane: another bird there (not in the first: the starting birds)."""
     from src.engine import meta
 
-    if not meta.formation_unlocked():
-        notify('Choose which birds with the FORMATION upgrade', title='Formation')
+    if _editing['index'] == 0:
+        notify('The starting birds: move them with ENTER. Other birds in the other formations', title='Start')
         return
     birds = _formation_list()
     options = meta.formation_choices()
@@ -330,15 +335,31 @@ def _random_lanes():
     from src.engine import meta
 
     _picked_lane['lane'] = None
-    meta.profile().pop('formation', None)
+    random_now = meta.formation_random()
+    meta.formations(store=True)
+    meta.profile()['formation_random'] = not random_now
     save_manager.save_profile(meta.profile())
 
 
 def _lane_value(lane, bird):
+    mark = '◆ ' if _picked_lane['lane'] == lane else ''
+    return f"{mark}{str(bird).title()}{' ↔' if _editing['index'] else ''}"
+
+
+def _delete_formation():
     from src.engine import meta
 
-    mark = '◆ ' if _picked_lane['lane'] == lane else ''
-    return f"{mark}{str(bird).title()}{' ↔' if meta.formation_unlocked() else ''}"
+    index = _editing['index']
+    if index == 0:
+        return
+    found = meta.formations(store=True)
+    del found[index]
+    prof = meta.profile()
+    chosen = prof.get('formation_selected', 0)
+    prof['formation_selected'] = 0 if chosen == index else chosen - (chosen > index)
+    _editing['index'] = 0
+    save_manager.save_profile(prof)
+    _back()
 
 
 def _formation_items():
@@ -355,14 +376,92 @@ def _formation_items():
         )
         for lane, bird in enumerate(birds)
     ]
-    status = 'OFF' if meta.formation() else 'ON'
-    return [*items, Item('RANDOM LANES', 'option', lambda: status, on_enter=_random_lanes), _back_item()]
+    if _editing['index'] == 0:
+        status = 'ON' if meta.formation_random() else 'OFF'
+        items.append(Item('RANDOM LANES', 'option', lambda: status, on_enter=_random_lanes))
+    else:
+        items.append(Item('DELETE', on_enter=_delete_formation))
+    return [*items, _back_item()]
+
+
+def _edit_formation(index):
+    _editing['index'] = index
+    _picked_lane['lane'] = None
+    _open('formation')
+
+
+def _new_formation():
+    from src.engine import meta
+
+    if not meta.formation_unlocked():
+        notify('More formations with the FORMATIONS upgrade', title='Formations')
+        return
+    found = meta.formations(store=True)
+    if len(found) >= meta.MAX_FORMATIONS:
+        notify(f'{meta.MAX_FORMATIONS} formations at most', title='Formations')
+        return
+    found.append(list(found[0]))
+    save_manager.save_profile(meta.profile())
+    _edit_formation(len(found) - 1)
+
+
+def _formation_summary(birds):
+    """'4 Yellow · 3 Red · 2 Blue'"""
+    counts = {}
+    for bird in birds:
+        counts[bird] = counts.get(bird, 0) + 1
+    return ' · '.join(f'{n} {str(bird).title()}' for bird, n in counts.items())
+
+
+def _formations_items():
+    """FLOCK > FORMATIONS: the first (the starting birds) and the player's others."""
+    from src.engine import meta
+
+    found = meta.formations()
+    items = [
+        Item(
+            meta.formation_name(i),
+            'option',
+            (lambda b=birds: _formation_summary(b)),
+            on_enter=(lambda n=i: _edit_formation(n)),
+        )
+        for i, birds in enumerate(found)
+    ]
+    if len(found) < meta.MAX_FORMATIONS:
+        locked = '' if meta.formation_unlocked() else 'upgrade FORMATIONS'
+        items.append(
+            Item(
+                'NEW FORMATION',
+                'option' if locked else 'plain',
+                (lambda: locked) if locked else None,
+                on_enter=_new_formation,
+            )
+        )
+    return [*items, _back_item()]
+
+
+def _formation_target_text():
+    from src.engine import meta
+
+    return meta.formation_name(meta.selected_formation()).title()
+
+
+def _cycle_formation_target(delta=1):
+    """PAUSE > FORMATION: the formation ENTER ([Y]) puts the flock back in."""
+    from src.engine import meta
+
+    found = meta.formations()
+    index = (meta.selected_formation() + (delta or 1)) % len(found)
+    state.game.formation_target = index
+    if meta.profile() is not None and not getattr(state, '_replaying', False):
+        meta.profile()['formation_selected'] = index  # the next games aim at it too
+        save_manager.save_profile(meta.profile())
 
 
 def _flock_meta_items():
     """TITLE > FLOCK: the starting flock, the upgrades, the feathers, the birds."""
     return [
-        Item('FORMATION', opens='formation'),
+        Item('FORMATIONS', opens='formations'),
         Item('UPGRADES', value=_gold_text, opens='upgrades'),
         Item('FEATHERS', opens='page_feathers'),
         Item('BIRDS', opens='page_flock_birds'),
@@ -704,6 +803,13 @@ def _pause_items():
         Item('BIRDPEDIA', opens='birdpedia'),
         Item('SETTINGS', opens='settings'),
         Item('FLOCK', opens='flock'),
+        Item(
+            'FORMATION',
+            'option',
+            _formation_target_text,
+            on_enter=_cycle_formation_target,
+            on_change=_cycle_formation_target,
+        ),
         *(add if alone else []),
         Item('MAIN MENU', on_enter=_main_menu),
     ]
@@ -1085,6 +1191,7 @@ SCREENS = {
         _page('batpedia_list', 'bats'),
         _page('biomes_list', 'biomes'),
         Screen('upgrades', 'UPGRADES', _upgrades_items, hint='select'),
+        Screen('formations', 'FORMATIONS', _formations_items, hint='select'),
         Screen('formation', 'FORMATION', _formation_items, hint='formation'),
         Screen('flock_meta', 'FLOCK', _flock_meta_items, hint='select'),
         _page('page_feathers', 'feathers'),

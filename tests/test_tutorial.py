@@ -41,7 +41,8 @@ def test_a_tip_shows_once_and_skip_ends_the_tutorial(monkeypatch):
         input_handler.process_input('s')
         assert state.ui.tip is None and state.settings.tutorial is False
         assert not tutorial.show('waves')
-        assert set(state.meta.profile['tutorial_seen']) == set(tutorial.TIPS)
+        bird_tips = {f'bird_{kind}' for kind in tutorial.BIRD_TIPS}
+        assert set(state.meta.profile['tutorial_seen']) == set(tutorial.TIPS) | bird_tips
 
 
 def test_no_bat_tips_without_bats_and_tips_wait_for_each_other():
@@ -76,3 +77,32 @@ def test_a_swap_that_pairs_two_reds_explains_the_synergy():
         tutorial._on_swap()
         assert state.ui.tip['id'] == 'synergy' and 'Reds' in state.ui.tip['text']
         assert state.ui.tip['focus'][0] == 'birds'
+
+
+def test_a_new_kind_of_bird_is_explained_the_first_time_it_hatches():
+    from src.engine.logic.loot import _spawn_bird_from_egg
+
+    with Simulation(seed=2, key_rate=0) as sim:
+        state = start(sim)
+        state.meta.profile['tutorial_seen'] = ['bounce']
+        state.birds.lost[0] = True
+        _spawn_bird_from_egg('cookie_egg')
+        assert state.ui.tip['id'] == 'bird_COOKIE' and state.ui.tip['focus'] == ('bird', 0)
+        tutorial.dismiss()
+        state.birds.lost[1] = True
+        _spawn_bird_from_egg('cookie_egg')
+        assert state.ui.tip is None  # once
+
+
+def test_every_kind_of_bird_joining_the_flock_goes_in_the_birdpedia(monkeypatch):
+    from src.engine import systems
+    from src.entities.bird_types import BirdType, get_color_for_bird_type
+    from src.services import save_manager
+
+    monkeypatch.setattr(save_manager, 'checkpoints_enabled', True)  # a bot game would discover nothing
+    with Simulation(seed=2, key_rate=0) as sim:
+        state = sim.state
+        state.discovery.birds.discard(BirdType.FROSTY)
+        state.birds.colors[3] = get_color_for_bird_type(BirdType.FROSTY)
+        systems._discover_flock()
+        assert BirdType.FROSTY in state.discovery.birds

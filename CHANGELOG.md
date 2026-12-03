@@ -4,6 +4,15 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.3a1
+
+- New birds explained: the first time a kind of bird joins your flock (hatched, evolved, bitten), a tip says what it does.
+- The Birdpedia now records every bird that joins your flock (it saw only the starting ones); the BIRD-DEX lists all 20.
+- FLOCK > FORMATIONS: the first holds the starting birds (their lanes); with the FORMATIONS upgrade up to five more, with any bird seen.
+- Auto-formation: ENTER ([Y] on a gamepad) puts the flock back in the chosen formation at once, with the fewest swaps (paid in momentum).
+- PAUSE > FORMATION chooses the formation the auto-formation aims at.
+- Replays of earlier versions can no longer be watched.
+
 ## 2.7.2
 
 - The boss's health bar is bright purple when full and turns darker and darker red as it runs out.

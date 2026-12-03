@@ -1244,7 +1244,7 @@ upgrades:
                     costs: [50, 90], effects: [{merchant_stock: 1}]}
     haggling:      {name: Haggling,      branch: Fortune, desc: The merchant's prices fall,
                     costs: [60, 100], requires: {merchant_stock: 1}, effects: [{merchant_discount: 20}]}
-    formation:     {name: Formation,     branch: Flock,   desc: Choose your nine starting birds,
+    formation:     {name: Formations,    branch: Flock,   desc: More formations with every bird seen,
                     costs: [60], effects: [{formation: 1}]}
     opening_card:  {name: Opening Card,  branch: Flock,   desc: Open a common egg as every run starts,
                     costs: [40], effects: [{opening_eggs: 1}]}

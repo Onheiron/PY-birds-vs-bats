@@ -624,6 +624,7 @@ def _build_game_dict():
         'frame_count': state.game.frame_count,
         'meta_applied': getattr(state.game, 'meta_applied', False),
         'run_upgrades': getattr(state.game, 'run_upgrades', None),
+        'formation_target': getattr(state.game, 'formation_target', None),
         'mode': getattr(state.game, 'mode', 'normal'),
         'loop': getattr(state.game, 'loop', 1),
         'finale': bool(getattr(state.game, 'finale', False)),
@@ -784,6 +785,7 @@ def _restore_game_state(data):
         'frame_count',
         'meta_applied',
         'run_upgrades',
+        'formation_target',
         'mode',
         'loop',
         'finale',
@@ -798,6 +800,8 @@ def _restore_game_state(data):
         state.game.meta_applied = True
     if 'run_upgrades' not in data:
         state.game.run_upgrades = None  # saved before upgrades were frozen per run
+    if 'formation_target' not in data:
+        state.game.formation_target = None
     # For old saves without momentum, initialize it to score value
     if 'momentum' not in data and 'score' in data:
         state.game.momentum = data['score']

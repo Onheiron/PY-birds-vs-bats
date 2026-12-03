@@ -218,6 +218,7 @@ def _new_game():
         level=1,  # Level as milestone (1-18, displayed as 1-1 to 6-3)
         meta_applied=False,  # upgrades of the meta progression applied to this run
         run_upgrades=None,  # upgrade levels this run started with: bought later, they wait for a new run
+        formation_target=None,  # the formation the auto-formation aims at (None: the profile's choice)
         level_group=1,  # Group number (1-6)
         level_sub=1,  # Sub-level within group (1-3)
         speed=1,  # Speed level (1-10) - controls game pace
@@ -467,9 +468,9 @@ def init(seed=None, flock=None):
     formation = list(constants.birds.default_formation[:num_birds])
     # Pad with YELLOW if the formation is shorter than the number of birds
     formation += [BirdType.YELLOW] * (num_birds - len(formation))
-    # The lanes the player set (FLOCK > FORMATION): which bird starts in which lane
+    # The lanes the player set (FLOCK > FORMATIONS, the first): which bird starts in which lane
     lanes = None
-    if meta.profile is not None and meta.profile.get('formation'):
+    if meta.profile is not None:
         from src.engine import meta as meta_progression
 
         lanes = meta_progression.formation()

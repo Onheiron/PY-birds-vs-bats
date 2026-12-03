@@ -149,12 +149,18 @@ Maxing the whole tree costs 3515 gold.
 Besides the stat upgrades, the tree has upgrades that change how a run starts
 and goes (`upgrades.tree` in config.yml):
 
-- **Lanes** (no upgrade needed): TITLE > FLOCK > FORMATION sets the lane of
-  every starting bird (ENTER picks a lane up, ENTER on another swaps them);
-  RANDOM LANES puts them back in random lanes, as when nothing is set.
-- **Formation** (Flock, 60 feathers): choose the nine starting birds too
-  (LEFT / RIGHT on a lane), among the ones discovered (evolved birds and
-  zombies never). The lanes are kept in the profile.
+- **Lanes** (no upgrade needed): TITLE > FLOCK > FORMATIONS > START sets the
+  lane of every starting bird (ENTER picks a lane up, ENTER on another swaps
+  them); RANDOM LANES puts them back in random lanes. Every run starts with
+  these birds (4 Yellow, 3 Red, 2 Blue).
+- **Formations** (Flock, 60 feathers): up to five more formations (NEW
+  FORMATION), with any bird seen (LEFT / RIGHT on a lane; zombies never).
+  They are the targets of the auto-formation: in play ENTER ([Y] on a
+  gamepad) puts the flock back in the formation chosen in PAUSE > FORMATION,
+  with the fewest swaps, each paid in momentum like a swap by hand (with too
+  little momentum only the first ones); a lane wanting a kind of bird the
+  flock has not takes any bird. A formation of before with other birds than
+  the starting ones became the second. Kept in the profile.
 - **Opening Card** (Flock, 40): every run starts with a free common egg.
 - **Training** (Flock, 80 and 150): every bird starts one grade higher per
   level. **Veterans** (one per bird type, 30 each): birds of that type start

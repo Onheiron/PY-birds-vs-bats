@@ -240,7 +240,7 @@ def _draw_flock(fb):
         fb.put_string(x, STRIP_Y + 3, ' . ', color)
         fb.put_string(x, STRIP_Y + 4, '/W\\', color)
         fb.put_string(x, STRIP_Y + 6, f' {lane + 1}', DIM)
-    text(fb, 3, STRIP_Y + 8, 'FLOCK > FORMATION to set them', 55, DIM)
+    text(fb, 3, STRIP_Y + 8, 'FLOCK > FORMATIONS to set them', 55, DIM)
 
     x, width = 58, TOTAL_WIDTH - 2 - 58 - 2
     last = profile.get('last_run')
