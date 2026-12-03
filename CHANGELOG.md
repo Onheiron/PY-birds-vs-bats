@@ -4,6 +4,11 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.3a2
+
+- The boss's health bar costs less to draw.
+- GitHub keeps only the last alpha and the last 3 releases (the older ones are deleted at the end of every release).
+
 ## 2.7.3a1
 
 - New birds explained: the first time a kind of bird joins your flock (hatched, evolved, bitten), a tip says what it does.

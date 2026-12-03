@@ -272,12 +272,13 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
     steps:
-      # Their git tags stay: online.yml replays every game with its version's code
+      # Only version releases (v*): the recordings-YYYY-Www archives of the verified games stay.
+      # Their git tags stay too: online.yml replays every game with its version's code
       - name: Delete the older releases
         run: |
           # Newest first (the API's order): the latest pre-release (alpha) and the 3 latest releases are kept
           gh api "repos/$REPO/releases?per_page=100" --paginate \
-            --jq '.[] | select(.draft | not) | [.id, .tag_name, .prerelease] | @tsv' |
+            --jq '.[] | select((.draft | not) and (.tag_name | startswith("v"))) | [.id, .tag_name, .prerelease] | @tsv' |
           awk -F'\t' '$3=="true" {if (++alpha > 1) print $1 "\t" $2; next} {if (++stable > 3) print $1 "\t" $2}' |
           while IFS=$'\t' read -r id tag; do
             echo "Deleting release $tag"
