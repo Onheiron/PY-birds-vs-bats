@@ -4,6 +4,10 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.4
+
+- SETTINGS > CHECK FOR UPDATES (on the title screen): asks GitHub again at once and says what it found; on Steam, pip or the sources it says how that copy updates.
+
 ## 2.7.3
 
 - Fix: on a keyboard the name at game over could not be typed with the arrows: after the arrows ENTER now types the key under the cursor (OK confirms).

@@ -815,6 +815,12 @@ def _pause_items():
     ]
 
 
+def _check_updates_item():
+    from src.services import updater
+
+    return Item('CHECK FOR UPDATES', 'option', updater.check_label, on_enter=updater.check_now)
+
+
 def _settings_items():
     return [
         Item('SOUND', opens='sound'),
@@ -824,6 +830,7 @@ def _settings_items():
         _option('ONLINE', 'online_enabled', _online_toggled),
         _option('TUTORIAL', 'tutorial', _tutorial_toggled),
         *([Item('NETWORK TEST', opens='nettest')] if state.ui.show_title else []),
+        *([_check_updates_item()] if state.ui.show_title else []),  # an update installs from the title
         *([Item('WIPE SAVE', opens='wipe')] if state.ui.show_title else []),  # not during a game
         _back_item(),
     ]

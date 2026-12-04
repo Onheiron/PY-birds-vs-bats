@@ -144,11 +144,11 @@ def _check():
             status.update(state='check_failed', error=f'{type(error).__name__}: {reason}'[:50])
         return
     version = str(release.get('tag_name', '')).lstrip('vV')
-    if not version or not newer(version):
-        return
     assets = {a.get('name'): a.get('browser_download_url') for a in release.get('assets', [])}
-    name = asset_name(version, build())
-    if name not in assets or 'SHA256SUMS.txt' not in assets:
+    name = asset_name(version, build()) if version else None
+    if not version or not newer(version) or name not in assets or 'SHA256SUMS.txt' not in assets:
+        with _lock:
+            status.update(version=None, state='up_to_date', error=None)
         return
     from src.ui import news
 
@@ -161,6 +161,40 @@ def _check():
             ]
         )
         status['_urls'] = (assets[name], assets['SHA256SUMS.txt'], name)
+
+
+def check_now():
+    """SETTINGS > CHECK FOR UPDATES: ask again now, whatever was found at the start."""
+    global _checked
+    if not enabled():
+        return
+    with _lock:
+        if status['state'] in ('checking', 'downloading', 'ready'):
+            return
+        status.update(state='checking', error=None)
+    _checked = True
+    threading.Thread(target=_check, daemon=True).start()
+
+
+def check_label():
+    """What SETTINGS > CHECK FOR UPDATES says: the last check, or why this copy does not update itself."""
+    if not enabled():
+        if build() is not None:
+            return 'Steam updates it'
+        if os.environ.get('BVB_NO_UPDATE'):
+            return 'turned off'
+        return 'pip install -U birds-vs-bats' if 'site-packages' in __file__ else 'from the sources: git pull'
+    with _lock:
+        state, version, error = status['state'], status['version'], status['error']
+    if state == 'checking':
+        return 'checking...'
+    if state == 'up_to_date':
+        return 'up to date ✓'
+    if state in ('available', 'downloading', 'ready'):
+        return f'{version} available: see the main menu'
+    if state == 'check_failed':
+        return f'failed: {error or "offline"}'[:40]
+    return ''
 
 
 # --------------------------------------------------------------------------- updating

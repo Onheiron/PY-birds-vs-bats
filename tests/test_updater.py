@@ -128,3 +128,44 @@ def test_alpha_versions_come_before_their_release_and_have_their_own_boards():
     assert v('2.6.9') < v('2.7.0a1') < v('2.7.0a2') < v('2.7.0b1') < v('2.7.0rc1') < v('2.7.0') < v('2.7.1')
     assert updater.is_prerelease('2.7.0a1') and not updater.is_prerelease('2.7.0')
     assert online.channel_prefix('2.7.0a1') == 'alpha-' and online.channel_prefix('2.7.0') == ''
+
+
+def test_check_for_updates_asks_again_and_says_what_it_found(monkeypatch):
+    import json
+    import threading
+
+    monkeypatch.setattr(updater, 'status', {'version': None, 'state': None, 'progress': 0.0, 'error': None})
+    monkeypatch.setattr(updater, 'build', lambda: 'linux-x86_64')
+    monkeypatch.setattr(updater, 'installed_by_steam', lambda: False)
+    monkeypatch.delenv('BVB_NO_UPDATE', raising=False)
+    monkeypatch.setattr(updater, 'is_prerelease', lambda version=None: False)
+    monkeypatch.setattr(updater, '__version__', '2.7.3')
+    release = {'tag_name': 'v2.7.3', 'body': '', 'assets': []}
+
+    def get(*_args, **_kwargs):
+        return io.BytesIO(json.dumps(release).encode())
+
+    monkeypatch.setattr(updater, '_get', get)
+    monkeypatch.setattr(threading, 'Thread', lambda target, daemon: type('T', (), {'start': lambda self: target()})())
+    updater.check_now()
+    assert updater.check_label() == 'up to date ✓'
+    release.update(
+        tag_name='v2.7.4',
+        assets=[
+            {'name': updater.asset_name('2.7.4', 'linux-x86_64'), 'browser_download_url': 'a'},
+            {'name': 'SHA256SUMS.txt', 'browser_download_url': 'b'},
+        ],
+    )
+    monkeypatch.setattr(
+        updater, 'newer', lambda latest, current='2.7.3': updater.version_tuple(latest) > updater.version_tuple(current)
+    )
+    updater.check_now()  # asked again: finds the new release
+    assert updater.status['state'] == 'available' and '2.7.4 available' in updater.check_label()
+
+
+def test_check_for_updates_says_why_a_copy_does_not_update_itself(monkeypatch):
+    monkeypatch.setattr(updater, 'build', lambda: 'steam-linux')
+    monkeypatch.setattr(updater, 'installed_by_steam', lambda: True)
+    assert updater.check_label() == 'Steam updates it'
+    monkeypatch.setattr(updater, 'build', lambda: None)
+    assert 'git pull' in updater.check_label() or 'pip' in updater.check_label()
