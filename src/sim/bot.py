@@ -278,6 +278,7 @@ class Bot:
         self.memory = {}  # bird -> where it last saw it
         self.lit = None  # darkness this frame: (lane, row) -> level (None: no darkness)
         self.fall_seen = {}  # bird -> frame it was first seen falling
+        self.press_cost = {}  # bird -> frames of presses it needs
         self.frame = 0
         self.keys_pressed = 0
         self.plan = None  # (lane_a, lane_b, reason) of a swap in progress
@@ -360,6 +361,7 @@ class Bot:
     def _urgent_targets(self):
         """(slack frames, lane, bird) for every bird that needs a press."""
         targets = []
+        self.press_cost = {}  # bird -> frames of presses it needs (see _team_slack)
         floor = constants.layout.height - 1
         special = state.special
         now = clock.now()
@@ -434,6 +436,7 @@ class Bot:
                 self.waiting_for_loot.discard(i)
             if ready and above:
                 ready = deadline - needed < self.skill.dodge_margin
+            self.press_cost[i] = presses * self.skill.key_interval
             targets.append((deadline - needed, lane, i, ready))
         return targets
 
@@ -458,6 +461,7 @@ class Bot:
         while (1 - chance) ** presses > 0.1:
             presses += 1
         needed = self._travel_frames(lane) + presses * self.skill.key_interval
+        self.press_cost[i] = presses * self.skill.key_interval
         slack = deadline - needed
         # Woken on the way when there is time; a trip of its own once time runs short
         return (slack, lane, i, slack < self.skill.safety_frames * 6)
@@ -941,6 +945,14 @@ class Bot:
         swap = state.settings.key_bindings.get('SWAP', 'SPACE')
         a, b, reason = self.plan
         cursor = state.player.lane
+        if a != b and self._swap_hurts(a, b):
+            # A bird of the swap was hit meanwhile: the swap would put it back on the starting
+            # line unable to bounce. Drop it (deselect the lane if it is already selected)
+            if state.player.selected_lane is None:
+                self.plan = None
+                return None  # the next frame decides afresh
+            self.plan = (a, a, 'cancelled swaps')
+            return self._swap_key()
         if state.player.selected_lane is None:
             if cursor != a:
                 return left if a < cursor else right
@@ -951,6 +963,33 @@ class Bot:
         if strategy.can_swap():
             self.counts[reason] += 1
         return swap
+
+    def _swap_hurts(self, a, b):
+        """Is a bird of lanes ``a`` or ``b`` stunned, scared or frozen (it cannot bounce)?"""
+        special = state.special
+        for i in range(constants.layout.num_balls):
+            if state.birds.lost[i] or state.birds.random_lanes[i] not in (a, b):
+                continue
+            if i in special.stunned_birds or i in special.frozen_birds or i in special.scared_birds:
+                return True
+        return False
+
+    def _team_slack(self, targets):
+        """Spare frames when the birds are served one after the other, the most urgent first.
+
+        Each target's slack counts the trip from the cursor to that bird alone; serving one
+        bird first moves the cursor and spends its presses, which the others pay for.
+        """
+        spare = float('inf')
+        pos, spent = state.player.lane, 0
+        ki = self.skill.key_interval
+        for slack, lane, i, _ready in sorted(targets):
+            presses = self.press_cost.get(i, ki)
+            deadline = slack + self._travel_frames(lane) + presses
+            spent += (self._travel_frames(lane) if spent == 0 else abs(lane - pos) * ki) + presses
+            pos = lane
+            spare = min(spare, deadline - spent)
+        return spare
 
     def decide(self):
         """The key to press this frame, or None."""
@@ -992,14 +1031,21 @@ class Bot:
                     return self._bindings()[2]
             if slack <= self.skill.safety_frames:
                 return self._key_towards(self._hub_lane(lane), True)
-            # Sweep: a falling bird under the cursor gets its UP on the way
-            if self.skill.sweep and slack > self.skill.key_interval + self.skill.safety_frames:
+            # The time to spare for anything else: the birds still to serve, one after the other
+            budget = min(slack, self._team_slack(savable))
+            # Sweep: a falling bird under the cursor gets its UP on the way. With two hands the
+            # UP hand does it (press): the moving hand keeps going
+            if (
+                self.skill.sweep
+                and not self.skill.two_hands
+                and budget > self.skill.key_interval + self.skill.safety_frames
+            ):
                 cursor_lanes = set(get_affected_lanes())
                 if any(t[1] in cursor_lanes for t in targets) and not self._harmful_press():
                     self.counts['sweep bounces'] += 1
                     return self._bindings()[2]
             # The second UP: a power under the cursor that counts now costs no travel
-            if slack > self.skill.key_interval + self.skill.safety_frames:
+            if budget > self.skill.key_interval + self.skill.safety_frames:
                 here = self._power_target(lanes=get_affected_lanes())
                 if here is not None:
                     key = self._key_towards(here, True)
@@ -1014,14 +1060,14 @@ class Bot:
                 on = abs(t[1] - lane) * self.skill.key_interval
                 return there + on - self._travel_frames(lane)
 
-            ready = [t for t in targets if t[3] and (t[2] == bird or detour(t) <= slack - self.skill.safety_frames)]
+            ready = [t for t in targets if t[3] and (t[2] == bird or detour(t) <= budget - self.skill.safety_frames)]
             if ready:
                 _slack, lane, _bird, _ready = min(ready, key=lambda t: (self._travel_frames(t[1]), t[0]))
                 return self._key_towards(self._hub_lane(lane), True)
             # Nothing to bounce yet: a power worth the trip if there is plenty of time,
             # else wait under the bird that will need the cursor first
             power_lane = self._power_target() if self.skill.power_travel else None
-            if power_lane is not None and self._travel_frames(power_lane) * 2 + self.skill.safety_frames < slack:
+            if power_lane is not None and self._travel_frames(power_lane) * 2 + self.skill.safety_frames < budget:
                 key = self._key_towards(power_lane, True)
                 if key is not None:
                     return key
