@@ -369,7 +369,13 @@ class Bot:
             if state.birds.lost[i] or i in self.abandon or i not in self.view:
                 continue  # lost, let go, or out of sight and forgotten
             bird_type = get_bird_type_by_color(state.birds.colors[i])
-            falling = self._vy(i) == 1
+            if is_orange_egg_state(i):
+                egg = self._orange_egg_target(i)
+                if egg is not None:
+                    targets.append(egg)
+                continue
+            # A frozen bird always falls: a power that bounces it flips vy for one tick only
+            falling = self._vy(i) == 1 or i in special.frozen_birds
             poisoned = i in special.poisoned_birds
 
             if not falling and not poisoned:
@@ -430,6 +436,31 @@ class Bot:
                 ready = deadline - needed < self.skill.dodge_margin
             targets.append((deadline - needed, lane, i, ready))
         return targets
+
+    def _orange_egg_target(self, i):
+        """A dormant Orange egg as a target: it must be woken (UPs in its lane, each one wakes it
+        with the Phoenix chance) before its egg expires and the bird with it."""
+        from src.engine import synergies
+
+        lane = state.birds.random_lanes[i]
+        x = constants.layout.lane_positions[lane]
+        egg = next(
+            (loot for loot in state.items.loot_items if loot.get('type') == 'orange_egg' and loot.get('x_pos') == x),
+            None,
+        )
+        if egg is None:
+            return None
+        lasts = getattr(constants.loot, 'loot_despawn_time', 30)
+        deadline = (egg.get('spawn_ts', clock.now()) + lasts - clock.now()) * 60
+        # Enough UPs to wake it nine times in ten
+        chance = max(0.01, synergies.phoenix_wake_chance(i))
+        presses = 1
+        while (1 - chance) ** presses > 0.1:
+            presses += 1
+        needed = self._travel_frames(lane) + presses * self.skill.key_interval
+        slack = deadline - needed
+        # Woken on the way when there is time; a trip of its own once time runs short
+        return (slack, lane, i, slack < self.skill.safety_frames * 6)
 
     def _enemy_spans(self):
         """lane -> [(top, bottom)] of the enemies a rising bird would hit there."""
@@ -667,6 +698,14 @@ class Bot:
     def _choose(self, offer):
         """Index of the option the bot wants in a choice on screen."""
         options = offer['cards']
+        if offer['kind'] == 'egg':
+            # A free place in the flock: a bird fills it (and hatching gives a life back)
+            from src.engine import cards
+
+            birds = [i for i, c in enumerate(options) if c.get('kind') == 'bird']
+            if birds and cards.free_slots() > 0:
+                rank = {'common': 0, 'uncommon': 1, 'rare': 2, 'epic': 3, 'legendary': 4, 'mythical': 5}
+                return max(birds, key=lambda i: rank.get(options[i].get('rarity'), 0))
         if offer['kind'] == 'merchant':
             return self._merchant_choice(options)
         policy = self.skill.pact_policy if offer['kind'] == 'pact' else self.skill.card_policy
@@ -966,8 +1005,16 @@ class Bot:
                     key = self._key_towards(here, True)
                     if key is not None:
                         return key
+
             # Bounce the closest bird that has fallen far enough (falling birds first)
-            ready = [t for t in targets if t[3]]
+            # A detour to a closer bird only while the most urgent one can still be reached after
+            # it: to that bird, its UP, then on to the urgent lane, against the direct trip
+            def detour(t):
+                there = self._travel_frames(t[1]) + self.skill.key_interval
+                on = abs(t[1] - lane) * self.skill.key_interval
+                return there + on - self._travel_frames(lane)
+
+            ready = [t for t in targets if t[3] and (t[2] == bird or detour(t) <= slack - self.skill.safety_frames)]
             if ready:
                 _slack, lane, _bird, _ready = min(ready, key=lambda t: (self._travel_frames(t[1]), t[0]))
                 return self._key_towards(self._hub_lane(lane), True)
