@@ -118,7 +118,7 @@ def test_anyone_sets_the_lanes_of_the_default_birds():
         state.init(seed=3)
         assert state.birds.random_lanes == list(range(9))  # bird i in lane i: no shuffle
         assert [get_bird_type_by_color(c) for c in state.birds.colors] == lanes
-        menus._lane_change(0, 1)  # another bird: needs the Formation upgrade
-        assert meta.formation() == lanes
+        menus._lane_change(0, 1)  # another of Yellow, Red, Blue (no upgrade needed)
+        assert meta.formation()[0] in ('YELLOW', 'RED', 'BLUE') and meta.formation()[1:] == lanes[1:]
         menus._random_lanes()
         assert meta.formation() is None
