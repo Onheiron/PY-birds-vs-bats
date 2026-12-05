@@ -940,13 +940,11 @@ class Bot:
 
     def _plan_swap(self, slack):
         """Start a strategic swap (brake, a Cookie's crumb, formation) when there is time for it."""
-        if self.plan is not None or slack < 120:
+        if self.plan is not None or slack < 120 or not strategy.can_swap():
             return
-        pair = self._branch_swap()  # under the tree boss too: the one swap made while a boss is on
-        if pair and self._may_swap('branch swaps'):
+        pair = self._branch_swap()
+        if pair:
             self.plan = (*pair, 'branch swaps')
-            return
-        if not strategy.can_swap():
             return
         pair = self._crumb_swap()
         if pair:
@@ -995,16 +993,9 @@ class Bot:
         if cursor != b:
             return left if b < cursor else right
         self.plan = None
-        if self._may_swap(reason):
+        if strategy.can_swap():
             self.counts[reason] += 1
         return swap
-
-    @staticmethod
-    def _may_swap(reason):
-        """Can this swap be made now? Branch swaps also while the tree boss is on."""
-        if reason == 'branch swaps':
-            return state.game.momentum >= strategy.swap_cost()
-        return strategy.can_swap()
 
     def _swap_hurts(self, a, b):
         """Is a bird of lanes ``a`` or ``b`` stunned, scared or frozen (it cannot bounce)?"""
@@ -1045,7 +1036,7 @@ class Bot:
             self._plan_swap(slack_min)
         # A strategic swap goes on only while no bird will need the cursor before it ends
         if self.plan is not None and slack_min > self.skill.swap_slack + self._plan_travel():
-            if state.player.selected_lane is None and not self._may_swap(self.plan[2]):
+            if state.player.selected_lane is None and not strategy.can_swap():
                 self.plan = None
             else:
                 return self._swap_key()

@@ -113,7 +113,7 @@ def swap_cost():
 
 
 def can_swap():
-    return state.game.momentum >= swap_cost() and state.enemies.boss is None
+    return state.game.momentum >= swap_cost()
 
 
 def _lane_kinds():
