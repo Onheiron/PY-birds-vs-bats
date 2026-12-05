@@ -168,7 +168,7 @@ and goes (`upgrades.tree` in config.yml):
   what would double it; co-op and weekly challenges always use the plain one,
   and every cursor shares the usual leaderboards: `score_mult` evens them out,
   set so that the bot's mean score with each cursor matches the plain one's on
-  the same seeds (GUST and BOUNCY x0.6, WIDE and TWIN x0.45, GLITCH x0.65, EGG x1):
+  the same 24 seeds (GUST and BOUNCY x0.85, WIDE x0.55, TWIN x0.6, GLITCH x0.75, EGG x1):
   - GUST (finish the game 3 times): a permanent tailwind (+1 rising, -1
     falling) on the cursor's lane and the two beside it. No Tailwind card, no
     Twisters.

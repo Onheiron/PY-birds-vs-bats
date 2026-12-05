@@ -1151,7 +1151,7 @@ cursors:
     reach: 1
     up_bonus: 1
     down_penalty: 1
-    score_mult: 0.6
+    score_mult: 0.85
     bans: {cards: [tailwind], birds: [TWISTER]}
   BOUNCY:
     desc: "Bounce near the start line: a sprint without fear. On it: a phoenix launch"
@@ -1161,20 +1161,20 @@ cursors:
     sprint: 10
     sprint_seconds: 1.0
     boss_share: 0.05
-    score_mult: 0.6
+    score_mult: 0.85
     bans: {cards: [feather_brake, jet_stream, safety_net], phoenix: true}
   WIDE:
     desc: "Always three lanes wide; only the middle bird fires its power"
     unlock: {won: 1}
     unlock_desc: "Finish the game"
     lanes: 3
-    score_mult: 0.45
+    score_mult: 0.55
     bans: {cards: [wide_cursor]}
   TWIN:
     desc: "A mirror cursor on the opposite lane: UP acts on both"
     unlock: {won_swapless: 1}
     unlock_desc: "Finish the game without a swap"
-    score_mult: 0.45
+    score_mult: 0.6
     bans: {cards: [wide_cursor]}
   GLITCH:
     desc: "Jumps to a random lane now and then, without warning"
@@ -1182,7 +1182,7 @@ cursors:
     unlock_desc: "Finish the game with a Glitch alive"
     jump_seconds: [20, 40]
     powerup_time: {wide_cursor: 0.5}
-    score_mult: 0.65
+    score_mult: 0.75
     bans: {birds: [GLITCH]}
   EGG:
     desc: "Enemies' eggs fall from the top onto the cursor's lanes, gone at the start line"
