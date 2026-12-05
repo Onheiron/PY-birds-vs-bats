@@ -7,7 +7,7 @@ from src.core import constants, state
 from src.engine import clock, enemy_stats, hazards, stats, synergies
 from src.engine.birds import reset_bird_power, set_ball_vy
 from src.engine.logic import rock
-from src.entities.sprites import CLOCKWORK, GLITCH, GOLD, ROCK, STEALTH
+from src.entities.sprites import CLOCKWORK, GLITCH, GOLD, OBSTACLE_SPRITE_T1, OBSTACLE_SPRITES, ROCK, STEALTH
 
 
 def move_interval(speed):
@@ -290,8 +290,10 @@ def update_obstacle_positions():
         if state.game.frame_count % max(1, int(enemy_stats.get(obs, 'fall_interval'))) == 0:
             obs['y_pos'] += 1
 
-        # Remove if reached floor or starting line
-        if obs['y_pos'] >= constants.layout.starting_line - 1 or obs['y_pos'] >= constants.layout.height:
+        # Gone once its bottom row reaches the starting line, whatever its height
+        height = len(obs.get('sprite') or OBSTACLE_SPRITES.get(obs.get('tier', 1), OBSTACLE_SPRITE_T1))
+        bottom = obs['y_pos'] + height - 1
+        if bottom >= constants.layout.starting_line or obs['y_pos'] >= constants.layout.height:
             state.enemies.obstacles.remove(obs)
 
 
