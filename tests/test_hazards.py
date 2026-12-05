@@ -92,9 +92,11 @@ def test_peaks_are_hard_and_knock_birds_down():
 def test_rocks_are_harder_in_the_cave():
     with Simulation(seed=3, key_rate=0) as sim:
         in_world(sim, 5)
-        rock = enemy_stats.equip_obstacle({'tier': 2, 'hp': 80})
-        # HP: x1.5 for cave rocks, x2.2 for world 5; armor: tier, cave rocks, world 5
-        assert rock['hp'] == int(80 * 1.5 * 2.2)
+        from src.engine.logic.spawning import level_armor
+
+        rock = level_armor(enemy_stats.equip_obstacle({'tier': 2, 'hp': 80}), 14)
+        # HP: x1.5 for cave rocks (the level's HP is in the 80); armor: tier, cave rocks, level 5-2
+        assert rock['hp'] == int(80 * 1.5)
         assert enemy_stats.get(rock, 'armor') == 3 + 3 + 13
 
 

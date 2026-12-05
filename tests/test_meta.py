@@ -138,15 +138,16 @@ def test_momentum_stops_at_the_worlds_gear_cap():
     from src.engine import progression
 
     with Simulation(seed=1, key_rate=0):
-        state.game.level_group = 1  # world 1: gear 5 at most
-        state.game.momentum = progression.calculate_gear_threshold(5)
+        cap = constants.speed.max_gear_by_world[0]
+        state.game.level_group = 1  # world 1: its gear cap at most
+        state.game.momentum = progression.calculate_gear_threshold(cap)
         for _ in range(2000):
             progression.update_momentum(2.0)
-        assert state.game.momentum < progression.calculate_gear_threshold(6)
-        state.game.level_group = 2  # the next world: the gear climbs from 5, it does not jump
+        assert state.game.momentum < progression.calculate_gear_threshold(cap + 1)
+        state.game.level_group = 2  # the next world: the gear climbs from the cap, it does not jump
         progression.update_momentum(0.0)
-        assert progression.compute_gear_from_momentum(state.game.momentum) == 5
-        assert constants.speed.max_gear_by_world[1] > 5
+        assert progression.compute_gear_from_momentum(state.game.momentum) == cap
+        assert constants.speed.max_gear_by_world[1] > cap
 
 
 def test_a_continued_game_pays_only_the_levels_won_since(monkeypatch):

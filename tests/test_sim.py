@@ -44,7 +44,7 @@ def test_bot_respects_its_key_rate(name):
 
 def test_better_players_last_longer():
     def minutes(skill):
-        runs = run_many([RunConfig(seed=s, skill=skill, max_minutes=6) for s in (1, 2)])
+        runs = run_many([RunConfig(seed=s, skill=skill, max_minutes=15) for s in (1, 2)])
         return sum(r['minutes'] for r in runs)
 
     assert minutes(PROFILES['perfect']) > minutes(PROFILES['novice'])

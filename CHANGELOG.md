@@ -9,6 +9,9 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 - Lumberjack: +22% damage vs obstacles a level (was +8%) and ignores 3 armor points of obstacles.
 - Bat Hunter: +22% damage vs bats a level (was +4%). Giant Slayer: +20% vs elites and bosses (was +6%).
 - Obstacles are gone when their bottom row reaches the starting line, whatever their height.
+- Obstacles: HP and armor grow level by level (obstacle.level_curve): a world starts a little
+  easier than the end of the one before, hardest from its middle. Lower barrier HP.
+- World 1 reaches gear 6 (was 5), world 2 gear 8 (was 9): a smaller jump between them.
 - tools/crush_check.py: can one bird break an obstacle before it is crushed, level by level.
 
 ## 2.7.5a1

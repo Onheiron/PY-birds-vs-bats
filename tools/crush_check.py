@@ -15,6 +15,8 @@ the card types at the end of world 5: ``levels = 6 × (level - 1) / 15``, at mos
 card cap), each card at the average rarity a careful player gets (factor 1.68: uncommon
 and better, rerolls on rare eggs). Gold 0 = no upgrades; Gold max = the whole upgrade tree.
 
+With --capacity: the HP a bird takes off an obstacle that cannot break, before it leaves.
+
 Output per level and tier: the seconds the bird needs to break it, or 'CRUSH' (the bird
 reached the floor under it) or '– (n%)' (it left the screen without crushing, n% of its HP left).
 """
@@ -74,10 +76,11 @@ def give_cards(levels):
             cards.took(card)
 
 
-def duel(level, tier, bird, levels, reaction, profile):
+def duel(level, tier, bird, levels, reaction, profile, hp=None):
     from src.core import constants, state
     from src.engine import enemy_stats
     from src.engine.actions import _bounce_bird_up
+    from src.engine.logic.spawning import level_armor, obstacle_hp
     from src.engine.timing import frames_per_update
     from src.entities.sprites import get_obstacle_sprite_width, get_random_obstacle_sprite
 
@@ -96,9 +99,8 @@ def duel(level, tier, bird, levels, reaction, profile):
     state.enemies.obstacles[:] = []
 
     sprite, _ = get_random_obstacle_sprite(state.game.level_group, tier, allow_flip=False)
-    base_hp = constants.obstacle.hp_by_tier
-    base_hp = base_hp.get(tier) if isinstance(base_hp, dict) else getattr(base_hp, str(tier))
-    hp = int(base_hp * (1 + (level - 1) * constants.obstacle.level_hp_multiplier))
+    if hp is None:
+        hp = obstacle_hp(tier, level)
     width = get_obstacle_sprite_width(sprite)
     from src.entities.sprites import get_obstacle_hitbox_lanes
 
@@ -118,6 +120,7 @@ def duel(level, tier, bird, levels, reaction, profile):
             'sprite': sprite,
         }
     )
+    level_armor(obstacle, level)
     obstacle['max_hp'] = obstacle['hp']
     state.enemies.obstacles.append(obstacle)
 
@@ -150,6 +153,9 @@ def main():
     parser.add_argument('--reaction', type=float, default=0.3)
     parser.add_argument('--levels', default='1-18')
     parser.add_argument('--build', default=None, help='only this build')
+    parser.add_argument(
+        '--capacity', action='store_true', help='HP the bird takes off an unbreakable obstacle (HP of the level ×1)'
+    )
     args = parser.parse_args()
 
     os.environ['HOME'] = os.environ['USERPROFILE'] = tempfile.mkdtemp(prefix='bvb-crush-')
@@ -183,6 +189,10 @@ def main():
                 levels = dict.fromkeys(build, n)
                 cells = []
                 for tier in (1, 2, 3, 4):
+                    if args.capacity:
+                        _, _, obstacle = duel(level, tier, args.bird, levels, args.reaction, profile, hp=10**8)
+                        cells.append(str(obstacle['max_hp'] - obstacle['hp']))
+                        continue
                     outcome, seconds, obstacle = duel(level, tier, args.bird, levels, args.reaction, profile)
                     cells.append(
                         f'{seconds:.1f}s'

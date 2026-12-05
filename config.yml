@@ -434,10 +434,14 @@ obstacle:
   hp_by_tier:
     1: 50
     2: 80
-    3: 160
-    4: 320
-  # HP scaling with level: hp = base_hp * (1 + (level-1) * level_hp_multiplier)
-  level_hp_multiplier: 0.15
+    3: 100
+    4: 120    # barriers: armor 10 on top
+  # Level by level (1-1 ... 6-3): HP = hp_by_tier × hp, armor = the tier's armor + armor.
+  # A world starts a little below the end of the one before and is at its hardest from
+  # its middle (tools/crush_check.py measures what a bird can break at every level)
+  level_curve:
+    hp:    [1.0, 1.17, 1.33,  1.25, 1.83, 2.08,  1.92, 2.5, 2.75,  2.58, 3.33, 3.58,  3.42, 4.33, 4.67,  4.42, 5.83, 6.67]
+    armor: [0, 0, 1,  1, 2, 3,  2, 5, 6,  5, 9, 10,  9, 13, 14,  13, 17, 18]
   # Legacy max_hp_by_tier for render color calculation
   max_hp_by_tier:
     1: 40
@@ -639,7 +643,7 @@ speed:
   max_speed: 10                   # Maximum speed level (uses same score thresholds as old levels 1-10)
   # Highest gear in each world: speed is the main source of difficulty, so it ramps up
   # world by world (a slow first world to learn, a jump into the second)
-  max_gear_by_world: [5, 9, 9, 9, 10, 10]
+  max_gear_by_world: [6, 8, 9, 9, 10, 10]
   mph_per_level: 40               # Miles per hour per speed level (40 = 40mph at speed 1, 400mph at speed 10)
   starting_momentum: 100          # Initial momentum at game start
   # Momentum per frame = height factor (-1 at the start line, 0 at momentum_zero_height, +2 at the top)
@@ -878,12 +882,8 @@ enemy_stats:
       peak:       {hp_mult: 2.0, armor: 15, knock: 2, knock_time: 1.0}   # knocks birds down hard
       stone:      {}                                  # dropped by bombers (their stone_* stats)
     worlds:
-      # (as the bats: tougher world by world)
-      2: {armor: 1}
-      3: {armor: 5, hp_mult: 1.3}
-      4: {armor: 9, hp_mult: 1.7}
-      5: {armor: 13, hp_mult: 2.2, tiers: {2: {hp_mult: 1.5, armor: 3}}}   # Void Cave: hard rocks
-      6: {armor: 17, hp_mult: 2.8}
+      # (HP and armor grow level by level: obstacle.level_curve)
+      5: {tiers: {2: {hp_mult: 1.5, armor: 3}}}   # Void Cave: hard rocks
 
 # =============================================================================
 # ELITE BATS

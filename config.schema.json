@@ -4193,6 +4193,22 @@
             },
             "worlds": {
               "additionalProperties": {
+                "properties": {
+                  "tiers": {
+                    "additionalProperties": {
+                      "properties": {
+                        "armor": {
+                          "type": "number"
+                        },
+                        "hp_mult": {
+                          "type": "number"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "object"
+                  }
+                },
                 "type": "object"
               },
               "type": "object"
@@ -4745,8 +4761,22 @@
           },
           "type": "object"
         },
-        "level_hp_multiplier": {
-          "type": "number"
+        "level_curve": {
+          "properties": {
+            "armor": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "hp": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
         },
         "max_hp_by_tier": {
           "additionalProperties": {

@@ -40,11 +40,9 @@ obstacle:
   # Massive HP - obstacles are walls
   hp_by_tier:
     1: 120      # ADVENTURE: 50
-    2: 240      # ADVENTURE: 80
-    3: 480      # ADVENTURE: 160
-    4: 960      # ADVENTURE: 320
-  # HP scales faster with level
-  level_hp_multiplier: 0.2   # ADVENTURE: 0.1
+    2: 192      # ADVENTURE: 80
+    3: 240      # ADVENTURE: 100
+    4: 288      # ADVENTURE: 120
   # Relentless spawn rate
   spawning:
     biome_base: 20           # ADVENTURE: 40 (much lower = much faster spawn)

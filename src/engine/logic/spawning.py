@@ -97,16 +97,7 @@ def spawn_obstacle():
 
     lane = random.choice(valid_start_lanes)
 
-    # Get HP from config with level scaling
-    hp_by_tier = constants.obstacle.hp_by_tier
-    # Handle both dict and namespace access
-    if isinstance(hp_by_tier, dict):
-        base_hp = hp_by_tier.get(tier, hp_by_tier.get(str(tier), 5))
-    else:
-        base_hp = getattr(hp_by_tier, str(tier), 5)
-    level_hp_mult = getattr(constants.obstacle, 'level_hp_multiplier', 0.1)
-    level_multiplier = 1.0 + (level - 1) * level_hp_mult
-    hp = int(base_hp * level_multiplier)
+    hp = obstacle_hp(tier, level)
 
     # Seleziona sprite casuale (variante + eventuale flip)
     sprite, flipped = get_random_obstacle_sprite(level_group, tier, allow_flip=True)
@@ -136,7 +127,37 @@ def spawn_obstacle():
         kind = None  # no room above the birds: it falls in from the top
     if kind:
         obstacle['kind'] = kind
-    state.enemies.spawn_queue.append({'type': 'obstacle', 'data': enemy_stats.equip_obstacle(obstacle)})
+    state.enemies.spawn_queue.append(
+        {'type': 'obstacle', 'data': level_armor(enemy_stats.equip_obstacle(obstacle), level)}
+    )
+
+
+def _curve(name, level):
+    """obstacle.level_curve.<name> at ``level`` (1-18; past the end: its last value)."""
+    values = list(getattr(getattr(constants.obstacle, 'level_curve', None), name, None) or [])
+    return values[min(len(values), max(1, level)) - 1] if values else None
+
+
+def obstacle_hp(tier, level):
+    """HP of a new obstacle of ``tier`` at ``level``: obstacle.hp_by_tier × the level's
+    obstacle.level_curve.hp (before the hp_mult of its kind and world)."""
+    hp_by_tier = constants.obstacle.hp_by_tier
+    if isinstance(hp_by_tier, dict):
+        base_hp = hp_by_tier.get(tier, hp_by_tier.get(str(tier), 5))
+    else:
+        base_hp = getattr(hp_by_tier, str(tier), 5)
+    mult = _curve('hp', level)
+    if mult is None:  # no curve: the old linear growth
+        mult = 1.0 + (level - 1) * getattr(constants.obstacle, 'level_hp_multiplier', 0.1)
+    return int(base_hp * mult)
+
+
+def level_armor(obstacle, level):
+    """An equipped obstacle gets the armor of its level (obstacle.level_curve.armor)."""
+    armor = _curve('armor', level)
+    if armor:
+        obstacle['stats']['armor'] = enemy_stats.get(obstacle, 'armor') + armor
+    return obstacle
 
 
 def spawn_bat():
