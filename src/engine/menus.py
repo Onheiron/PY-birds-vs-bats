@@ -821,11 +821,24 @@ def _check_updates_item():
     return Item('CHECK FOR UPDATES', 'option', updater.check_label, on_enter=updater.check_now)
 
 
+def _language_name():
+    from src import i18n
+
+    return i18n.name()
+
+
+def _cycle_language(step=1):
+    from src import i18n
+
+    state.settings.language = i18n.cycle(step)
+
+
 def _settings_items():
     return [
         Item('SOUND', opens='sound'),
         Item('GRAPHICS', opens='graphics'),
         Item('CONTROLS', opens='controls'),
+        Item('LANGUAGE', 'option', _language_name, on_enter=_cycle_language, on_change=_cycle_language),
         Item('DIFFICULTY', 'option', _difficulty_name, on_enter=_cycle_difficulty, on_change=_cycle_difficulty),
         _option('ONLINE', 'online_enabled', _online_toggled),
         _option('TUTORIAL', 'tutorial', _tutorial_toggled),
@@ -1241,8 +1254,11 @@ _add_meta_screens()
 
 def open_title():
     """Show the title menu with the cursor on its first item."""
+    from src.engine import home
+
     state.ui.menu_stack = [[TITLE, 0]]
     state.ui.rebinding_control = None
+    home.reset()
 
 
 def ensure_pause_root():
@@ -1327,6 +1343,12 @@ def handle_key(key):
     if state.ui.rebinding_control is not None:
         _rebind(key)
         return
+
+    if root() == TITLE and depth() == 1:
+        from src.engine import home
+
+        if home.handle_key(key):
+            return  # the home's NEWS and LEADERBOARD panels (LEFT / RIGHT)
 
     entry = state.ui.menu_stack[-1]
     screen = SCREENS[entry[0]]

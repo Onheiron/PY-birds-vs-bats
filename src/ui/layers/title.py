@@ -13,14 +13,14 @@ Every text is cut to its box: nothing ever runs out of it. Submenus open over
 the home (src/ui/layers/menus.py).
 """
 
-from src import __version__
+from src import __version__, i18n
 from src.core import state
-from src.engine import menus
+from src.engine import home, menus
 from src.entities.sprites import GREEN, YELLOW
 from src.ui import controls, terminal
 from src.ui.colors import MENU_BORDER_COLOR, MENU_SELECTED_COLOR
 from src.ui.framebuffer import get_framebuffer
-from src.ui.layers.menus import draw_screen, hint_text, title_style
+from src.ui.layers.menus import draw_screen, title_style
 from src.ui.layout import TOTAL_HEIGHT, TOTAL_WIDTH
 
 # ASCII art logo for title screen
@@ -49,31 +49,24 @@ STRIP_Y, STRIP_H = 25, 10
 def text(fb, x, y, value, width, color=''):
     """``value`` at (x, y), cut to ``width`` columns."""
     if width > 0:
-        fb.put_string(x, y, str(value)[:width], color)
+        fb.put_string(x, y, i18n.clip(i18n.tr(str(value)), width), color)
 
 
-def box(fb, x, y, w, h, title):
-    fb.put_string(x, y, '╔' + '═' * (w - 2) + '╗', MENU_BORDER_COLOR)
+def box(fb, x, y, w, h, title, focused=False):
+    """A framed box; the panel LEFT / RIGHT moved to (``focused``) is framed brighter."""
+    border = MENU_SELECTED_COLOR if focused else MENU_BORDER_COLOR
+    fb.put_string(x, y, '╔' + '═' * (w - 2) + '╗', border)
     for row in range(1, h - 1):
-        fb.put(x, y + row, '║', MENU_BORDER_COLOR)
+        fb.put(x, y + row, '║', border)
         fb.put_string(x + 1, y + row, ' ' * (w - 2))
-        fb.put(x + w - 1, y + row, '║', MENU_BORDER_COLOR)
-    fb.put_string(x, y + h - 1, '╚' + '═' * (w - 2) + '╝', MENU_BORDER_COLOR)
-    label = f' {title} '[: w - 4]
-    fb.put_string(x + (w - len(label)) // 2, y, label, YELLOW)
+        fb.put(x + w - 1, y + row, '║', border)
+    fb.put_string(x, y + h - 1, '╚' + '═' * (w - 2) + '╝', border)
+    label = i18n.clip(f' {i18n.tr(title)} ', w - 4)
+    fb.put_string(x + (w - i18n.width(label)) // 2, y, label, MENU_SELECTED_COLOR if focused else YELLOW)
 
 
 def wrap(line, width):
-    words, out, current = str(line).split(), [], ''
-    for word in words:
-        if current and len(current) + 1 + len(word) > width:
-            out.append(current)
-            current = word
-        else:
-            current = f'{current} {word}' if current else word
-    if current:
-        out.append(current)
-    return out
+    return i18n.wrap(line, width)
 
 
 def render_title_screen():
@@ -98,12 +91,16 @@ def render_title_screen():
 
     items = menus.SCREENS[menus.TITLE].items()
     if len(stack) == 1:
-        # LEFT/RIGHT only does something on entries with a value (NEW GAME)
-        if items[selected].on_change:
+        # LEFT/RIGHT change NEW GAME's difficulty, else move between the panels
+        if home.focus == 'news':
+            hint = controls.hint("{navigate} Scroll the news  {change} Panels  {back} Menu")
+        elif home.focus == 'board':
+            hint = controls.hint("{navigate} Pick a game  {select} Watch its replay  {change} Panels")
+        elif items[selected].on_change:
             hint = controls.hint("{navigate} Navigate  {change} Difficulty  {select} Start")
         else:
-            hint = hint_text('root')
-        text(fb, max(0, (TOTAL_WIDTH - len(hint)) // 2), TOTAL_HEIGHT - 1, hint, TOTAL_WIDTH, MENU_BORDER_COLOR)
+            hint = controls.hint("{navigate} Navigate  {change} News, leaderboard  {select} Select")
+        text(fb, max(0, (TOTAL_WIDTH - i18n.width(hint)) // 2), TOTAL_HEIGHT - 1, hint, TOTAL_WIDTH, MENU_BORDER_COLOR)
     else:
         # Submenus open as an overlay on top of the home
         draw_screen(fb, title_style(BOXES_Y), menus.current_screen(), menus.cursor())
@@ -135,14 +132,15 @@ def version_line():
 
 def _draw_version(fb, right, y):
     value, color = version_line()
-    fb.put_string(max(0, right - len(value)), y, value, color)
+    value = i18n.tr(value)
+    fb.put_string(max(0, right - i18n.width(value)), y, value, color)
 
 
 # --------------------------------------------------------------------------- the boxes
 
 
 def _draw_main_menu(fb, selected):
-    box(fb, MENU_X, BOXES_Y, MENU_W, BOXES_H, 'MAIN MENU')
+    box(fb, MENU_X, BOXES_Y, MENU_W, BOXES_H, 'MAIN MENU', home.focus == 'menu')
     inner = MENU_W - 4
     items = menus.SCREENS[menus.TITLE].items()
     # More items than rows: the list scrolls with the cursor (arrows mark what is hidden)
@@ -155,11 +153,12 @@ def _draw_main_menu(fb, selected):
     for row, item in enumerate(items[first : first + rows]):
         i = first + row
         # A value with LEFT / RIGHT (NEW GAME's difficulty) is shown; others are in the submenus
-        label = f'{item.name}  < {item.value()} >' if item.value and item.on_change else item.name
+        name = i18n.tr(item.name)
+        label = f'{name}  < {i18n.tr(str(item.value()))} >' if item.value and item.on_change else name
         if item.value and not item.on_change and item.kind == 'option':
-            label = f'{item.name}  {item.value()}'  # UPDATING 45%
+            label = f'{name}  {i18n.tr(str(item.value()))}'  # UPDATING 45%
         on = i == selected
-        color = MENU_SELECTED_COLOR if on else TEXT
+        color = (MENU_SELECTED_COLOR if home.focus == 'menu' else YELLOW) if on else TEXT
         text(fb, MENU_X + 2, BOXES_Y + 1 + row, ('▶ ' if on else '  ') + label, inner - 1, color)
     feathers = (state.meta.profile or {}).get('gold', 0)
     text(fb, MENU_X + 2, BOXES_Y + BOXES_H - 2, f'❖ {feathers} feathers', inner, FEATHER)
@@ -171,33 +170,47 @@ def _bullet(note, width):
 
 
 def _draw_news(fb):
+    """The update, then one page per version of the changelog (LEFT / RIGHT here, UP / DOWN scroll)."""
     from src.services import updater
-    from src.ui import news
 
-    box(fb, NEWS_X, BOXES_Y, NEWS_W, BOXES_H, 'NEWS')
+    pages = home.news_pages()
+    page = min(home.news_page, max(0, len(pages) - 1))
+    title = f'NEWS {page + 1}/{len(pages)}' if len(pages) > 1 else 'NEWS'
+    box(fb, NEWS_X, BOXES_Y, NEWS_W, BOXES_H, title, home.focus == 'news')
     inner = NEWS_W - 4
     status = updater.status
     lines = []
-    if status.get('state') in ('available', 'downloading', 'ready'):
-        lines.append((f"v{status['version']} is out: UPDATE", YELLOW))
-        for note in status.get('notes') or []:
+    if page == 0:
+        if status.get('state') in ('available', 'downloading', 'ready'):
+            lines.append((f"v{status['version']} is out: UPDATE", YELLOW))
+            for note in status.get('notes') or []:
+                lines += [(part, TEXT) for part in _bullet(note, inner)]
+        else:
+            lines.append((f'v{__version__} · up to date ✓' if updater.enabled() else f'v{__version__}', GREEN))
+        lines.append(('', ''))
+    if pages:
+        version, notes = pages[page]
+        lines.append((f"WHAT'S NEW IN {version}" if page else "WHAT'S NEW", YELLOW))
+        for note in notes or ['-']:
             lines += [(part, TEXT) for part in _bullet(note, inner)]
-        lines.append(('', ''))
     else:
-        lines.append((f'v{__version__} · up to date ✓' if updater.enabled() else f'v{__version__}', GREEN))
-        lines.append(('', ''))
-    lines.append(("WHAT'S NEW", YELLOW))
-    for note in news.notes(__version__) or ['See CHANGELOG.md']:
-        lines += [(part, TEXT) for part in _bullet(note, inner)]
-    for i, (value, color) in enumerate(lines[: BOXES_H - 2]):
+        lines.append(('See CHANGELOG.md', TEXT))
+    rows = BOXES_H - 2
+    home.news_view.update(rows=rows, lines=len(lines))
+    first = max(0, min(home.news_scroll, len(lines) - rows))
+    for i, (value, color) in enumerate(lines[first : first + rows]):
         text(fb, NEWS_X + 2, BOXES_Y + 1 + i, value, inner, color)
+    if first > 0:
+        fb.put_string(NEWS_X + NEWS_W - 2, BOXES_Y + 1, '▲', TEXT)
+    if first + rows < len(lines) or page + 1 < len(pages):
+        fb.put_string(NEWS_X + NEWS_W - 2, BOXES_Y + rows, '▼', TEXT)
 
 
 def _draw_board(fb):
     from src.engine.menus import DIFFICULTY_NAMES
     from src.services import online
 
-    box(fb, BOARD_X, BOXES_Y, BOARD_W, BOXES_H, 'LEADERBOARD')
+    box(fb, BOARD_X, BOXES_Y, BOARD_W, BOXES_H, 'LEADERBOARD', home.focus == 'board')
     inner = BOARD_W - 4
     x, y = BOARD_X + 2, BOXES_Y + 1
     text(fb, x, y, f'THIS WEEK · {DIFFICULTY_NAMES[state.settings.difficulty]}', inner, CYAN)
@@ -215,11 +228,15 @@ def _draw_board(fb):
         return
     mine = (online.account() or {}).get('uid')
     text(fb, x, y + 1, f"{'#':>3}  {'NAME':<12}{'SCORE':>10}  LV", inner, DIM)
-    for rank, entry in enumerate(entries[:9], 1):
+    picked = min(home.board_cursor, len(entries[: home.BOARD_ROWS]) - 1) if home.focus == 'board' else None
+    for rank, entry in enumerate(entries[: home.BOARD_ROWS], 1):
         me = entry.get('uid') == mine
-        row = f"{'>' if me else ' '}{rank:>2}  {str(entry.get('name', '?'))[:11]:<12}"
+        on = picked == rank - 1
+        mark = '▶' if on else '>' if me else ' '
+        row = f"{mark}{rank:>2}  {str(entry.get('name', '?'))[:11]:<12}"
         row += f"{int(entry.get('score', 0)):>10,}  {entry.get('level', '')}"
-        text(fb, x, y + 1 + rank, row, inner, YELLOW if me else TEXT)
+        color = MENU_SELECTED_COLOR if on else YELLOW if me else TEXT
+        text(fb, x, y + 1 + rank, row, inner, color)
     best = next((i for i, e in enumerate(entries, 1) if e.get('uid') == mine), None)
     if best:
         text(fb, x, BOXES_Y + BOXES_H - 2, f"Your best: #{best} · {int(entries[best - 1]['score']):,}", inner, YELLOW)

@@ -38,7 +38,13 @@ DATA_FILES = [
     'theme_accessible.yml',
     'CHANGELOG.md',
 ]
-FONTS = ['DejaVuSansMono.ttf', 'DejaVuSansMono-Bold.ttf', 'LICENSE-DejaVu.txt']
+FONTS = [
+    'DejaVuSansMono.ttf',
+    'DejaVuSansMono-Bold.ttf',
+    'LICENSE-DejaVu.txt',
+    'NotoSansMonoCJKjp-subset.otf',
+    'LICENSE-NotoSansCJK.txt',
+]
 
 # The kind of build, read by the in-game updater (src/services/updater.py) to pick its download
 

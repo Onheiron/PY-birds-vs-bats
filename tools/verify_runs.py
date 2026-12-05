@@ -224,6 +224,7 @@ def verify(db):
                 'level': int(doc['level']),
                 'version': doc['version'],
                 'date': snap.create_time.strftime('%Y-%m-%d'),
+                'sid': snap.id,  # the home replays it from the archive (recordings-<week>)
             }
             mode = recording_mode(raw)
             boards = boards_of(snap.create_time, doc['difficulty'], doc.get('version', ''), mode)

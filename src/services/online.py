@@ -399,6 +399,62 @@ def recording_of(game):
     return data if data.get('format') == recorder.FORMAT else None
 
 
+RELEASE_API = 'https://api.github.com/repos/{repository}/releases/tags/recordings-{week}'
+DIFFICULTY_FILES = ('peaceful', 'adventure', 'survival', 'legendary')
+
+
+def _download_recording(url):
+    import gzip
+
+    from src.engine import recorder
+    from src.services import net
+
+    try:
+        request = urllib.request.Request(url, headers={'User-Agent': f'BVB/{__version__}'})
+        with net.urlopen(request, timeout=TIMEOUT) as response:
+            data = json.loads(gzip.decompress(response.read()))
+    except (urllib.error.URLError, OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) and data.get('format') == recorder.FORMAT else None
+
+
+def board_recording(entry, difficulty):
+    """The recording of a game of a leaderboard (from the verified games' archive on GitHub), or None.
+
+    Entries name their game (``sid``) since 2.7.5; older ones are found among the
+    archived games of their week by difficulty and score."""
+    from src.services import net
+    from src.services.updater import REPOSITORY
+
+    if disabled:
+        return None
+    try:
+        day = datetime.date.fromisoformat(str(entry.get('date', ''))[:10])
+    except ValueError:
+        return None
+    year, week, _day = day.isocalendar()
+    week = f'{year}-W{week:02d}'
+    prefix = f"{DIFFICULTY_FILES[max(0, min(3, int(difficulty)))]}-{int(entry.get('score', 0)):09d}-"
+    if entry.get('sid'):
+        name = f"{prefix}{entry['sid']}.json.gz"
+        return _download_recording(ARCHIVE.format(repository=REPOSITORY, week=week, name=name))
+    try:
+        request = urllib.request.Request(
+            RELEASE_API.format(repository=REPOSITORY, week=week),
+            headers={'User-Agent': f'BVB/{__version__}', 'Accept': 'application/vnd.github+json'},
+        )
+        with net.urlopen(request, timeout=TIMEOUT) as response:
+            assets = json.loads(response.read()).get('assets', [])
+    except (urllib.error.URLError, OSError, ValueError, AttributeError):
+        return None
+    for asset in assets:
+        if str(asset.get('name', '')).startswith(prefix):
+            data = _download_recording(asset.get('browser_download_url', ''))
+            if data is not None:
+                return data
+    return None
+
+
 # --------------------------------------------------------------------------- leaderboards
 
 

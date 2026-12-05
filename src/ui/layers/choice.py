@@ -14,9 +14,11 @@ The selected card is framed in its rarity colour with a ▶ beside it. When
 the cards do not all fit, the others are shown as one line each.
 """
 
+from src import i18n
 from src.core import constants, state
 from src.engine import cards, choices
 from src.entities.sprites import GREEN, RED, YELLOW
+from src.i18n import tr
 from src.ui import controls
 from src.ui.colors import MENU_BORDER_COLOR, MENU_NORMAL_COLOR, apply_bold
 from src.ui.layout import GAME_X_OFFSET, HEADER_HEIGHT
@@ -38,16 +40,7 @@ _KIND_TAGS = {'cursed': ' ☠', 'bird': ' ⬯'}
 
 
 def _wrap(text, width):
-    words, lines, line = text.split(), [], ''
-    for word in words:
-        if line and len(line) + 1 + len(word) > width:
-            lines.append(line)
-            line = word
-        else:
-            line = f'{line} {word}' if line else word
-    if line:
-        lines.append(line)
-    return lines
+    return i18n.wrap(text, width)
 
 
 def card_rows(card, width, selected):
@@ -55,10 +48,10 @@ def card_rows(card, width, selected):
     info = cards.card_info(card)
     frame = RARITY_COLORS.get(info['rarity'], MENU_BORDER_COLOR) if selected else DIM
     inner = width - 4  # "│ " + text + " │"
-    name = f"{info['name']}{_KIND_TAGS.get(card['kind'], '')}"
-    tag = '' if card['kind'] in ('refuse', 'pact') else info['rarity'].upper()
+    name = f"{tr(info['name'])}{_KIND_TAGS.get(card['kind'], '')}"
+    tag = '' if card['kind'] in ('refuse', 'pact') else tr(info['rarity'].upper())
     # '┌─ ' name ' ' dashes [' ' tag ' '] '┐' spans exactly width columns
-    fill = max(1, width - len(name) - (len(tag) + 7 if tag else 5))
+    fill = max(1, width - i18n.width(name) - (i18n.width(tag) + 7 if tag else 5))
     top = [
         ('┌─ ', frame),
         (name, RARITY_COLORS.get(info['rarity'], TEXT) if card['kind'] != 'refuse' else TEXT),
@@ -68,13 +61,14 @@ def card_rows(card, width, selected):
     rows = [top]
 
     def line(text, color):
-        rows.append([('│ ', frame), (f'{text:<{inner}}'[:inner], color), (' │', frame)])
+        rows.append([('│ ', frame), (i18n.pad(text, inner), color), (' │', frame)])
 
     if info['kind'] or info['duration']:
-        line(' · '.join(x for x in (info['kind'], info['duration']) if x), YELLOW if selected else DIM)
-    for part in _wrap(info['text'], inner):
+        line(' · '.join(tr(x) for x in (info['kind'], info['duration']) if x), YELLOW if selected else DIM)
+    for part in _wrap(tr(info['text']), inner):
         line(part, TEXT if selected else DIM)
     for text, good in info['lines']:
+        text = tr(text)
         sign, rest = (text[0], text[1:]) if text[:1] in '+−' else ('•', ' ' + text)
         for i, part in enumerate(_wrap(rest.strip(), inner - 2)):
             line(f"{sign if i == 0 else ' '} {part}", GREEN if good else RED)
@@ -84,9 +78,9 @@ def card_rows(card, width, selected):
 
 def compact_row(card, width):
     info = cards.card_info(card)
-    name = f"{info['name']}{_KIND_TAGS.get(card['kind'], '')}"
-    tag = '' if card['kind'] in ('refuse', 'pact') else info['rarity'].upper()
-    text = f'  {name:<{width - len(tag) - 3}}{tag} '[:width]
+    name = f"{tr(info['name'])}{_KIND_TAGS.get(card['kind'], '')}"
+    tag = '' if card['kind'] in ('refuse', 'pact') else tr(info['rarity'].upper())
+    text = i18n.clip(f'  {i18n.pad(name, width - i18n.width(tag) - 3)}{tag} ', width)
     return [[(text, RARITY_COLORS.get(info['rarity'], MENU_NORMAL_COLOR))]]
 
 
@@ -101,7 +95,7 @@ def offer_rows(offer, width, max_rows):
 def _put_row(fb, x, y, row):
     for text, color in row:
         fb.put_string(x, y, text, color)
-        x += len(text)
+        x += i18n.width(text)
 
 
 def draw_choice_overlay(fb):
@@ -123,7 +117,7 @@ def draw_choice_overlay(fb):
     for row in range(y, y + height + 1):
         fb.put_string(x, row, ' ' * width)
     fb.put_string(x, y, '╔' + '═' * (width - 2) + '╗', MENU_BORDER_COLOR)
-    fb.put_string(x + 1, y + 1, offer['title'].center(width - 2), title_color)
+    fb.put_string(x + 1, y + 1, i18n.center(tr(offer['title']), width - 2), title_color)
     fb.put(x, y + 1, '║', MENU_BORDER_COLOR)
     fb.put(x + width - 1, y + 1, '║', MENU_BORDER_COLOR)
     row_y = y + 2
@@ -137,9 +131,9 @@ def draw_choice_overlay(fb):
             fb.put(x + width - 1, row_y, '║', MENU_BORDER_COLOR)
             row_y += 1
     if offer['kind'] == 'egg':
-        status = f'Rerolls {choices.rerolls_left()}   Skips {choices.skips_left()}'
+        status = tr(f'Rerolls {choices.rerolls_left()}   Skips {choices.skips_left()}')
         fb.put(x, row_y, '║', MENU_BORDER_COLOR)
-        fb.put_string(x + 1, row_y, status.center(width - 2), DIM)
+        fb.put_string(x + 1, row_y, i18n.center(status, width - 2), DIM)
         fb.put(x + width - 1, row_y, '║', MENU_BORDER_COLOR)
         row_y += 1
     fb.put_string(x, row_y, '╚' + '═' * (width - 2) + '╝', MENU_BORDER_COLOR)
@@ -151,4 +145,4 @@ def draw_choice_overlay(fb):
         else '{navigate} choose  {take} confirm'
     )
     hint = controls.hint(template)
-    fb.put_string(x + max(0, (width - len(hint)) // 2), row_y + 1, hint, MENU_BORDER_COLOR)
+    fb.put_string(x + max(0, (width - i18n.width(hint)) // 2), row_y + 1, hint, MENU_BORDER_COLOR)

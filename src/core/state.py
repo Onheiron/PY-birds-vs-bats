@@ -325,6 +325,7 @@ def _new_settings():
     return SimpleNamespace(
         # Sound settings
         sfx_enabled=True,
+        language=None,  # 'en', 'it' or 'ja' (src/i18n); None: the computer's language when the game has it
         online_enabled=True,  # send finished games to the online leaderboards
         # The answer to the ONLINE question at the first start: None (not asked yet), True or False
         data_consent=None,

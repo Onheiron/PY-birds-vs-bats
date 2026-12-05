@@ -3,6 +3,7 @@ at what it talks about (the cursor, a bird, an obstacle, the gear, the wave card
 
 import time
 
+from src import i18n
 from src.core import constants, state
 from src.entities.sprites import YELLOW
 from src.ui import controls
@@ -86,12 +87,12 @@ def draw_tip(fb):
     for row in range(y, y + height):
         fb.put_string(x, row, ' ' * width)
     fb.put_string(x, y, '╔' + '═' * (width - 2) + '╗', MENU_BORDER_COLOR)
-    rows = [(tip['title'].upper().center(width - 2), YELLOW), ('', TEXT)]
-    rows += [(f' {line}'.ljust(width - 2), TEXT) for line in lines]
-    rows += [(footer.center(width - 2)[: width - 2], DIM)]
+    rows = [(i18n.center(i18n.tr(tip['title'].upper()), width - 2), YELLOW), ('', TEXT)]
+    rows += [(f' {line}', TEXT) for line in lines]
+    rows += [(i18n.center(footer, width - 2), DIM)]
     for n, (text, color) in enumerate(rows, start=1):
         fb.put(x, y + n, '║', MENU_BORDER_COLOR)
-        fb.put_string(x + 1, y + n, text[: width - 2].ljust(width - 2), color)
+        fb.put_string(x + 1, y + n, i18n.pad(text, width - 2), color)
         fb.put(x + width - 1, y + n, '║', MENU_BORDER_COLOR)
     fb.put_string(x, y + len(rows) + 1, '╚' + '═' * (width - 2) + '╝', MENU_BORDER_COLOR)
     draw_pointers(fb, tip)  # over everything, the box included

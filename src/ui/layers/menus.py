@@ -11,6 +11,8 @@ from dataclasses import dataclass, replace
 from src.core import constants, state
 from src.engine import menus
 from src.entities.sprites import YELLOW
+from src.i18n import center, clip, pad, tr
+from src.i18n import width as cells
 from src.ui import pages
 from src.ui.colors import MENU_ARROW_COLOR, MENU_BORDER_COLOR, MENU_NORMAL_COLOR, MENU_SELECTED_COLOR
 from src.ui.layout import GAME_X_OFFSET, HEADER_HEIGHT, SIDE_PANEL_WIDTH, TOTAL_HEIGHT, TOTAL_WIDTH
@@ -74,18 +76,19 @@ def title_style(y):
 
 def item_text(item, style):
     """The text of a menu line, laid out according to the item kind."""
+    label = tr(item.name)
     if item.kind == 'option':
-        name = item.name if len(item.name) < style.label_width else item.name[: style.label_width - 2] + '…'
-        return f"{name:<{style.label_width}}< {item.value()} >"
+        name = label if cells(label) < style.label_width else clip(label, style.label_width - 2) + '…'
+        return f"{pad(name, style.label_width)}< {tr(str(item.value()))} >"
     if item.kind == 'binding':
-        return f"{item.name:<16}{item.value():>5}"
+        return f"{pad(label, 16)}{item.value():>5}"
     if item.kind == 'slot':
         details = item.value()
         if details is None:
-            return f"{item.name}{style.empty_separator}(empty)"
+            return f"{label}{style.empty_separator}{tr('(empty)')}"
         level, date = details
-        return f"{item.name}{style.slot_separator}Lv{level} {date}"
-    return item.name
+        return f"{label}{style.slot_separator}Lv{level} {date}"
+    return label
 
 
 def screen_hint(screen):
@@ -96,9 +99,9 @@ def screen_hint(screen):
 
 def _put_hint(fb, style, y, hint):
     if style.center_hint:
-        fb.put_string((TOTAL_WIDTH - len(hint)) // 2, y, hint, MENU_BORDER_COLOR)
+        fb.put_string(max(0, (TOTAL_WIDTH - cells(hint)) // 2), y, hint, MENU_BORDER_COLOR)
     else:
-        fb.put_string(style.x, y, hint[: style.width], MENU_BORDER_COLOR)
+        fb.put_string(style.x, y, clip(hint, style.width), MENU_BORDER_COLOR)
 
 
 def draw_box(fb, style, title, lines, selected, hint):
@@ -110,7 +113,7 @@ def draw_box(fb, style, title, lines, selected, hint):
     fb.put_string(x, y, "╔" + "═" * inner + "╗", MENU_BORDER_COLOR)
     y += 1
     fb.put(x, y, '║', MENU_BORDER_COLOR)
-    fb.put_string(x + 1, y, title.center(inner), YELLOW)
+    fb.put_string(x + 1, y, center(tr(title), inner), YELLOW)
     fb.put(x + width - 1, y, '║', MENU_BORDER_COLOR)
     y += 1
     fb.put_string(x, y, "╠" + "═" * inner + "╣", MENU_BORDER_COLOR)
@@ -120,9 +123,9 @@ def draw_box(fb, style, title, lines, selected, hint):
         fb.put(x, y, '║', MENU_BORDER_COLOR)
         if i == selected:
             fb.put(x + 1, y, '>', MENU_ARROW_COLOR)
-            fb.put_string(x + 2, y, f" {text:<{text_width}}"[: text_width + 1], MENU_SELECTED_COLOR)
+            fb.put_string(x + 2, y, pad(f" {text}", text_width + 1), MENU_SELECTED_COLOR)
         else:
-            fb.put_string(x + 1, y, f"  {text:<{text_width}}"[: text_width + 2], MENU_NORMAL_COLOR)
+            fb.put_string(x + 1, y, pad(f"  {text}", text_width + 2), MENU_NORMAL_COLOR)
         fb.put(x + width - 1, y, '║', MENU_BORDER_COLOR)
         y += 1
 
@@ -136,7 +139,7 @@ def draw_page(fb, style, content):
     from src.ui import controls
 
     # Pages name controls as {action}: the labels of the active profile
-    lines = [controls.hint(line) if '{' in line else line for line in page['lines']]
+    lines = [controls.hint(line) if '{' in line else tr(line) for line in page['lines']]
 
     in_panel = style.x >= GAME_X_OFFSET + constants.layout.width  # the pause menu, in the right panel
     width = style.width if in_panel else min(40, style.width + 10)
@@ -159,7 +162,7 @@ def draw_page(fb, style, content):
     fb.put_string(x, y, "╔" + "═" * inner + "╗", MENU_BORDER_COLOR)
     y += 1
     fb.put(x, y, '║', MENU_BORDER_COLOR)
-    fb.put_string(x + 1, y, page['title'].center(inner), YELLOW)
+    fb.put_string(x + 1, y, center(tr(page['title']), inner), YELLOW)
     fb.put(x + width - 1, y, '║', MENU_BORDER_COLOR)
     y += 1
     fb.put_string(x, y, "╠" + "═" * inner + "╣", MENU_BORDER_COLOR)
@@ -171,7 +174,7 @@ def draw_page(fb, style, content):
             # Coloured entries: their escape codes take no room on screen
             fb.put_string(x + 1, y, f" {line}", MENU_NORMAL_COLOR)
         else:
-            fb.put_string(x + 1, y, f" {line:<{text_width}}"[: text_width + 1], MENU_NORMAL_COLOR)
+            fb.put_string(x + 1, y, pad(f" {line}", text_width + 1), MENU_NORMAL_COLOR)
         fb.put(x + width - 1, y, '║', MENU_BORDER_COLOR)
         y += 1
 
@@ -184,11 +187,11 @@ def draw_page(fb, style, content):
     # The only option, always selected
     fb.put(x, y, '║', MENU_BORDER_COLOR)
     fb.put(x + 1, y, '>', MENU_ARROW_COLOR)
-    fb.put_string(x + 2, y, f" {'< BACK':<{text_width}}"[: text_width + 1], MENU_SELECTED_COLOR)
+    fb.put_string(x + 2, y, pad(f" < {tr('BACK')}", text_width + 1), MENU_SELECTED_COLOR)
     fb.put(x + width - 1, y, '║', MENU_BORDER_COLOR)
     y += 1
     fb.put_string(x, y, "╚" + "═" * inner + "╝", MENU_BORDER_COLOR)
-    fb.put_string(x, y + 1, hint_text('page')[:width], MENU_BORDER_COLOR)
+    fb.put_string(x, y + 1, clip(hint_text('page'), width), MENU_BORDER_COLOR)
 
 
 def layout(style, items):
@@ -196,11 +199,11 @@ def layout(style, items):
     too wide for the box (an upgrade's name, level and cost) widens a centred box, or else
     shortens the names, so the values stay in view."""
     # Long option names push every option value of the screen to the same column
-    longest = max((len(item.name) + 1 for item in items if item.kind == 'option'), default=0)
+    longest = max((cells(tr(item.name)) + 1 for item in items if item.kind == 'option'), default=0)
     if longest > style.label_width:
         style = replace(style, label_width=longest)
     lines = [item_text(item, style) for item in items]
-    longest_line = max((len(line) for line in lines), default=0)
+    longest_line = max((cells(line) for line in lines), default=0)
     if longest_line > style.width - 4:
         # Too wide for the box (an upgrade's name, level and cost): a centred box grows to fit;
         # one that cannot (the pause panel) shortens the names so the values stay in view
@@ -231,17 +234,19 @@ def draw_pause_overlay(fb):
 
     pause_y = constants.layout.height // 2 + HEADER_HEIGHT
     pause_x = max(0, (constants.layout.width // 2) - 3)
-    fb.put_string(GAME_X_OFFSET + pause_x, pause_y, "PAUSED", YELLOW)
+    fb.put_string(GAME_X_OFFSET + pause_x, pause_y, tr("PAUSED"), YELLOW)
 
     style = pause_style()
     if menus.root() != menus.PAUSE:
         # Paused before the menu opened: show its first page
-        draw_box(fb, style, 'PAUSED', [item.name for item in menus.SCREENS[menus.PAUSE].items()], 0, hint_text('root'))
+        draw_box(
+            fb, style, 'PAUSED', [tr(item.name) for item in menus.SCREENS[menus.PAUSE].items()], 0, hint_text('root')
+        )
         return
 
     screen = menus.current_screen()
     if menus.depth() == 1:
-        lines = [item.name for item in screen.items()]
+        lines = [tr(item.name) for item in screen.items()]
         draw_box(fb, style, screen.title, lines, menus.cursor(), hint_text('root'))
     else:
         draw_screen(fb, style, screen, menus.cursor())

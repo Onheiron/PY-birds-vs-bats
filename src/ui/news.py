@@ -15,6 +15,18 @@ def sections(text):
     return out
 
 
+def all_sections():
+    """{version: [lines]} of CHANGELOG.md, in its order (the newest first)."""
+    path = paths.find('CHANGELOG.md')
+    if not path:
+        return {}
+    try:
+        with open(path, encoding='utf-8') as f:
+            return sections(f.read())
+    except OSError:
+        return {}
+
+
 def notes(version):
     """The changelog lines of ``version`` (empty when there are none)."""
     path = paths.find('CHANGELOG.md')

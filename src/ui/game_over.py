@@ -2,6 +2,7 @@
 
 import time
 
+from src import i18n
 from src.core import constants, state
 from src.engine.timing import FrameClock
 from src.entities.sprites import RED
@@ -102,8 +103,8 @@ def draw(fb, elapsed_str, selected=0, player_name="", phase="menu", name_max_len
     height = constants.layout.height
 
     # Header: GAME OVER centered, then a separator
-    header = "THE SIX WORLDS ARE YOURS" if getattr(state.game, 'won', False) else "GAME OVER"
-    fb.put_string((TOTAL_WIDTH - len(header)) // 2, 0, header)
+    header = i18n.tr("THE SIX WORLDS ARE YOURS" if getattr(state.game, 'won', False) else "GAME OVER")
+    fb.put_string((TOTAL_WIDTH - i18n.width(header)) // 2, 0, header)
     fb.put_string(0, 1, '=' * TOTAL_WIDTH)
 
     # Dotted side panels
@@ -121,7 +122,8 @@ def draw(fb, elapsed_str, selected=0, player_name="", phase="menu", name_max_len
     center_x = GAME_X_OFFSET + width // 2
 
     def centered(y, text, color=''):
-        fb.put_string(center_x - len(text) // 2, y, text, color)
+        text = i18n.tr(text)
+        fb.put_string(center_x - i18n.width(text) // 2, y, text, color)
 
     for i, line in enumerate(_BOX_LINES):
         centered(center_y - 6 + i, line, RED)
@@ -158,7 +160,7 @@ def draw(fb, elapsed_str, selected=0, player_name="", phase="menu", name_max_len
     # Floor separator and footer
     floor_y = height + 2
     fb.put_string(0, floor_y, '=' * TOTAL_WIDTH)
-    fb.put_string((TOTAL_WIDTH - len(footer)) // 2, floor_y + 1, footer)
+    fb.put_string(max(0, (TOTAL_WIDTH - i18n.width(footer)) // 2), floor_y + 1, footer)
 
 
 def name_entry_key(name, key, cursor, lower, max_length):

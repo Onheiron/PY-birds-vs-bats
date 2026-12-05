@@ -97,6 +97,9 @@ ignore = [
 # Hand-laid note tables and achievement lists: long lines and music notation names (l = low octave)
 "src/services/synth.py" = ["E501", "E741"]
 "src/services/achievements.py" = ["E501", "E741"]
+# Translation tables: one text per line
+"src/i18n/it.py" = ["E501"]
+"src/i18n/ja.py" = ["E501"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["src", "tests"]

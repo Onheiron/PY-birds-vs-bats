@@ -43,7 +43,19 @@ def _icon():
 
 
 ICON = _icon()
+
+
+def _is_wide(char):
+    from src.i18n import is_wide
+
+    return is_wide(char)
+
+
 FONT_FILES = ('DejaVuSansMono.ttf', 'DejaVuSansMono-Bold.ttf')
+# Japanese (wide characters, two cells each): Noto Sans Mono CJK JP, cut to the characters
+# the game uses (tools/subset_cjk_font.py)
+CJK_FONT_FILE = 'NotoSansMonoCJKjp-subset.otf'
+WIDE_TAIL = '\u200b'  # the second cell of a wide character (src/ui/framebuffer.py)
 
 DEFAULT_FG = (204, 204, 204)
 BACKGROUND = (0, 0, 0)
@@ -307,6 +319,7 @@ class Window:
                 break
             size -= 1
         self.fonts = {False: self._font(False, size), True: self._font(True, size)}
+        self.cjk_font = None  # loaded at the first wide character
         self.glyphs = {}
         self.surface.fill(BACKGROUND)
         self.screen.dirty = {(x, y) for y in range(rows) for x in range(cols)}
@@ -318,6 +331,25 @@ class Window:
         if path.exists():
             return pg.font.Font(str(path), size)
         return pg.font.SysFont('dejavusansmono,monospace', size, bold=bold)
+
+    def _cjk(self):
+        """The font of wide characters: as large as fits two cells."""
+        if self.cjk_font is None:
+            pg = self.pg
+            path = _FONT_DIR / CJK_FONT_FILE
+            size = self.ch
+            while size > 6:
+                font = (
+                    pg.font.Font(str(path), size)
+                    if path.exists()
+                    else pg.font.SysFont('notosansmonocjkjp,notosanscjkjp,ipagothic', size)
+                )
+                w, h = font.size('\u6f22')
+                if w <= 2 * self.cw and h <= self.ch + 2:
+                    break
+                size -= 1
+            self.cjk_font = font
+        return self.cjk_font
 
     def toggle_fullscreen(self):
         self.fullscreen = not self.fullscreen
@@ -337,9 +369,22 @@ class Window:
         if cell.faint:
             fg = tuple(int(c * 0.55) for c in fg)
         bg = cell.bg or BACKGROUND
+        if cell.char != ' ' and not cell.char.isascii() and _is_wide(cell.char):
+            # Two cells wide (Japanese); the next cell (WIDE_TAIL) draws this one again
+            glyph = pg.Surface((2 * self.cw, self.ch))
+            glyph.fill(bg)
+            if not cell.hidden:
+                text = self._cjk().render(cell.char, True, fg)
+                if text.get_width() > 2 * self.cw or text.get_height() > self.ch:
+                    text = pg.transform.smoothscale(
+                        text, (min(text.get_width(), 2 * self.cw), min(text.get_height(), self.ch))
+                    )
+                glyph.blit(text, ((2 * self.cw - text.get_width()) // 2, (self.ch - text.get_height()) // 2))
+            self.glyphs[key] = glyph
+            return glyph
         glyph = pg.Surface((self.cw, self.ch))
         glyph.fill(bg)
-        if not cell.hidden and cell.char != ' ':
+        if not cell.hidden and cell.char not in (' ', WIDE_TAIL):
             text = self.fonts[cell.bold].render(SUBSTITUTES.get(cell.char, cell.char), True, fg)
             if ord(cell.char) in _FULL_CELL:
                 text = pg.transform.smoothscale(text, (self.cw, self.ch))
@@ -359,7 +404,10 @@ class Window:
         grid = screen.grid
         cw, ch, ox, oy = self.cw, self.ch, self.ox, self.oy
         for x, y in screen.dirty:
-            blit(self._glyph(grid[y][x]), (ox + x * cw, oy + y * ch))
+            cell = grid[y][x]
+            if cell.char == WIDE_TAIL and x > 0:
+                x, cell = x - 1, grid[y][x - 1]  # the wide character before it covers it
+            blit(self._glyph(cell), (ox + x * cw, oy + y * ch))
         screen.dirty = set()
         self.pg.display.flip()
 

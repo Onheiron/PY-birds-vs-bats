@@ -229,6 +229,7 @@ def save_default_settings():
         'controls_profile': state.settings.controls_profile,
         'difficulty': state.settings.difficulty,
         'key_bindings': state.settings.key_bindings,
+        'language': state.settings.language,
     }
 
     path = get_default_settings_path()
@@ -273,6 +274,10 @@ def load_default_settings():
             state.settings.difficulty = data['difficulty']
         if data.get('controls_profile') in ('auto', 'keyboard', 'xbox', 'playstation', 'steamdeck'):
             state.settings.controls_profile = data['controls_profile']
+        if data.get('language'):
+            from src import i18n
+
+            state.settings.language = data['language'] if data['language'] in i18n.LANGUAGES else None
         if 'key_bindings' in data:
             state.settings.key_bindings = data['key_bindings']
 

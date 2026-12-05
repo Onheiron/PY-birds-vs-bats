@@ -132,7 +132,10 @@ def label(action, profile=None):
 def hint(template, profile=None):
     """``template`` with every {action} replaced by its label in the active profile
     (anything else in braces is left as it is)."""
+    from src.i18n import tr
+
     names = labels(profile)
+    template = tr(template)
     return re.sub(r'\{(\w+)\}', lambda m: names.get(m.group(1), m.group(0)), template)
 
 

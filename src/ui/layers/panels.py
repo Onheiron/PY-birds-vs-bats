@@ -1,5 +1,6 @@
 """Side panels: gauges, level signs, barriers and notification cards."""
 
+from src import i18n
 from src.core import constants, state
 from src.engine.progression import calculate_gear_threshold, get_level_milestones, get_mph_for_speed
 from src.entities.sprites import OBSTACLE_SPRITE_T1, get_biome_obstacles
@@ -583,8 +584,8 @@ def draw_notifications(fb):
             break
 
         text_max_len = inner_width - 2  # Leave 1 space padding on each side
-        title = notif.get('title', '')[:text_max_len]
-        text = notif.get('text', '')[:text_max_len]
+        title = i18n.clip(i18n.tr(notif.get('title', '')), text_max_len)
+        text = i18n.clip(i18n.tr(notif.get('text', '')), text_max_len)
 
         # Build border strings dynamically
         top_border = "╔" + "═" * (card_width - 2) + "╗"
@@ -596,15 +597,15 @@ def draw_notifications(fb):
         # Row 2: title (or first line of text if no title)
         fb.put(card_x, card_y + 1, '║', CARD_BORDER_COLOR)
         if title:
-            fb.put_string(card_x + 1, card_y + 1, f" {title:<{text_max_len}}", CARD_TITLE_COLOR)
+            fb.put_string(card_x + 1, card_y + 1, " " + i18n.pad(title, text_max_len), CARD_TITLE_COLOR)
         else:
-            fb.put_string(card_x + 1, card_y + 1, f" {text:<{text_max_len}}", CARD_TEXT_COLOR)
+            fb.put_string(card_x + 1, card_y + 1, " " + i18n.pad(text, text_max_len), CARD_TEXT_COLOR)
         fb.put(card_x + card_width - 1, card_y + 1, '║', CARD_BORDER_COLOR)
 
         # Row 3: text (or empty if no title)
         fb.put(card_x, card_y + 2, '║', CARD_BORDER_COLOR)
         if title:
-            fb.put_string(card_x + 1, card_y + 2, f" {text:<{text_max_len}}", CARD_TEXT_COLOR)
+            fb.put_string(card_x + 1, card_y + 2, " " + i18n.pad(text, text_max_len), CARD_TEXT_COLOR)
         else:
             fb.put_string(card_x + 1, card_y + 2, " " * inner_width, '')  # Empty
         fb.put(card_x + card_width - 1, card_y + 2, '║', CARD_BORDER_COLOR)

@@ -10,6 +10,9 @@ _ANSI_SGR = re.compile(r'\033\[[0-9;]*m')
 
 # A cell is a (char, color_code) tuple. BLANK is shared by every empty cell.
 BLANK = (' ', '')
+# The second cell of a wide character: a zero-width space (a terminal draws the
+# wide character over two columns; the game window draws it over two cells)
+WIDE_TAIL = '\u200b'
 
 
 class FrameBuffer:
@@ -65,6 +68,9 @@ class FrameBuffer:
             return
         if '\033' in text:
             text = _ANSI_SGR.sub('', text)
+        if not text.isascii():
+            self._put_wide(x, y, text, color)
+            return
         end = x + len(text)
         if end > self.width:
             text = text[: self.width - x]
@@ -74,6 +80,24 @@ class FrameBuffer:
             x = 0
         if x < end:
             self.current[y][x:end] = [(char, color) for char in text]
+
+    def _put_wide(self, x, y, text, color):
+        """A text with wide characters (Japanese): each takes its cell and the next (WIDE_TAIL)."""
+        from src.i18n import is_wide
+
+        cells = []
+        for char in text:
+            cells.append((char, color))
+            if is_wide(char):
+                cells.append((WIDE_TAIL, color))
+        if x < 0:
+            cells = cells[-x:]
+            x = 0
+        cells = cells[: max(0, self.width - x)]
+        if cells and cells[-1][0] != WIDE_TAIL and len(cells) >= 1 and is_wide(cells[-1][0]):
+            cells[-1] = (' ', color)  # half a wide character does not fit
+        if cells:
+            self.current[y][x : x + len(cells)] = cells
 
     def render(self):
         """Generate output string with only changed cells and swap buffers."""

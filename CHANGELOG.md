@@ -4,6 +4,14 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.5a1
+
+- Home: LEFT / RIGHT move between MAIN MENU, NEWS and LEADERBOARD (on NEW GAME they still change the difficulty).
+- NEWS: one page per version; UP / DOWN scroll it, past the end the older versions.
+- LEADERBOARD: UP / DOWN pick a game, ENTER watches its replay (verified games, from the archive).
+- Languages: SETTINGS > LANGUAGE, English, Italiano, 日本語 (first start: the computer's language).
+- Japanese: Noto Sans Mono CJK JP, cut to the characters the game uses.
+
 ## 2.7.4
 
 - SETTINGS > CHECK FOR UPDATES (on the title screen): asks GitHub again at once and says what it found; on Steam, pip or the sources it says how that copy updates.
