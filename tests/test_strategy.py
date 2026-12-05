@@ -114,3 +114,44 @@ def test_builder_skips_commons_of_its_build_and_rerolls_good_eggs():
         state.choice.rerolls = 1
         offer = {'kind': 'egg', 'rarity': 'rare', 'index': 0, 'cards': [common, {**common, 'id': 'wide_wings'}]}
         assert bot._builder_choice(offer) == 'r'  # a rare egg with nothing for the build: reroll
+
+
+def test_under_the_tree_boss_a_bird_is_swapped_under_a_branch_out_of_reach():
+    """A branch over lanes with no living bird: the bot swaps one in, though a boss is on."""
+    from src.core import state
+    from src.engine import input_handler
+    from src.engine.logic.bosses.tree import spawn_tree_boss
+
+    with Simulation(seed=3, key_rate=0):
+        spawn_tree_boss()
+        boss = state.enemies.boss
+        for branch in boss['branches']:
+            branch['destroyed'] = branch['lanes_covered'] != {7, 8}
+        assert any(not b['destroyed'] for b in boss['branches'])
+        for i, lane in enumerate(state.birds.random_lanes):
+            state.birds.lost[i] = lane >= 7  # nobody under the branch
+        state.game.momentum = 10**9
+        bot = Bot(profile('me'))
+        assert bot._branch_swap() is not None
+        for _ in range(600):
+            key = bot.decide()
+            if key:
+                input_handler.process_input(key)
+            living = {state.birds.random_lanes[i] for i in range(len(state.birds.lost)) if not state.birds.lost[i]}
+            if living & {7, 8}:
+                break
+        assert living & {7, 8}, 'a living bird was swapped under the branch'
+
+
+def test_the_bot_remembers_the_crumbs_it_served_and_forgets_those_gone():
+    from src.core import constants, state
+
+    with Simulation(seed=3, key_rate=0):
+        bot = Bot(profile('me'))
+        x = constants.layout.lane_positions[2]
+        state.items.loot_items[:] = [{'type': 'cookie_crumb', 'x_pos': x, 'y_pos': 5}]
+        assert bot._crumb_waiting(unserved=True) == 2  # served now
+        assert bot._crumb_waiting(unserved=True) is None  # the same crumb: once
+        state.items.loot_items[:] = [{'type': 'cookie_crumb', 'x_pos': x, 'y_pos': 5}]  # a new one
+        assert bot._crumb_waiting(unserved=True) == 2
+        assert len(bot.served_crumbs) == 1, 'the crumb gone is forgotten'

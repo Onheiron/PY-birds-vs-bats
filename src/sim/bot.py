@@ -271,7 +271,7 @@ class Bot:
         self.target_lane = None  # the lane of the intent the key being decided belongs to
         self.intent_lane = None  # the intent under way
         self.next_intent = 0  # frame from which a new intent can start
-        self.served_crumbs = set()  # Cookie crumbs a bird was already swapped in for
+        self.served_crumbs = []  # Cookie crumbs a bird was already swapped in for (the loot itself)
         self.chasing = None  # the bird the cursor is running for
         self.view = {}  # bird -> (y, vy) it sees or remembers this frame
         self.waiting_for_loot = set()  # falling birds it lets fall through loot first
@@ -873,13 +873,39 @@ class Bot:
     def _crumb_waiting(self, unserved=False):
         """A Cookie's crumb still on the field (the lane of the first one), or None.
         ``unserved``: only a crumb no bird has been swapped in for yet."""
-        for loot in state.items.loot_items:
-            if loot.get('type') == 'cookie_crumb' and not (unserved and id(loot) in self.served_crumbs):
+        on_field = state.items.loot_items
+        self.served_crumbs = [c for c in self.served_crumbs if any(c is loot for loot in on_field)]  # gone: forget
+        for loot in on_field:
+            served = any(loot is c for c in self.served_crumbs)
+            if loot.get('type') == 'cookie_crumb' and not (unserved and served):
                 positions = constants.layout.lane_positions
                 lane = min(range(len(positions)), key=lambda ln: abs(positions[ln] - loot['x_pos']))
                 if unserved:
-                    self.served_crumbs.add(id(loot))
+                    self.served_crumbs.append(loot)
                 return lane
+        return None
+
+    def _branch_swap(self):
+        """Tree boss: a branch over lanes with no bird that can hit it. Swap the nearest bird
+        not needed under another branch into one of its lanes: (its lane, branch lane), or None."""
+        boss = state.enemies.boss
+        if boss is None or boss.get('boss_type') != 'tree':
+            return None
+        hitters = {
+            state.birds.random_lanes[i]: i
+            for i in strategy.alive()
+            if state.birds.y[i] < 999 and get_bird_type_by_color(state.birds.colors[i]) != BirdType.ZOMBIE
+        }
+        branches = [set(b['lanes_covered']) for b in boss.get('branches', []) if not b.get('destroyed')]
+        needed = set().union(*[b & set(hitters) for b in branches if len(b & set(hitters)) == 1] or [set()])
+        for lanes in branches:
+            if lanes & set(hitters):
+                continue
+            spare = [lane for lane in hitters if lane not in needed]
+            if not spare:
+                return None
+            source, target = min(((a, b) for a in spare for b in lanes), key=lambda p: abs(p[0] - p[1]))
+            return source, target
         return None
 
     def _crumb_swap(self):
@@ -914,7 +940,13 @@ class Bot:
 
     def _plan_swap(self, slack):
         """Start a strategic swap (brake, a Cookie's crumb, formation) when there is time for it."""
-        if self.plan is not None or slack < 120 or not strategy.can_swap():
+        if self.plan is not None or slack < 120:
+            return
+        pair = self._branch_swap()  # under the tree boss too: the one swap made while a boss is on
+        if pair and self._may_swap('branch swaps'):
+            self.plan = (*pair, 'branch swaps')
+            return
+        if not strategy.can_swap():
             return
         pair = self._crumb_swap()
         if pair:
@@ -926,6 +958,9 @@ class Bot:
             if pair:
                 self.plan = (*pair, 'brakes')
                 return
+        tree = state.enemies.boss is not None and state.enemies.boss.get('boss_type') == 'tree'
+        if tree:
+            return  # no formation swaps under the tree: they could take a bird from under a branch
         if self.skill.formation != 'none' and self.frame - self.last_formation >= self.skill.formation_every:
             self.last_formation = self.frame
             pair = strategy.best_formation_swap(self.skill.formation, dict(self.skill.lane_prefs))
@@ -960,9 +995,16 @@ class Bot:
         if cursor != b:
             return left if b < cursor else right
         self.plan = None
-        if strategy.can_swap():
+        if self._may_swap(reason):
             self.counts[reason] += 1
         return swap
+
+    @staticmethod
+    def _may_swap(reason):
+        """Can this swap be made now? Branch swaps also while the tree boss is on."""
+        if reason == 'branch swaps':
+            return state.game.momentum >= strategy.swap_cost()
+        return strategy.can_swap()
 
     def _swap_hurts(self, a, b):
         """Is a bird of lanes ``a`` or ``b`` stunned, scared or frozen (it cannot bounce)?"""
@@ -1003,7 +1045,7 @@ class Bot:
             self._plan_swap(slack_min)
         # A strategic swap goes on only while no bird will need the cursor before it ends
         if self.plan is not None and slack_min > self.skill.swap_slack + self._plan_travel():
-            if state.player.selected_lane is None and not strategy.can_swap():
+            if state.player.selected_lane is None and not self._may_swap(self.plan[2]):
                 self.plan = None
             else:
                 return self._swap_key()
