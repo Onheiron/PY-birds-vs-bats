@@ -16,7 +16,8 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 - MASTERY (FLOCK > MASTERY): every special bird has a goal; once met it may be a starting bird
   (FORMATIONS > START, LEFT / RIGHT on a lane): any common or uncommon, 3 rare at most, one epic or rarer.
 - SPECIAL CURSORS (FLOCK > CURSOR): Gust, Bouncy, Wide, Twin, Glitch, Egg. Each is unlocked by a
-  hard goal, bends the rules a little and bans a few cards or birds. Same leaderboards for all.
+  hard goal, bends the rules a little and bans a few cards or birds. Same leaderboards for all:
+  each cursor's score multiplier (x0.45 to x1, on the page) evens it out with the plain cursor.
 
 ## 2.7.5a1
 

@@ -134,7 +134,7 @@ def test_glitch_jumps_now_and_then():
         later(41)
         cursors.update()
         assert state.player.lane != 4
-        assert cursors.score_mult() == 1.5
+        assert cursors.score_mult() == float(cursors.cfg('score_mult'))
 
 
 def test_egg_cursor_eggs_fall_onto_its_lanes_and_end_at_the_start_line():

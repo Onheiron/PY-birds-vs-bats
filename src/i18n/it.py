@@ -628,7 +628,7 @@ STRINGS = {
     'Bounce near the start line: a sprint without fear. On it: a phoenix launch': 'Rimbalzo vicino alla partenza: scatto senza paura. Sulla linea: lancio da fenice',
     'Always three lanes wide; only the middle bird fires its power': "Sempre largo tre corsie; solo l'uccello al centro usa il potere",
     'A mirror cursor on the opposite lane: UP acts on both': 'Un cursore specchio sulla corsia opposta: SU agisce su entrambe',
-    'Jumps to a random lane now and then, without warning. Score x1.5': 'Ogni tanto salta su una corsia a caso, senza preavviso. Punteggio x1.5',
+    'Jumps to a random lane now and then, without warning': 'Ogni tanto salta su una corsia a caso, senza preavviso',
     "Enemies' eggs fall from the top onto the cursor's lanes, gone at the start line": "Le uova dei nemici cadono dall'alto sulle corsie del cursore, spariscono alla partenza",
     'Finish the game 3 times': 'Finisci il gioco 3 volte',
     'End a world from the fourth on without losing a bird': 'Finisci un mondo dal quarto in poi senza perdere uccelli',

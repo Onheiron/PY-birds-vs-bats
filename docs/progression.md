@@ -166,7 +166,9 @@ and goes (`upgrades.tree` in config.yml):
   `src/engine/cursors.py`): LEFT / RIGHT picks the cursor of the next runs
   among the unlocked ones, ENTER lists them all. Each bends the rules and bans
   what would double it; co-op and weekly challenges always use the plain one,
-  and every cursor shares the usual leaderboards (`score_mult` evens them out):
+  and every cursor shares the usual leaderboards: `score_mult` evens them out,
+  set so that the bot's mean score with each cursor matches the plain one's on
+  the same seeds (GUST and BOUNCY x0.6, WIDE and TWIN x0.45, GLITCH x0.65, EGG x1):
   - GUST (finish the game 3 times): a permanent tailwind (+1 rising, -1
     falling) on the cursor's lane and the two beside it. No Tailwind card, no
     Twisters.
@@ -182,7 +184,7 @@ and goes (`upgrades.tree` in config.yml):
   - TWIN (finish the game without a swap): a dim mirror cursor on the opposite
     lane (8 - lane); UP acts on both, swaps use the main cursor. No Wide Cursor.
   - GLITCH (finish the game with a Glitch alive): every 20-40 s the cursor jumps
-    to a random lane, no warning; score x1.5. No Glitch birds; the Wide Cursor
+    to a random lane, no warning. No Glitch birds; the Wide Cursor
     power-up lasts half as long.
   - EGG (open 200 eggs and finish the game): enemies' eggs appear at the top of
     the cursor's lane or one beside it, fall at the pace they would rise and are

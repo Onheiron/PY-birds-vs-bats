@@ -499,7 +499,7 @@ STRINGS = {
     'Bounce near the start line: a sprint without fear. On it: a phoenix launch': 'スタートライン付近で跳ね返すと恐れ知らずのダッシュ。ライン上ならフェニックス発射',
     'Always three lanes wide; only the middle bird fires its power': '常に3レーン幅。能力は中央の鳥だけ',
     'A mirror cursor on the opposite lane: UP acts on both': '反対側のレーンに鏡のカーソル：上は両方に効く',
-    'Jumps to a random lane now and then, without warning. Score x1.5': '時々予告なしにランダムなレーンへ跳ぶ。スコア x1.5',
+    'Jumps to a random lane now and then, without warning': '時々予告なしにランダムなレーンへ跳ぶ',
     "Enemies' eggs fall from the top onto the cursor's lanes, gone at the start line": '敵のタマゴが上からカーソルのレーンに落ち、スタートラインで消える',
     'Finish the game 3 times': 'ゲームを3回クリア',
     'End a world from the fourth on without losing a bird': '第4ワールド以降を鳥を失わずに終える',

@@ -1142,7 +1142,8 @@ online:
 cursors:
   # Special cursors (src/engine/cursors.py): chosen in FLOCK > CURSOR before a run, unlocked by
   # lifetime counters (unlock: {counter: at least}). bans: cards (ids) and birds that never come.
-  # score_mult: on every score of the run (same leaderboards as the plain cursor).
+  # score_mult: on every score of the run (same leaderboards as the plain cursor), set so that
+  # the bot's mean score with each cursor matches the plain cursor's on the same seeds.
   GUST:
     desc: "A permanent tailwind on the cursor's lane and the two beside it"
     unlock: {won: 3}
@@ -1150,7 +1151,7 @@ cursors:
     reach: 1
     up_bonus: 1
     down_penalty: 1
-    score_mult: 1.0
+    score_mult: 0.6
     bans: {cards: [tailwind], birds: [TWISTER]}
   BOUNCY:
     desc: "Bounce near the start line: a sprint without fear. On it: a phoenix launch"
@@ -1160,28 +1161,28 @@ cursors:
     sprint: 10
     sprint_seconds: 1.0
     boss_share: 0.05
-    score_mult: 1.0
+    score_mult: 0.6
     bans: {cards: [feather_brake, jet_stream, safety_net], phoenix: true}
   WIDE:
     desc: "Always three lanes wide; only the middle bird fires its power"
     unlock: {won: 1}
     unlock_desc: "Finish the game"
     lanes: 3
-    score_mult: 1.0
+    score_mult: 0.45
     bans: {cards: [wide_cursor]}
   TWIN:
     desc: "A mirror cursor on the opposite lane: UP acts on both"
     unlock: {won_swapless: 1}
     unlock_desc: "Finish the game without a swap"
-    score_mult: 1.0
+    score_mult: 0.45
     bans: {cards: [wide_cursor]}
   GLITCH:
-    desc: "Jumps to a random lane now and then, without warning. Score x1.5"
+    desc: "Jumps to a random lane now and then, without warning"
     unlock: {won_glitch: 1}
     unlock_desc: "Finish the game with a Glitch alive"
     jump_seconds: [20, 40]
     powerup_time: {wide_cursor: 0.5}
-    score_mult: 1.5
+    score_mult: 0.65
     bans: {birds: [GLITCH]}
   EGG:
     desc: "Enemies' eggs fall from the top onto the cursor's lanes, gone at the start line"

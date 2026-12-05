@@ -281,3 +281,15 @@ def test_the_music_always_starts_on(sim):
     assert defaults_file()['music_enabled'] is False
     save_manager.load_default_settings()
     assert state.settings.music_enabled is True  # off only for the session it was turned off in
+
+
+def test_long_page_lines_wrap_instead_of_being_cut():
+    from src.ui.layers.menus import _wrap_line
+    from src.ui.pages import flock_cursors_page
+
+    for line in flock_cursors_page()['lines'] + ['  an indented line that is much longer than the page is wide']:
+        parts = _wrap_line(line, 36)
+        assert all(len(part) <= 36 for part in parts)
+        assert ' '.join(' '.join(parts).split()) == ' '.join(line.split()), 'no word lost'
+        indent = len(line) - len(line.lstrip(' '))
+        assert all(part.startswith(' ' * indent) for part in parts)

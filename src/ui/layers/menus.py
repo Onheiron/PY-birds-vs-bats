@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from src.core import constants, state
 from src.engine import menus
 from src.entities.sprites import YELLOW
-from src.i18n import center, clip, pad, tr
+from src.i18n import center, clip, pad, tr, wrap
 from src.i18n import width as cells
 from src.ui import pages
 from src.ui.colors import MENU_ARROW_COLOR, MENU_BORDER_COLOR, MENU_NORMAL_COLOR, MENU_SELECTED_COLOR
@@ -133,6 +133,14 @@ def draw_box(fb, style, title, lines, selected, hint):
     _put_hint(fb, style, y + 1, hint)
 
 
+def _wrap_line(line, room):
+    """A page line in lines that fit ``room`` cells, its indent kept (coloured lines as they are)."""
+    if '\x1b[' in line or cells(line) <= room:
+        return [line]
+    indent = line[: len(line) - len(line.lstrip(' '))]
+    return [indent + part for part in wrap(line, max(4, room - len(indent)))]
+
+
 def draw_page(fb, style, content):
     """A text page (guide, Bird-Dex...), drawn wider than the menu it opens from."""
     page = pages.page(content)
@@ -147,6 +155,7 @@ def draw_page(fb, style, content):
     y = style.y
     inner = width - 2
     text_width = width - 4
+    lines = [part for line in lines for part in _wrap_line(line, text_width)]
 
     # Long pages scroll: show what fits above the bottom of the screen
     visible = max(4, TOTAL_HEIGHT - y - 7)
