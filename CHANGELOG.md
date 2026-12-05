@@ -13,6 +13,8 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
   easier than the end of the one before, hardest from its middle. Lower barrier HP.
 - World 1 reaches gear 6 (was 5), world 2 gear 8 (was 9): a smaller jump between them.
 - tools/crush_check.py: can one bird break an obstacle before it is crushed, level by level.
+- MASTERY (FLOCK > MASTERY): every special bird has a goal; once met it may be a starting bird
+  (FORMATIONS > START, LEFT / RIGHT on a lane): any common or uncommon, 3 rare at most, one epic or rarer.
 
 ## 2.7.5a1
 

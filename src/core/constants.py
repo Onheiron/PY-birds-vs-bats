@@ -27,6 +27,7 @@ SECTIONS = (
     'run_reward',
     'merchant',
     'unlocks',
+    'mastery',
     'online',
     'endless',
     'coop',

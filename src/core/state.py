@@ -475,6 +475,8 @@ def init(seed=None, flock=None):
         from src.engine import meta as meta_progression
 
         lanes = meta_progression.formation()
+        # The starting birds (mastered ones among them: src/engine/mastery.py), lanes or not
+        formation = meta_progression.start_flock() or formation
     if lanes:
         formation = lanes
     if flock:  # a weekly challenge's starting flock: the same for everyone

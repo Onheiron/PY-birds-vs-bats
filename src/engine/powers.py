@@ -112,6 +112,7 @@ def _wind_clockwork(bird_idx, amount):
     state.special.clockwork_charge[bird_idx] = newc
     if newc > 0:
         state.birds.speeds[bird_idx] = newc
+    events.emit('clockwork_charged', bird=bird_idx, before=cur, after=newc)
     events.emit('power_effect', bird=bird_idx, kind='YELLOW', effect='clockwork wound', count=1)
 
 
@@ -266,6 +267,7 @@ def _power_clockwork(bird_idx, _bird_lane=None):
     state.special.clockwork_charge[bird_idx] = newc
     if newc > 0:
         state.birds.speeds[bird_idx] = newc
+    events.emit('clockwork_charged', bird=bird_idx, before=cur, after=newc)
 
 
 def _power_stealth(bird_idx, bird_lane):

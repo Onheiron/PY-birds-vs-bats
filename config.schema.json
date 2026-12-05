@@ -4606,6 +4606,257 @@
       },
       "type": "object"
     },
+    "mastery": {
+      "properties": {
+        "birds": {
+          "properties": {
+            "BERSERK": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "CLOCKWORK": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "COOKIE": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "DINOSAUR": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "in_a_run": {
+                  "type": "boolean"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "FROSTY": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "GLITCH": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "GOLD": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "ORANGE": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "PATCHWORK": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "POISON": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "PURPLE": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "RAINBOW": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "in_a_run": {
+                  "type": "boolean"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "ROCK": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "STEALTH": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "TWISTER": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "WHITE": {
+              "properties": {
+                "desc": {
+                  "type": "string"
+                },
+                "need": {
+                  "type": "number"
+                },
+                "rarity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "limits": {
+          "properties": {
+            "rare": {
+              "type": "number"
+            },
+            "top": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
     "merchant": {
       "properties": {
         "extra": {

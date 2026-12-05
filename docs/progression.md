@@ -152,7 +152,16 @@ and goes (`upgrades.tree` in config.yml):
 - **Lanes** (no upgrade needed): TITLE > FLOCK > FORMATIONS > START sets the
   lane of every starting bird (ENTER picks a lane up, ENTER on another swaps
   them); RANDOM LANES puts them back in random lanes. Every run starts with
-  these birds (4 Yellow, 3 Red, 2 Blue).
+  these birds (4 Yellow, 3 Red, 2 Blue to begin with); LEFT / RIGHT on a lane
+  puts another bird there: Yellow, Red, Blue, or a **mastered** bird (below).
+- **Mastery** (FLOCK > MASTERY, `mastery` in config.yml, `src/engine/mastery.py`):
+  every special bird has a goal (fire 15 fully charged Purple shots, wind a
+  Clockwork on a low charge 150 times, bounce a Dinosaur 80 times in one
+  run...), counted over every run played or within one run. Once it is met the
+  bird may be a starting bird. The starting birds hold any number of common and
+  uncommon birds, at most 3 rare ones and at most one epic, legendary or
+  mythical one (White, Phoenix and Gold count as epic). The goals were set from
+  bot games; they may move.
 - **Formations** (Flock, 60 feathers): up to five more formations (NEW
   FORMATION), with any bird seen (LEFT / RIGHT on a lane; zombies never).
   They are the targets of the auto-formation: in play ENTER ([Y] on a

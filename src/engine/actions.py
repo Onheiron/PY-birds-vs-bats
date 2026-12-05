@@ -334,6 +334,7 @@ def _bounce_bird_up(bird_idx):
         elif charge == 0:
             state.special.clockwork_charge[bird_idx] = 1
             state.birds.speeds[bird_idx] = 1
+            events.emit('clockwork_charged', bird=bird_idx, before=0, after=1)
 
 
 def _handle_dinosaur_bounce(bird_idx):
@@ -348,6 +349,7 @@ def _handle_dinosaur_bounce(bird_idx):
             state.birds.speeds[bird_idx] = bird_types.get_default_speed('DINOSAUR')
             state.special.dinosaur_up_presses[bird_idx] = 0
             reset_bird_power(bird_idx)
+            events.emit('dinosaur_bounced', bird=bird_idx)
         else:
             state.birds.speeds[bird_idx] = max(1, state.birds.speeds[bird_idx] - 1)
 

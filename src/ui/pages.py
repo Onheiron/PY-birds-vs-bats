@@ -189,6 +189,8 @@ def page(content_type):
         return feathers_page()
     if content_type == 'flock_birds':
         return flock_birds_page()
+    if content_type == 'flock_mastery':
+        return flock_mastery_page()
     if content_type == 'board_challenge':
         return challenge_board_page()
     if content_type.startswith('board_'):
@@ -349,3 +351,24 @@ def flock_birds_page():
         row = names[i : i + 3]
         lines.append('  '.join(f"{(n.title() if n in found else '???'):<10}" for n in row).rstrip())
     return {'title': 'BIRDS', 'lines': lines}
+
+
+def flock_mastery_page():
+    """TITLE > FLOCK > MASTERY: the goal of every special bird, to start a run with it."""
+    from src.engine import mastery, meta
+
+    lim = mastery.limits()
+    lines = [
+        'Mastered birds may be starting birds (FORMATIONS > START):',
+        f"any common or uncommon, {lim['rare']} rare at most, one epic or rarer.",
+    ]
+    prof = meta.profile() or {}
+    counters = meta.lifetime_with_run() if meta.profile() is not None else {}
+    for name, goal in mastery.goals().items():
+        have, need = mastery.progress(name, counters)
+        if goal.get('in_a_run'):  # the best run so far
+            key = mastery.counter(name)
+            have = max(prof.get('lifetime', {}).get(key, 0), (state.meta.run or {}).get(key, 0))
+        status = 'mastered' if mastery.mastered(name) else f'{min(have, need)}/{need}'
+        lines += ['', f"{name.title()} ({goal.get('rarity', '')}): {status}", mastery.describe(name)]
+    return {'title': 'MASTERY', 'lines': lines}

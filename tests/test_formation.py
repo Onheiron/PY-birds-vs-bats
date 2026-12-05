@@ -102,7 +102,7 @@ def test_the_pause_menu_chooses_the_formation():
         assert meta.selected_formation() == 0
 
 
-def test_more_formations_need_the_upgrade_and_the_first_keeps_the_starting_birds():
+def test_more_formations_need_the_upgrade_and_the_first_takes_only_mastered_birds():
     with Simulation(seed=5, key_rate=0) as sim:
         state = sim.state
         state.meta.profile = meta.new_profile()
@@ -115,6 +115,11 @@ def test_more_formations_need_the_upgrade_and_the_first_keeps_the_starting_birds
         menus._lane_change(0, 1)
         assert meta.formations()[1][0] != meta.default_flock()[0]
         menus._editing['index'] = 0
-        menus._lane_change(0, 1)  # the first: only the starting birds, moved with ENTER
-        assert meta.formations()[0] == meta.default_flock()
+        for _ in range(6):  # the first: only Yellow, Red, Blue and the mastered birds
+            menus._lane_change(0, 1)
+            assert meta.formations()[0][0] in ('YELLOW', 'RED', 'BLUE')
+        state.meta.profile['mastered'] = ['ROCK']
+        while meta.formations()[0][0] != 'ROCK':
+            menus._lane_change(0, 1)
+        assert meta.formations()[0][1:] == meta.default_flock()[1:]
         assert get_bird_type_by_color(state.birds.colors[0]) in meta.default_flock()

@@ -32,6 +32,11 @@ Events and their fields:
   choice_made       offer, card
   card_picked       card
   pact_made         pact
+  clockwork_charged bird, before, after (a Clockwork's charge went up)
+  dinosaur_bounced  bird
+  floor_saved       bird (a bird reaching the floor bounced back: floor_save)
+  rainbow_wrapped   bird (a Rainbow went from the floor to the ceiling)
+  bird_mastered     bird (its mastery goal met: it may be a starting bird)
 """
 
 from collections import defaultdict

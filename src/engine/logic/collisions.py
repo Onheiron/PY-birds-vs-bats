@@ -101,6 +101,7 @@ def check_bird_floor_collision():
             if charge > 0:
                 # Warp to ceiling, keep going down
                 state.birds.y[i] = 2
+                events.emit('rainbow_wrapped', bird=i)
                 # Keep vy=1 (going down) - continues through the warp
                 continue
             # No charge - RAINBOW dies (handled below)
@@ -115,6 +116,7 @@ def check_bird_floor_collision():
             state.birds.y[i] = constants.layout.starting_line
             set_ball_vy(i, -1)
             reset_bird_power(i)
+            events.emit('floor_saved', bird=i)
             continue
 
         # Bird dies (a zombie a necromancer raised was never yours: no life lost)

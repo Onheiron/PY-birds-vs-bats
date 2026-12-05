@@ -318,14 +318,18 @@ def _lane_enter(lane):
 
 
 def _lane_change(lane, delta):
-    """LEFT / RIGHT on a lane: another bird there (not in the first: the starting birds)."""
-    from src.engine import meta
+    """LEFT / RIGHT on a lane: another bird there. In the first (the starting birds) only the
+    birds mastered, within the limits (src/engine/mastery.py)."""
+    from src.engine import mastery, meta
 
-    if _editing['index'] == 0:
-        notify('The starting birds: move them with ENTER. Other birds in the other formations', title='Start')
-        return
     birds = _formation_list()
-    options = meta.formation_choices()
+    if _editing['index'] == 0:
+        options = mastery.start_choices(birds, lane)
+        if len(options) <= 1:
+            notify('Master a bird to start with it: FLOCK > MASTERY', title='Start')
+            return
+    else:
+        options = meta.formation_choices()
     current = options.index(birds[lane]) if birds[lane] in options else 0
     birds[lane] = options[(current + delta) % len(options)]
     _save_formation(birds)
@@ -343,7 +347,7 @@ def _random_lanes():
 
 def _lane_value(lane, bird):
     mark = '◆ ' if _picked_lane['lane'] == lane else ''
-    return f"{mark}{str(bird).title()}{' ↔' if _editing['index'] else ''}"
+    return f"{mark}{str(bird).title()} ↔"
 
 
 def _delete_formation():
@@ -465,6 +469,7 @@ def _flock_meta_items():
         Item('UPGRADES', value=_gold_text, opens='upgrades'),
         Item('FEATHERS', opens='page_feathers'),
         Item('BIRDS', opens='page_flock_birds'),
+        Item('MASTERY', opens='page_flock_mastery'),
         _back_item(),
     ]
 
@@ -1216,6 +1221,7 @@ SCREENS = {
         Screen('flock_meta', 'FLOCK', _flock_meta_items, hint='select'),
         _page('page_feathers', 'feathers'),
         _page('page_flock_birds', 'flock_birds'),
+        _page('page_flock_mastery', 'flock_mastery'),
         Screen('leaderboards', 'LEADERBOARDS', _leaderboard_items, hint='select'),
         *[_page(f'leaderboard_{period}', f'board_{period}') for period in ('week', 'month', 'all')],
         Screen('achievements', 'ACHIEVEMENTS', _achievements_items, hint='select'),

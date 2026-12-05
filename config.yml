@@ -1132,6 +1132,33 @@ online:
     # The Realtime Database (the network test, then online co-op: src/services/nettest.py)
     rtdb_url: https://birds-vs-bats-default-rtdb.europe-west1.firebasedatabase.app
 
+# Mastery (src/engine/mastery.py): a special bird may be one of the starting birds
+# (FLOCK > FORMATIONS > START, LEFT / RIGHT on a lane) once its goal is met. Yellow, Red
+# and Blue always may; a Zombie never. need: the count to reach; in_a_run: within one run
+# (else over every run played). rarity: as the bird's egg (evolutions count as epic).
+# The starting birds may hold any number of common and uncommon birds, at most
+# limits.rare rare ones and at most limits.top of the epic, legendary and mythical ones
+# together.
+mastery:
+  limits: {rare: 3, top: 1}
+  birds:
+    PATCHWORK: {rarity: common,    need: 150, desc: "Fire {n} Red shots with a Patchwork beside the Red"}
+    PURPLE:    {rarity: uncommon,  need: 15, desc: "Fire {n} fully charged Purple shots"}
+    FROSTY:    {rarity: uncommon,  need: 25, desc: "Freeze {n} enemies with a Frosty's frost wave"}
+    POISON:    {rarity: uncommon,  need: 5000, desc: "Deal {n} poison damage"}
+    BERSERK:   {rarity: uncommon,  need: 2000, desc: "Deal {n} bleed damage"}
+    ROCK:      {rarity: uncommon,  need: 30, desc: "Hit {n} times with a Rock at full inertia (3 UPs)"}
+    COOKIE:    {rarity: rare,      need: 20, desc: "Have {n} Cookie crumbs picked up by other birds"}
+    TWISTER:   {rarity: rare,      need: 50000, desc: "Deal {n} impact damage under a Twister's tailwind"}
+    CLOCKWORK: {rarity: epic,      need: 150, desc: "Wind a Clockwork {n} times on a low charge (yellow light)"}
+    STEALTH:   {rarity: epic,      need: 30, desc: "Kill {n} bats with a solid Stealth"}
+    WHITE:     {rarity: epic,      need: 300, desc: "Bounce 3 birds or more with one White power, {n} times"}
+    ORANGE:    {rarity: epic,      need: 20, desc: "Kill {n} elite bats with a Phoenix"}
+    GOLD:      {rarity: epic,      need: 5, desc: "End {n} worlds with a Gold alive"}
+    DINOSAUR:  {rarity: legendary, need: 80, in_a_run: true, desc: "Bounce a Dinosaur {n} times in one run"}
+    GLITCH:    {rarity: legendary, need: 8, desc: "A Glitch survives the floor {n} times"}
+    RAINBOW:   {rarity: mythical,  need: 10, in_a_run: true, desc: "A Rainbow wraps from the floor {n} times in one run"}
+
 # Difficulties that must be earned (goals over every run played, as achievements)
 unlocks:
   SURVIVAL:  {desc: "Reach the fourth world on ADVENTURE", all: {adventure_world4: 1}}

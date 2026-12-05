@@ -61,6 +61,16 @@ RUN_COUNTERS = (
 )
 # Lifetime counters that keep the best run instead of adding up
 BEST_COUNTERS = ('level', 'score', 'max_gear')
+
+
+def _best(name):
+    """Does this lifetime counter keep the best run (else it adds up)? Mastery goals within
+    one run too (src/engine/mastery.py)."""
+    from src.engine import mastery
+
+    return name in BEST_COUNTERS or name in mastery.best_counters()
+
+
 # Difficulty indexes (state.settings.difficulty): PEACEFUL, ADVENTURE, SURVIVAL, LEGENDARY
 SURVIVAL, LEGENDARY = 2, 3
 
@@ -121,7 +131,7 @@ def end_run(save=True):
     prof = meta.profile
     life = prof.setdefault('lifetime', {})
     for name, value in meta.run.items():
-        if name in BEST_COUNTERS:
+        if _best(name):
             life[name] = max(life.get(name, 0), value)
         else:
             life[name] = life.get(name, 0) + value
@@ -237,6 +247,13 @@ def _is_start_flock(birds):
     return birds is not None and len(birds) == constants.layout.num_balls and sorted(birds) == sorted(default_flock())
 
 
+def _valid_start(birds, prof=None):
+    """Can these be the starting birds: the default ones, or mastered birds within the limits?"""
+    from src.engine import mastery
+
+    return _is_start_flock(birds) or mastery.valid_start([str(b) for b in birds or []], prof)
+
+
 def formations(prof=None, store=False):
     """The player's formations (profile['formations']): the first holds the starting birds
     (their lanes), the others any birds seen, the targets of the auto-formation. A profile of
@@ -255,7 +272,7 @@ def formations(prof=None, store=False):
             prof.pop('formation', None)
             prof['formations'] = found
             prof['formation_random'] = not old  # no lanes set: random lanes, as before
-    if not _is_start_flock(found[0]):
+    if not _valid_start(found[0], prof):
         found[0] = default_flock()
     return found
 
@@ -275,6 +292,14 @@ def formation():
     if state.meta.profile is None:
         return None
     return None if formation_random() else list(formations()[0])
+
+
+def start_flock():
+    """The starting birds (the first formation: mastered birds may be among them), or None
+    without a profile (the default flock)."""
+    if state.meta.profile is None:
+        return None
+    return list(formations()[0])
 
 
 def formation_name(index):
@@ -336,7 +361,7 @@ def lifetime_with_run():
     run = state.meta.run or {}
     if not state.meta.finished:
         for name, value in run.items():
-            life[name] = max(life.get(name, 0), value) if name in BEST_COUNTERS else life.get(name, 0) + value
+            life[name] = max(life.get(name, 0), value) if _best(name) else life.get(name, 0) + value
     life['runs'] = profile().get('runs', 0) + (0 if state.meta.finished else 1)
     life['boss_kinds'] = len(profile().get('boss_kinds', []))
     life['birds_discovered'] = _birds_discovered()
@@ -491,13 +516,19 @@ _HANDLERS = {
 
 
 def subscribe():
+    from src.engine import mastery
+
     for name, handler in _HANDLERS.items():
         events.on(name, handler)
+    mastery.subscribe()
 
 
 def unsubscribe():
+    from src.engine import mastery
+
     for name, handler in _HANDLERS.items():
         events.off(name, handler)
+    mastery.unsubscribe()
 
 
 # ---------------------------------------------------------------------- upgrades
