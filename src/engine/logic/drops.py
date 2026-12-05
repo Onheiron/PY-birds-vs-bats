@@ -35,5 +35,9 @@ def drop_loot(loot, source):
             loot['rarity'] = upgrade_rarity(loot.get('rarity', 'common'), 1)
     if source == 'boss':
         loot['still'] = True  # a boss's eggs stay where they fall (behind its falling body) for the usual time
+    if loot['type'] == 'egg':
+        from src.engine import cursors
+
+        cursors.place_egg(loot)  # EGG cursor: from the top of the cursor's lanes
     state.items.loot_items.append(loot)
     events.emit('loot_dropped', loot=loot, source=source)

@@ -191,6 +191,8 @@ def page(content_type):
         return flock_birds_page()
     if content_type == 'flock_mastery':
         return flock_mastery_page()
+    if content_type == 'flock_cursors':
+        return flock_cursors_page()
     if content_type == 'board_challenge':
         return challenge_board_page()
     if content_type.startswith('board_'):
@@ -372,3 +374,30 @@ def flock_mastery_page():
         status = 'mastered' if mastery.mastered(name) else f'{min(have, need)}/{need}'
         lines += ['', f"{name.title()} ({goal.get('rarity', '')}): {status}", mastery.describe(name)]
     return {'title': 'MASTERY', 'lines': lines}
+
+
+def flock_cursors_page():
+    """TITLE > FLOCK > CURSOR (ENTER): every special cursor, what it does, what it bans, its unlock."""
+    from src import i18n
+    from src.engine import cursors
+
+    lines = [
+        'LEFT / RIGHT on CURSOR picks the cursor of your next runs.',
+        'Not in co-op or weekly challenges. Same leaderboards for all.',
+    ]
+    for name, entry in cursors.catalog().items():
+        status = 'unlocked' if cursors.unlocked(name) else 'locked'
+        lines += ['', f'{i18n.tr(name.title())}: {status}', str(entry.get('desc', ''))]
+        bans = cursors.bans_of(name)
+        banned = [cursors.card_name(c) for c in bans.get('cards', []) or []]
+        banned += [str(b).title() for b in bans.get('birds', []) or []]
+        if bans.get('phoenix'):
+            banned.append('Phoenix')
+        if banned:
+            lines.append('Not with: ' + ', '.join(i18n.tr(b) for b in banned))
+        mult = float(entry.get('score_mult', 1.0))
+        if mult != 1.0:
+            lines.append(f'Score x{mult:g}')
+        if not cursors.unlocked(name):
+            lines.append('Unlock: ' + i18n.tr(str(entry.get('unlock_desc', ''))))
+    return {'title': 'CURSOR', 'lines': lines}

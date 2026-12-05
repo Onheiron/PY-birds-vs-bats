@@ -15,6 +15,8 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 - tools/crush_check.py: can one bird break an obstacle before it is crushed, level by level.
 - MASTERY (FLOCK > MASTERY): every special bird has a goal; once met it may be a starting bird
   (FORMATIONS > START, LEFT / RIGHT on a lane): any common or uncommon, 3 rare at most, one epic or rarer.
+- SPECIAL CURSORS (FLOCK > CURSOR): Gust, Bouncy, Wide, Twin, Glitch, Egg. Each is unlocked by a
+  hard goal, bends the rules a little and bans a few cards or birds. Same leaderboards for all.
 
 ## 2.7.5a1
 

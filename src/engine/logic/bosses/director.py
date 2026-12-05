@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from src.core import constants, state
-from src.engine import bird_kinds, stats
+from src.engine import bird_kinds, cursors, stats
 from src.engine.birds import reset_bird_power, scare_bird_ticks, set_ball_vy, stun_bird
 from src.engine.logic import afflictions
 from src.engine.logic.bosses.basic import spawn_basic_boss, update_basic_boss
@@ -207,7 +207,11 @@ def check_bird_boss_collision():
             damage = max(1, damage - armor_reduction * hp_scale())
             afflictions.try_afflict(i, boss, is_boss=True)
 
-        if bird_color == ORANGE:
+        if cursors.launched(i):
+            # BOUNCY cursor: a launched bird takes a share of the boss's max HP, then bounces off
+            cursors.land(i)
+            damage = max(damage, int(boss.get('max_hp', boss['hp']) * cursors.boss_share()))
+        elif bird_color == ORANGE:
             # The Phoenix crashes into the boss: a share of its max HP, then it is an egg again
             share = float(getattr(constants.orange, 'boss_crash_pct', 0.10))
             top = boss.get('max_hp', boss['hp'])
@@ -288,8 +292,8 @@ def check_bird_meteor_collision():
             # Hit meteor!
             damage = calculate_bird_damage(i, 'obstacle')
 
-            if bird_color == ORANGE:
-                meteor['hp'] = 0  # Orange destroys meteor
+            if bird_color == ORANGE or cursors.launched(i):
+                meteor['hp'] = 0  # Orange (and a BOUNCY launch) destroys meteor
             else:
                 meteor['hp'] = meteor.get('hp', 1) - damage
                 award_damage_xp(i, damage)

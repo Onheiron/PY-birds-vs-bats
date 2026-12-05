@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 
 from src.core import state
-from src.engine import choices, enemy_stats, events, hazards, stats, synergies
+from src.engine import choices, cursors, enemy_stats, events, hazards, stats, synergies
 from src.engine.bat_ai import update_bat_positions
 from src.engine.glitch import update_glitch_chaos
 from src.engine.logic import afflictions, bat_abilities
@@ -187,6 +187,7 @@ SYSTEMS = (
     System('enemy afflictions', Phase.EFFECTS, afflictions.update),
     System('purple charging', Phase.EFFECTS, update_purple_charging),
     System('portals', Phase.EFFECTS, update_portals),
+    System('special cursor', Phase.EFFECTS, cursors.update),
     System('despawn', Phase.CLEANUP, despawn_old_entities),
     System('orange eggs', Phase.CLEANUP, restore_orange_eggs),
     System('boss outcome', Phase.CLEANUP, _BossWatch()),

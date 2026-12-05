@@ -3,7 +3,7 @@
 import random
 
 from src.core import constants, state
-from src.engine import clock, events, stats, synergies
+from src.engine import clock, cursors, events, stats, synergies
 from src.engine.birds import (
     check_pending_transforms,
     get_affected_lanes,
@@ -259,7 +259,7 @@ def handle_bounce(falling_only=False):
             if state.birds.vy[bird_idx] == 1:
                 _bounce_bird_up(bird_idx)
             # Bird moving up - activate power (unless powers have their own button)
-            elif state.birds.vy[bird_idx] == -1 and not state.settings.power_button:
+            elif state.birds.vy[bird_idx] == -1 and not state.settings.power_button and cursors.fires_power(lane):
                 activate_bird_power(bird_idx)
 
 
@@ -275,7 +275,7 @@ def handle_power():
             special = state.special
             if bird_idx in special.scared_birds or bird_idx in special.stunned_birds:
                 continue
-            if bird_idx in special.frozen_birds:
+            if bird_idx in special.frozen_birds or not cursors.fires_power(lane):
                 continue
             activate_bird_power(bird_idx)
 
@@ -319,6 +319,7 @@ def _bounce_bird_up(bird_idx):
         if random.random() < constants.glitch.bounce_ignore_chance:
             return
 
+    cursors.bounced(bird_idx)  # BOUNCY cursor: its zone (before the bird turns)
     set_ball_vy(bird_idx, -1)
     reset_bird_power(bird_idx)
     sprint = stats.bird(bird_idx, 'bounce_sprint')

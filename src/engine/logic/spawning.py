@@ -246,6 +246,8 @@ def despawn_old_entities():
     egg_despawn = getattr(constants.loot, 'egg_despawn_time', loot_despawn) + stats.flock('egg_time')
     for loot in state.items.loot_items[:]:
         lasts = egg_despawn if loot.get('type') == 'egg' and not loot.get('still') else loot_despawn
+        if loot.get('falls'):
+            lasts = float('inf')  # EGG cursor: gone at the start line only
         if now - loot.get('spawn_ts', now) > lasts or loot.get('y_pos', 0) < 0:
             events.emit('loot_expired', loot=loot)  # gone untaken (timed out or flown off the top)
             # Orange eggs kill their bird when they despawn (not woken in time)

@@ -470,8 +470,31 @@ def _flock_meta_items():
         Item('FEATHERS', opens='page_feathers'),
         Item('BIRDS', opens='page_flock_birds'),
         Item('MASTERY', opens='page_flock_mastery'),
+        Item('CURSOR', 'option', _cursor_name, opens='page_flock_cursors', on_change=_cycle_cursor),
         _back_item(),
     ]
+
+
+def _cursor_name():
+    from src.engine import cursors
+
+    return cursors.chosen().title()
+
+
+def _cycle_cursor(delta=1):
+    """LEFT / RIGHT on FLOCK > CURSOR: the next unlocked cursor (the next runs start with it)."""
+    from src.engine import cursors, meta
+
+    prof = meta.profile()
+    if prof is None:
+        return
+    found = [name for name in cursors.names() if cursors.unlocked(name)]
+    if len(found) <= 1:
+        notify('Unlock a cursor first: ENTER shows how', title='Cursor')
+        return
+    index = found.index(cursors.chosen()) if cursors.chosen() in found else 0
+    prof['cursor'] = found[(index + delta) % len(found)]
+    save_manager.save_profile(prof)
 
 
 _board = {'mode': 'normal'}
@@ -1222,6 +1245,7 @@ SCREENS = {
         _page('page_feathers', 'feathers'),
         _page('page_flock_birds', 'flock_birds'),
         _page('page_flock_mastery', 'flock_mastery'),
+        _page('page_flock_cursors', 'flock_cursors'),
         Screen('leaderboards', 'LEADERBOARDS', _leaderboard_items, hint='select'),
         *[_page(f'leaderboard_{period}', f'board_{period}') for period in ('week', 'month', 'all')],
         Screen('achievements', 'ACHIEVEMENTS', _achievements_items, hint='select'),

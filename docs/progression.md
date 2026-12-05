@@ -162,6 +162,33 @@ and goes (`upgrades.tree` in config.yml):
   uncommon birds, at most 3 rare ones and at most one epic, legendary or
   mythical one (White, Phoenix and Gold count as epic). The goals were set from
   bot games; they may move.
+- **Special cursors** (FLOCK > CURSOR, `cursors` in config.yml,
+  `src/engine/cursors.py`): LEFT / RIGHT picks the cursor of the next runs
+  among the unlocked ones, ENTER lists them all. Each bends the rules and bans
+  what would double it; co-op and weekly challenges always use the plain one,
+  and every cursor shares the usual leaderboards (`score_mult` evens them out):
+  - GUST (finish the game 3 times): a permanent tailwind (+1 rising, -1
+    falling) on the cursor's lane and the two beside it. No Tailwind card, no
+    Twisters.
+  - BOUNCY (end a world from the fourth on without losing a bird): a falling
+    bird bounced within 2 rows of the start line (marked at the sides) sprints
+    (+10 speed for 1 s) and fears nothing meanwhile; bounced right on the start
+    line it is launched like a phoenix: until the ceiling it breaks every bat,
+    obstacle and meteor it meets; a boss loses 5% of its max HP and the bird
+    bounces off. No Phoenix (Red does not evolve), no Feather Brake, Updraft or
+    Safety Net cards.
+  - WIDE (finish the game): always three lanes; UP bounces the falling birds of
+    all three, only the middle one fires its power. No Wide Cursor card.
+  - TWIN (finish the game without a swap): a dim mirror cursor on the opposite
+    lane (8 - lane); UP acts on both, swaps use the main cursor. No Wide Cursor.
+  - GLITCH (finish the game with a Glitch alive): every 20-40 s the cursor jumps
+    to a random lane, no warning; score x1.5. No Glitch birds; the Wide Cursor
+    power-up lasts half as long.
+  - EGG (open 200 eggs and finish the game): enemies' eggs appear at the top of
+    the cursor's lane or one beside it, fall at the pace they would rise and are
+    gone at the start line (no timer). No Wide Wings or Lucky Nest.
+  Banned birds among the starting ones start as Yellows. The cursor is part of
+  the profile: replays and online verification carry it.
 - **Formations** (Flock, 60 feathers): up to five more formations (NEW
   FORMATION), with any bird seen (LEFT / RIGHT on a lane; zombies never).
   They are the targets of the auto-formation: in play ENTER ([Y] on a

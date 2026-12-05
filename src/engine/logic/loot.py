@@ -236,6 +236,9 @@ def _apply_timed_power(name, loot_type):
     setattr(powerups, f'{name}_active', True)
     table_name, keys, defaults, fallbacks = spec['seconds']
     seconds = _tiered(section, table_name, tier, keys, defaults, fallbacks) * stats.duration_mult()
+    from src.engine import cursors
+
+    seconds *= cursors.powerup_time(name)  # GLITCH cursor: a shorter wide cursor
     setattr(powerups, f'{name}_until', clock.now() + seconds)
     for attr, (table_name, keys, defaults, fallbacks) in spec['values'].items():
         setattr(powerups, attr, _tiered(section, table_name, tier, keys, defaults, fallbacks))

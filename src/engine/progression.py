@@ -239,7 +239,9 @@ def add_score(amount, by_bird=None):
     """
     amt = float(amount)
     prestige = compute_prestige()
-    score_amount = amt * prestige * flock_bonus()[0]
+    from src.engine import cursors
+
+    score_amount = amt * prestige * flock_bonus()[0] * cursors.score_mult()
 
     state.game.score += score_amount * 0.2
 

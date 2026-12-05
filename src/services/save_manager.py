@@ -636,6 +636,8 @@ def _build_game_dict():
         'ranked': getattr(state.game, 'ranked', 'solo'),
         'challenge': getattr(state.game, 'challenge', None),
         'challenge_rules': dict(getattr(state.game, 'challenge_rules', None) or {}),
+        'cursor': getattr(state.game, 'cursor', 'NORMAL'),
+        'cursor_jump_at': getattr(state.game, 'cursor_jump_at', None),
         'game_time': clock.now(),
     }
 
@@ -797,6 +799,8 @@ def _restore_game_state(data):
         'ranked',
         'challenge',
         'challenge_rules',
+        'cursor',
+        'cursor_jump_at',
     ]:
         if key in data:
             setattr(state.game, key, data[key])

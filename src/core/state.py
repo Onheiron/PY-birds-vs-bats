@@ -59,6 +59,8 @@ def _new_special():
         dive_fall_boosts={},
         # Bounce sprint: bird -> game time when it ends
         sprint_until={},
+        cursor_boost_until={},  # BOUNCY cursor: bird -> game time its sprint (and no fear) ends
+        cursor_launched={},  # BOUNCY cursor: birds launched like a phoenix (until the ceiling)
         # Dinosaur
         dinosaur_up_presses={},
         # Scared birds
@@ -239,6 +241,8 @@ def _new_game():
         finale=False,  # the end of the sixth world was reached (the ENDLESS / FINISH choice offered)
         won=False,  # finished at the end of the sixth world
         ranked='solo',  # its leaderboards: 'solo', 'coop' (two players all along) or None (players changed)
+        cursor='NORMAL',  # the special cursor of this run (src/engine/cursors.py)
+        cursor_jump_at=None,  # GLITCH cursor: game time of its next jump
     )
 
 
@@ -479,6 +483,11 @@ def init(seed=None, flock=None):
         formation = meta_progression.start_flock() or formation
     if lanes:
         formation = lanes
+    if meta.profile is not None:
+        from src.engine import cursors
+
+        game.cursor = cursors.chosen()
+        formation = cursors.start_flock(formation, game.cursor)  # its banned birds: Yellows
     if flock:  # a weekly challenge's starting flock: the same for everyone
         formation = list(flock)[:num_birds] + [BirdType.YELLOW] * (num_birds - len(flock))
 

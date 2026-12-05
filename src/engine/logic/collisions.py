@@ -3,7 +3,7 @@
 import random
 
 from src.core import constants, state
-from src.engine import bird_kinds, clock, enemy_stats, events, hazards, stats
+from src.engine import bird_kinds, clock, cursors, enemy_stats, events, hazards, stats
 from src.engine.birds import check_pending_transforms, reset_bird_power, scare_bird, set_ball_vy, stun_bird
 from src.engine.logic import afflictions, bat_abilities
 from src.engine.logic.damage import calculate_bird_damage, handle_bat_death
@@ -52,6 +52,7 @@ def check_bird_ceiling_bounce():
         if state.birds.lost[i]:
             continue
         if state.birds.y[i] <= 1:
+            cursors.land(i)  # BOUNCY cursor: a launch ends at the ceiling
             # ORANGE special: goes to dormant state
             if state.birds.colors[i] == ORANGE:
                 phoenix_to_egg(i)
@@ -179,7 +180,7 @@ def check_bird_obstacle_collision():
             if flower and flower.get('active') and flower.get('frame', 0) >= FLOWER_MATURE_FRAME:
                 apply_flower_collision_effect(flower, i)
 
-            if bird_color == ORANGE:
+            if bird_color == ORANGE or cursors.launched(i):  # BOUNCY cursor's launch too
                 obs['hp'] = 0
             else:
                 obs['hp'] -= enemy_stats.mitigate(
@@ -294,10 +295,11 @@ def check_bird_bat_collision():
                 events.emit('power_effect', bird=i, kind='BLUE', effect='sprint hits', count=1)
 
             # Defences and armor (armor is lowered by FROZEN/BLEEDING debuffs)
-            if bird_color != ORANGE:
+            launched = cursors.launched(i)  # BOUNCY cursor: launched like a phoenix
+            if bird_color != ORANGE and not launched:
                 damage = enemy_stats.mitigate(bat, damage, 'contact', bird=i, armor_cut=afflictions.armor_cut(bat))
 
-            if bird_color == ORANGE:
+            if bird_color == ORANGE or launched:
                 bat['hp'] = 0
             else:
                 bat['hp'] -= damage

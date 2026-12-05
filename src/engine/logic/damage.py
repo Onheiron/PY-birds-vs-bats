@@ -29,6 +29,9 @@ def active_speed_boost(bird_idx):
         boost += rock.rise_speed(bird_idx)  # a Rock's inertia
         if state.powerups.tailwind_active:
             boost += max(0, state.powerups.tailwind_up_bonus)
+        from src.engine import cursors
+
+        boost += cursors.gust(bird_idx)[0] + cursors.boost(bird_idx)  # GUST and BOUNCY cursors
         boost += twister_wind(bird_idx)  # a Twister's tailwind on its lane: faster, so harder
     return max(0.0, boost)
 

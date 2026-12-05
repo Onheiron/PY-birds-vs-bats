@@ -4,7 +4,7 @@ import math
 import random
 
 from src.core import constants, state
-from src.engine import clock, enemy_stats, hazards, stats, synergies
+from src.engine import clock, cursors, enemy_stats, hazards, stats, synergies
 from src.engine.birds import reset_bird_power, set_ball_vy
 from src.engine.logic import rock
 from src.entities.sprites import CLOCKWORK, GLITCH, GOLD, OBSTACLE_SPRITE_T1, OBSTACLE_SPRITES, ROCK, STEALTH
@@ -89,6 +89,8 @@ def update_bird_positions():
                 current_speed += (stats.bird(i, 'bounce_sprint') + synergies.blue_sprint(i)) / 10
             if state.special.berserk_boosted.get(i, 0) > clock.now():  # Berserk's frenzy
                 current_speed += getattr(constants.berserk, 'sprint_speed', 5) / 10
+            if state.special.cursor_boost_until:
+                current_speed += cursors.boost(i)  # BOUNCY cursor's sprint
         else:
             current_speed += stats.bird(i, 'fall_speed_bonus') / 10
 
@@ -131,6 +133,13 @@ def update_bird_positions():
                 current_speed = min(6, current_speed + up_bonus)
             elif state.birds.vy[i] == 1 and down_pen > 0:
                 current_speed = max(1, current_speed - down_pen)
+
+        # GUST cursor: a tailwind on the cursor's lanes, for good
+        gust_up, gust_down = cursors.gust(i)
+        if state.birds.vy[i] == -1 and gust_up > 0:
+            current_speed = min(6, current_speed + gust_up)
+        elif state.birds.vy[i] == 1 and gust_down > 0:
+            current_speed = max(1, current_speed - gust_down)
 
         # Apply TWISTER local tailwind (affects only birds in specific lanes)
 
@@ -341,6 +350,16 @@ def update_loot_positions():
     rarity_cfg = getattr(loot_cfg, 'egg_rise_by_rarity', None)
     rarity_cfg = rarity_cfg if isinstance(rarity_cfg, dict) else vars(rarity_cfg) if rarity_cfg else {}
     for loot in state.items.loot_items:
+        if loot.get('falls'):  # EGG cursor: it falls at the same pace, gone at the start line
+            factor = float(rarity_cfg.get(loot.get('rarity', 'common'), 1.0))
+            ticks = max(1, int(round(seconds * factor / constants.timing.base_sleep)))
+            loot['rise'] = loot.get('rise', 0) + 1
+            if loot['rise'] >= ticks:
+                loot['rise'] = 0
+                loot['y_pos'] += 1
+                if loot['y_pos'] >= constants.layout.starting_line:
+                    loot['y_pos'] = -1  # gone (logic/spawning.py)
+            continue
         if loot.get('type') == 'egg' and not loot.get('still'):
             factor = float(rarity_cfg.get(loot.get('rarity', 'common'), 1.0))
             ticks = max(1, int(round(seconds * factor / constants.timing.base_sleep)))

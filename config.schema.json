@@ -3485,6 +3485,262 @@
       },
       "type": "object"
     },
+    "cursors": {
+      "properties": {
+        "BOUNCY": {
+          "properties": {
+            "bans": {
+              "properties": {
+                "cards": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "phoenix": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "boss_share": {
+              "type": "number"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "score_mult": {
+              "type": "number"
+            },
+            "sprint": {
+              "type": "number"
+            },
+            "sprint_seconds": {
+              "type": "number"
+            },
+            "unlock": {
+              "properties": {
+                "clean_late_worlds": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "unlock_desc": {
+              "type": "string"
+            },
+            "zone": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "EGG": {
+          "properties": {
+            "bans": {
+              "properties": {
+                "cards": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "reach": {
+              "type": "number"
+            },
+            "score_mult": {
+              "type": "number"
+            },
+            "unlock": {
+              "properties": {
+                "eggs": {
+                  "type": "number"
+                },
+                "won": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "unlock_desc": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "GLITCH": {
+          "properties": {
+            "bans": {
+              "properties": {
+                "birds": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "jump_seconds": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "powerup_time": {
+              "properties": {
+                "wide_cursor": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "score_mult": {
+              "type": "number"
+            },
+            "unlock": {
+              "properties": {
+                "won_glitch": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "unlock_desc": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "GUST": {
+          "properties": {
+            "bans": {
+              "properties": {
+                "birds": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "cards": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "down_penalty": {
+              "type": "number"
+            },
+            "reach": {
+              "type": "number"
+            },
+            "score_mult": {
+              "type": "number"
+            },
+            "unlock": {
+              "properties": {
+                "won": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "unlock_desc": {
+              "type": "string"
+            },
+            "up_bonus": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "TWIN": {
+          "properties": {
+            "bans": {
+              "properties": {
+                "cards": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "score_mult": {
+              "type": "number"
+            },
+            "unlock": {
+              "properties": {
+                "won_swapless": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "unlock_desc": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "WIDE": {
+          "properties": {
+            "bans": {
+              "properties": {
+                "cards": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "lanes": {
+              "type": "number"
+            },
+            "score_mult": {
+              "type": "number"
+            },
+            "unlock": {
+              "properties": {
+                "won": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "unlock_desc": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
     "difficulty": {
       "properties": {
         "adventure": {

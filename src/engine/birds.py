@@ -66,6 +66,10 @@ def get_scared_frames(bird_idx, base_seconds=2.0):
 
 
 def _resists_fear(bird_idx):
+    from src.engine import cursors
+
+    if cursors.fearless(bird_idx):  # BOUNCY cursor: a sprint from its zone fears nothing
+        return True
     immunity = stats.bird(bird_idx, 'fear_immunity')
     return immunity > 0 and random.random() < immunity
 
@@ -124,7 +128,7 @@ def transform_bird_to_s(bi):
     if old == BLUE:
         target_color = WHITE
         target_speed = get_default_speed('WHITE')
-    elif old == RED:
+    elif old == RED and not _phoenix_banned():
         target_color = ORANGE
         target_speed = get_default_speed('ORANGE')
     elif old == YELLOW:
@@ -153,6 +157,12 @@ def transform_bird_to_s(bi):
     state.birds.transformed[bi] = True
     state.birds.pending_transform[bi] = None
     _evolved(bi, target_color)
+
+
+def _phoenix_banned():
+    from src.engine import cursors
+
+    return cursors.bans_phoenix()  # BOUNCY cursor: no Phoenix
 
 
 def _evolved(bird, color):
@@ -206,7 +216,9 @@ def get_affected_lanes():
             if 0 <= lane < constants.layout.num_lanes:
                 lanes.append(lane)
         return lanes
-    return [state.player.lane]
+    from src.engine import cursors
+
+    return cursors.lanes(state.player.lane) or [state.player.lane]
 
 
 def get_color_name(bird_color):

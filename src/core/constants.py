@@ -28,6 +28,7 @@ SECTIONS = (
     'merchant',
     'unlocks',
     'mastery',
+    'cursors',
     'online',
     'endless',
     'coop',

@@ -1,7 +1,7 @@
 """Header, starting line, centre of mass, floor, cursor and footer."""
 
 from src.core import constants, state
-from src.engine import stats
+from src.engine import cursors, stats
 from src.engine.birds import get_affected_lanes
 from src.engine.grades import compute_grade_from_xp, grade_progress
 from src.engine.progression import compute_prestige, flock_bonus
@@ -202,9 +202,11 @@ def draw_starting_line(fb):
         elif lane_idx in state.spells.repugnant_wind_lanes:
             fb.put(GAME_X_OFFSET + lane_x, starting_line_y + HEADER_HEIGHT, 'v', RED)
 
+    _draw_bouncy_zone(fb, starting_line_y)
+
     # TWISTER local tailwind: draw ^ ^ ^ pattern on affected lane regions (same as global tailwind)
     if not state.powerups.tailwind_active:  # Don't overlap with global tailwind
-        twister_lanes = set()
+        twister_lanes = set(cursors.gust_lanes())  # and the GUST cursor's
         for tw_info in state.special.twister_tailwind.values():
             twister_lanes.update(tw_info.get('lanes', []))
 
@@ -220,6 +222,20 @@ def draw_starting_line(fb):
                 for x in range(lane_start, lane_end):
                     if x % 2 == 0:  # Same alternating pattern as global tailwind
                         fb.put(GAME_X_OFFSET + x, starting_line_y + HEADER_HEIGHT, '^', BLUE)
+
+
+def _draw_bouncy_zone(fb, starting_line_y):
+    """BOUNCY cursor: its zone's rows marked at both sides of the playfield (the start line's ends lit)."""
+    rows = cursors.zone()
+    if rows is None:
+        return
+    right = GAME_X_OFFSET + constants.layout.width - 1
+    for y in range(rows[0], rows[1] + 1):
+        if not 0 <= y < constants.layout.height:
+            continue
+        mark = '>' if y == starting_line_y else ':'
+        fb.put(GAME_X_OFFSET, y + HEADER_HEIGHT, mark, YELLOW)
+        fb.put(right, y + HEADER_HEIGHT, '<' if mark == '>' else ':', YELLOW)
 
 
 # Start line colour by flock bonus: light green ×2 (full house), white ×1, light red ×0.5
@@ -362,6 +378,8 @@ def draw_floor_and_cursor(fb):
 
             # [^] on the cursor's own lane (where swaps happen); ·^· on the others of a wide cursor
             left, right = ('[', ']') if lane == state.player.lane else ('·', '·')
+            if cursors.is_on('TWIN') and lane != state.player.lane:
+                color = DARK_GRAY  # the mirror cursor: dim
             fb.put(GAME_X_OFFSET + x_pos, floor_y + 1, left, color)
             fb.put(GAME_X_OFFSET + x_pos + 1, floor_y + 1, '^', color)
             fb.put(GAME_X_OFFSET + x_pos + 2, floor_y + 1, right, color)

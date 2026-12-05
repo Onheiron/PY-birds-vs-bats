@@ -29,7 +29,7 @@ lists scaled by ``pacts.intensity_by_boss``.
 import random
 
 from src.core import constants, state
-from src.engine import events, stats
+from src.engine import cursors, events, stats
 from src.engine.enemy_stats import RARITIES
 from src.entities.bird_types import get_bird_type_from_egg, get_color_for_bird_type
 
@@ -364,7 +364,10 @@ def card_info(card):
 
 
 def _catalog():
-    return _as_dict(getattr(_cfg('cards'), 'catalog', None))
+    from src.engine import cursors
+
+    found = _as_dict(getattr(_cfg('cards'), 'catalog', None))
+    return {cid: e for cid, e in found.items() if not cursors.bans_card(cid)}  # a cursor's bans
 
 
 def _allowed(entry, rarity):
@@ -418,6 +421,8 @@ def _bird_candidates(rarity):
                 continue
             weight = pool[bird_type]
         if bird_type in UNIQUE_BIRDS and get_color_for_bird_type(bird_type) in living:
+            continue
+        if cursors.bans_bird(bird_type):
             continue
         out[bird_type] = float(weight)
     return out

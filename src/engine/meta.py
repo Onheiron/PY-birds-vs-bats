@@ -57,6 +57,9 @@ RUN_COUNTERS = (
     'swapless_worlds',
     'clean_bosses',
     'adventure_world4',  # reached the fourth world on ADVENTURE (unlocks SURVIVAL)
+    'clean_late_worlds',  # worlds from the fourth on ended without losing a bird (BOUNCY cursor)
+    'won_swapless',  # won without a swap (TWIN cursor)
+    'won_glitch',  # won with a Glitch alive (GLITCH cursor)
     'spent',  # gold spent at the merchant: it comes off the run's reward
 )
 # Lifetime counters that keep the best run instead of adding up
@@ -440,6 +443,8 @@ def _on_boss_defeated(boss_type):
         run['clean_bosses'] = run.get('clean_bosses', 0) + 1
     if lost == start['birds_lost']:
         run['clean_worlds'] = run.get('clean_worlds', 0) + 1
+        if state.game.level_group >= 4:
+            run['clean_late_worlds'] = run.get('clean_late_worlds', 0) + 1
     if run.get('swaps', 0) == start['swaps']:
         run['swapless_worlds'] = run.get('swapless_worlds', 0) + 1
     if _alive_birds() >= constants.layout.num_balls:
@@ -451,6 +456,9 @@ def _on_boss_defeated(boss_type):
         mark_won()
     _start_world()
     _count('bosses')
+    from src.engine import cursors
+
+    cursors.check()
 
 
 def mark_won():
@@ -461,7 +469,19 @@ def mark_won():
     run['won'] = 1
     run['won_survival'] = int(state.settings.difficulty >= SURVIVAL)
     run['won_legendary'] = int(state.settings.difficulty >= LEGENDARY)
+    run['won_swapless'] = int(run.get('swaps', 0) == 0)
+    run['won_glitch'] = int(_glitch_alive())
     _check_run()
+    from src.engine import cursors
+
+    cursors.check()
+
+
+def _glitch_alive():
+    from src.entities.sprites import GLITCH
+
+    birds = state.birds
+    return any(not birds.lost[i] and birds.colors[i] == GLITCH for i in range(len(birds.colors)))
 
 
 def _on_bird_evolved(bird, into):
