@@ -314,6 +314,7 @@ _STAT_NEED = {
     'armor_pierce': ('damage', 0.15),
     'vs_bats': ('damage', 6),
     'vs_obstacles': ('damage', 4),
+    'obstacle_pierce': ('damage', 0.1),
     'vs_elites': ('boss', 5),
     'rise_speed_bonus': ('survival', 0.25),
     'fall_speed_bonus': ('survival', -0.3),

@@ -186,7 +186,8 @@ def mitigate(enemy, damage, hit='contact', bird=None, armor_cut=0, scaled=True, 
 
     Against bats (``scaled``) armor, armor cuts and pierce are in base points,
     like a bird's damage stat: they count × combat.hp_scale, the scale of
-    damage and HP. Obstacles keep them as they are (``scaled=False``).
+    damage and HP. Obstacles keep them as they are (``scaled=False``), and the bird's
+    ``obstacle_pierce`` adds to its pierce against them.
     """
     from src.engine import stats
     from src.engine.progression import hp_scale
@@ -206,6 +207,8 @@ def mitigate(enemy, damage, hit='contact', bird=None, armor_cut=0, scaled=True, 
             pierce = max(0, cards) * getattr(combat, 'shot_card_pierce', 1.0)
     elif bird is not None:
         pierce = stats.bird(bird, 'armor_pierce')
+    if not scaled and bird is not None:
+        pierce += stats.bird(bird, 'obstacle_pierce')  # an obstacle (Lumberjack)
     reduction = max(0, armor - pierce) * scale + min(0, against) * scale
     taken = get(enemy, 'damage_taken')
     if taken != 1:

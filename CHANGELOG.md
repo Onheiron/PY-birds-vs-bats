@@ -4,6 +4,12 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.5a2
+
+- Lumberjack: +22% damage vs obstacles a level (was +8%) and ignores 3 armor points of obstacles.
+- Bat Hunter: +22% damage vs bats a level (was +4%). Giant Slayer: +20% vs elites and bosses (was +6%).
+- tools/crush_check.py: can one bird break an obstacle before it is crushed, level by level.
+
 ## 2.7.5a1
 
 - Home: LEFT / RIGHT move between MAIN MENU, NEWS and LEADERBOARD (on NEW GAME they still change the difficulty).

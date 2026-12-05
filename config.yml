@@ -990,9 +990,10 @@ cards:
     brave_hearts:    {name: Brave Hearts, desc: "Scared birds fall less fast.",    kind: stat, effects: [{stat: fear_resist, add: 0.1}]}
     steady_nerves:   {name: Steady Nerves, desc: "Scares wear off sooner.",   kind: stat, effects: [{stat: fear_duration_mult, pct: -10}]}
     piercing_talons: {name: Piercing Talons, desc: "Ignore part of the armor of bats and barriers.", kind: stat, effects: [{stat: armor_pierce, add: 3}]}
-    bat_hunter:      {name: Bat Hunter, desc: "More damage against bats.",      kind: stat, effects: [{stat: vs_bats, add: 0.04}]}
-    lumberjack:      {name: Lumberjack, desc: "More damage against obstacles.",      kind: stat, effects: [{stat: vs_obstacles, add: 0.08}]}
-    giant_slayer:    {name: Giant Slayer, desc: "More damage against elites and bosses.",    kind: stat, effects: [{stat: vs_elites, add: 0.06}], min_rarity: uncommon}
+    bat_hunter:      {name: Bat Hunter, desc: "More damage against bats.",      kind: stat, effects: [{stat: vs_bats, add: 0.22}]}
+    lumberjack:      {name: Lumberjack, desc: "Much more damage against obstacles, and it ignores part of their armor.", kind: stat,
+                      effects: [{stat: vs_obstacles, add: 0.22}, {stat: obstacle_pierce, add: 3}]}
+    giant_slayer:    {name: Giant Slayer, desc: "More damage against elites and bosses.",    kind: stat, effects: [{stat: vs_elites, add: 0.2}], min_rarity: uncommon}
     wide_wings:      {name: Wide Wings, desc: "Birds collect eggs from farther away.",      kind: stat, effects: [{stat: pickup_radius, add: 1.0}]}
     lucky_feather:   {name: Lucky Feather, desc: "An egg a bird collects may turn one rarity rarer.",   kind: stat, effects: [{stat: luck, add: 0.02}]}
     quick_study:     {name: Quick Study, desc: "Birds earn more XP from hits and kills.",     kind: stat, effects: [{stat: xp_gain, pct: 6}]}

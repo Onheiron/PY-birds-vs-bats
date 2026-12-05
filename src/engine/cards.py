@@ -62,6 +62,7 @@ _LABELS = {
     'vs_obstacles': 'damage vs obstacles',
     'vs_elites': 'damage vs elites',
     'armor_pierce': 'armor pierce',
+    'obstacle_pierce': 'armor pierce vs obstacles',
     'crit_chance': 'crit chance',
     'crit_damage': 'crit damage',
     'affliction_chance': 'affliction chance',

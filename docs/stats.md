@@ -65,6 +65,7 @@ bird's damage stat) and count × hp_scale; those of obstacles count as written.
 | `vs_obstacles` | 0 | -1 … 10 | extra damage against obstacles |
 | `vs_elites` | 0 | -1 … 10 | extra damage against elites and bosses |
 | `armor_pierce` | 0 | 0 … 99 | armor points ignored |
+| `obstacle_pierce` | 0 | 0 … 99 | armor points of obstacles ignored (on top of `armor_pierce`; Lumberjack) |
 | `crit_chance` | 0 | 0 … 1 | chance of a critical hit |
 | `crit_damage` | 2 | 1 … 20 | damage multiplier of a critical hit |
 | `affliction_chance` | 0 | 0 … 1 | chance to apply the bird's affliction (freeze, poison, bleed) on hit |
