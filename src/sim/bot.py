@@ -34,7 +34,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from src.core import constants, state
-from src.engine import bird_kinds, clock, enemy_stats, hazards, stats
+from src.engine import bird_kinds, clock, cursors, enemy_stats, hazards, stats
 from src.engine.birds import get_affected_lanes, is_orange_egg_state
 from src.engine.logic.helpers import get_obstacle_lanes
 from src.engine.timing import frames_per_update
@@ -327,11 +327,26 @@ class Bot:
             return rock.presses_needed(i)  # a step of its fall a press
         return 1
 
-    def _travel_frames(self, lane):
-        """Frames to bring the cursor over ``lane`` (wide cursor included)."""
-        half = state.powerups.wide_cursor_lanes // 2 if state.powerups.wide_cursor_active else 0
-        distance = max(0, abs(lane - state.player.lane) - half)
-        return distance * self.skill.key_interval
+    @staticmethod
+    def _covering(pos):
+        """The lanes a cursor on ``pos`` would cover (wide cursor power-up, special cursors)."""
+        if state.powerups.wide_cursor_active:
+            half = state.powerups.wide_cursor_lanes // 2
+            return range(pos - half, pos + half + 1)
+        return cursors.lanes(pos) or (pos,)
+
+    def _spot(self, lane, power=False):
+        """Where the cursor should go to act on ``lane``: the nearest position covering it.
+        ``power``: on the WIDE cursor only its middle lane fires a power."""
+        if power and cursors.is_on('WIDE'):
+            return lane
+        cursor = state.player.lane
+        spots = [p for p in range(constants.layout.num_lanes) if lane in self._covering(p)]
+        return min(spots or [lane], key=lambda p: abs(p - cursor))
+
+    def _travel_frames(self, lane, power=False):
+        """Frames to bring the cursor over ``lane`` (wide and special cursors included)."""
+        return abs(self._spot(lane, power) - state.player.lane) * self.skill.key_interval
 
     def _bleeding_presses_left(self, i):
         info = state.special.bleeding_birds.get(i)
@@ -427,7 +442,7 @@ class Bot:
             needed = self._travel_frames(lane) + presses * self.skill.key_interval
             # Worth bouncing early once it has fallen far enough or is about to pass an
             # enemy; not while an enemy above would stop it, unless time runs out
-            ready = not falling or poisoned or self._y(i) >= self._bounce_line() or below is not None
+            ready = not falling or poisoned or self._y(i) >= self._bounce_line(i) or below is not None
             # Loot further down its lane: let it fall through the loot first, while there is time
             if falling and ready and self._loot_below(i) and deadline - needed > self.skill.safety_frames * 3:
                 ready = False
@@ -501,7 +516,11 @@ class Bot:
                 above = True
         return below, above
 
-    def _bounce_line(self):
+    def _bounce_line(self, i=None):
+        """The row a falling bird is worth bouncing from. BOUNCY cursor: the start line (its
+        launch), a bird already below it at once (still in the sprint zone)."""
+        if cursors.zone() is not None and i is not None:
+            return constants.layout.starting_line
         floor = constants.layout.height - 1
         return 1 + self.skill.bounce_from * (floor - 1)
 
@@ -544,10 +563,10 @@ class Bot:
         enemy_lanes = self._enemy_lanes()
         for i in range(constants.layout.num_balls):
             lane = state.birds.random_lanes[i]
-            if lanes is not None and lane not in lanes:
+            if lanes is not None and (lane not in lanes or not cursors.fires_power(lane)):
                 continue
             if self._power_useful(i, enemy_lanes):
-                cost = self._travel_frames(lane)
+                cost = self._travel_frames(lane, power=True)
                 if lane in self._priority_lanes():
                     cost -= 60  # a healer or a necromancer above: shoot it first
                 if best is None or cost < best[0]:
@@ -575,12 +594,17 @@ class Bot:
                 continue
             if white_lane in state.spells.silenced_lanes or i in state.special.poisoned_birds:
                 continue
-            cost = self._travel_frames(white_lane)
+            cost = self._travel_frames(white_lane, power=True)
             if cost < best_cost:
                 best, best_cost = white_lane, cost
         if best != lane:
             self.counts['white hub'] += 1
         return best
+
+    def _to_hub(self, lane):
+        """Key to bounce the bird in ``lane``: from it, or from a White's power nearby."""
+        hub = self._hub_lane(lane)
+        return self._key_towards(hub, True, power=hub != lane)
 
     def _red_ready(self, i, lane):
         """Fire a Red now? Yes if its shooter neighbours are rising, there are none, or the enemy is near."""
@@ -690,14 +714,15 @@ class Bot:
 
     # ------------------------------------------------------------------ decide
 
-    def _key_towards(self, lane, press_when_there):
+    def _key_towards(self, lane, press_when_there, power=False):
+        """``power``: the UP is for a rising bird's power (WIDE: from the middle lane only)."""
         self.target_lane = lane  # the intent this key belongs to
         left, right, up = self._bindings()
-        if lane in get_affected_lanes():
+        if lane in get_affected_lanes() and (not power or cursors.fires_power(lane)):
             if press_when_there and not self._harmful_press():
                 return up
             return None
-        return left if lane < state.player.lane else right
+        return left if self._spot(lane, power) < state.player.lane else right
 
     def _choose(self, offer):
         """Index of the option the bot wants in a choice on screen."""
@@ -1063,7 +1088,7 @@ class Bot:
                 if not last_call:
                     return self._bindings()[2]
             if slack <= self.skill.safety_frames:
-                return self._key_towards(self._hub_lane(lane), True)
+                return self._to_hub(lane)
             # The time to spare for anything else: the birds still to serve, one after the other
             budget = min(slack, self._team_slack(savable))
             # Sweep: a falling bird under the cursor gets its UP on the way. With two hands the
@@ -1081,7 +1106,7 @@ class Bot:
             if budget > self.skill.key_interval + self.skill.safety_frames:
                 here = self._power_target(lanes=get_affected_lanes())
                 if here is not None:
-                    key = self._key_towards(here, True)
+                    key = self._key_towards(here, True, power=True)
                     if key is not None:
                         return key
 
@@ -1096,19 +1121,19 @@ class Bot:
             ready = [t for t in targets if t[3] and (t[2] == bird or detour(t) <= budget - self.skill.safety_frames)]
             if ready:
                 _slack, lane, _bird, _ready = min(ready, key=lambda t: (self._travel_frames(t[1]), t[0]))
-                return self._key_towards(self._hub_lane(lane), True)
+                return self._to_hub(lane)
             # Nothing to bounce yet: a power worth the trip if there is plenty of time,
             # else wait under the bird that will need the cursor first
             power_lane = self._power_target() if self.skill.power_travel else None
-            if power_lane is not None and self._travel_frames(power_lane) * 2 + self.skill.safety_frames < budget:
-                key = self._key_towards(power_lane, True)
+            if power_lane is not None and self._travel_frames(power_lane, True) * 2 + self.skill.safety_frames < budget:
+                key = self._key_towards(power_lane, True, power=True)
                 if key is not None:
                     return key
             return self._key_towards(lane, False)
 
         power_lane = self._power_target(lanes=None if self.skill.power_travel else get_affected_lanes())
         if power_lane is not None:
-            key = self._key_towards(power_lane, True)
+            key = self._key_towards(power_lane, True, power=True)
             if key is not None:
                 return key
 

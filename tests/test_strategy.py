@@ -155,3 +155,20 @@ def test_the_bot_remembers_the_crumbs_it_served_and_forgets_those_gone():
         state.items.loot_items[:] = [{'type': 'cookie_crumb', 'x_pos': x, 'y_pos': 5}]  # a new one
         assert bot._crumb_waiting(unserved=True) == 2
         assert len(bot.served_crumbs) == 1, 'the crumb gone is forgotten'
+
+
+def test_the_bot_knows_where_a_special_cursor_reaches():
+    from src.core import constants, state
+
+    with Simulation(seed=3, key_rate=0):
+        bot = Bot(profile('me'))
+        state.player.lane = 1
+        state.game.cursor = 'TWIN'  # 1 and its mirror 7
+        assert bot._spot(6) == 2, 'lane 6 from the mirror: cursor on 2'
+        assert bot._travel_frames(7) == 0
+        state.game.cursor = 'WIDE'
+        state.player.lane = 4
+        assert bot._travel_frames(5) == 0, 'lane 5 is covered'
+        assert bot._travel_frames(5, power=True) == bot.skill.key_interval, 'its power fires from the middle'
+        state.game.cursor = 'BOUNCY'
+        assert bot._bounce_line(0) == constants.layout.starting_line
