@@ -442,7 +442,7 @@ class Bot:
             needed = self._travel_frames(lane) + presses * self.skill.key_interval
             # Worth bouncing early once it has fallen far enough or is about to pass an
             # enemy; not while an enemy above would stop it, unless time runs out
-            ready = not falling or poisoned or self._y(i) >= self._bounce_line(i) or below is not None
+            ready = not falling or poisoned or self._y(i) >= self._bounce_line() or below is not None
             # Loot further down its lane: let it fall through the loot first, while there is time
             if falling and ready and self._loot_below(i) and deadline - needed > self.skill.safety_frames * 3:
                 ready = False
@@ -516,11 +516,9 @@ class Bot:
                 above = True
         return below, above
 
-    def _bounce_line(self, i=None):
-        """The row a falling bird is worth bouncing from. BOUNCY cursor: the start line (its
-        launch), a bird already below it at once (still in the sprint zone)."""
-        if cursors.zone() is not None and i is not None:
-            return constants.layout.starting_line
+    def _bounce_line(self):
+        """The row a falling bird is worth bouncing from (BOUNCY too: waiting for the start
+        line piles the birds up at the bottom, measured worse than the launches it gives)."""
         floor = constants.layout.height - 1
         return 1 + self.skill.bounce_from * (floor - 1)
 

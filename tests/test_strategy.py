@@ -158,7 +158,7 @@ def test_the_bot_remembers_the_crumbs_it_served_and_forgets_those_gone():
 
 
 def test_the_bot_knows_where_a_special_cursor_reaches():
-    from src.core import constants, state
+    from src.core import state
 
     with Simulation(seed=3, key_rate=0):
         bot = Bot(profile('me'))
@@ -170,5 +170,3 @@ def test_the_bot_knows_where_a_special_cursor_reaches():
         state.player.lane = 4
         assert bot._travel_frames(5) == 0, 'lane 5 is covered'
         assert bot._travel_frames(5, power=True) == bot.skill.key_interval, 'its power fires from the middle'
-        state.game.cursor = 'BOUNCY'
-        assert bot._bounce_line(0) == constants.layout.starting_line
