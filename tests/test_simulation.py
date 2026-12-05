@@ -6,7 +6,7 @@ import pytest
 
 from tests.harness import Screen, Simulation
 
-BOSS_BY_LEVEL = {3: 'normal', 6: 'wind', 9: 'jelly', 12: 'tree', 15: 'owl', 18: 'normal'}
+BOSS_BY_LEVEL = {3: 'normal', 6: 'wind', 9: 'jelly', 12: 'tree', 15: 'owl'}  # the sixth world has none
 
 
 def run_digests(seed, **kwargs):
@@ -60,6 +60,12 @@ def test_boss_spawns_at_the_end_of_each_biome(level, boss_type):
                 break
             assert state.game.miles == miles
             assert state.enemies.boss['hp'] <= state.enemies.boss['max_hp']
+
+
+def test_the_sixth_world_has_no_boss():
+    with Simulation(seed=18, level=18, all_birds=True, near_boss=True) as sim:
+        sim.run(300)
+        assert sim.state.enemies.boss is None
 
 
 def test_no_boss_away_from_the_end_of_a_level():

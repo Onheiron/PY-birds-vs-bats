@@ -452,8 +452,6 @@ def _on_boss_defeated(boss_type):
     kinds = profile().setdefault('boss_kinds', [])
     if boss_type not in kinds:
         kinds.append(boss_type)
-    if state.game.level_group >= 6:
-        mark_won()
     _start_world()
     _count('bosses')
     from src.engine import cursors

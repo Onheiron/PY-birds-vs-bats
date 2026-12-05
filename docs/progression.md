@@ -51,7 +51,7 @@ boss defeated) and birds_discovered (Birdpedia).
 | Swamp Walker | Reach the fifth world | 70 |
 | Cave Diver | Reach the last world | 90 |
 | Summit | Reach level 6-3 | 120 |
-| Champion | Defeat the last boss | 200 |
+| Champion | Finish the last world | 200 |
 | Survivor | Win on SURVIVAL | 250 |
 | Legend | Win on LEGENDARY | 400 |
 

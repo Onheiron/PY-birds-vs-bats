@@ -70,7 +70,7 @@ def boss_point(level=None):
         spawn_miles_before = special.spawn_miles_before_transition
     else:
         # Basic boss: needs its config and a level listed in boss_levels
-        if boss_cfg is None or level not in getattr(boss_cfg, 'boss_levels', [3, 6, 9, 12, 15, 18]):
+        if boss_cfg is None or level not in getattr(boss_cfg, 'boss_levels', [3, 6, 9, 12, 15]):
             return None
         spawn_miles_before = getattr(boss_cfg, 'spawn_miles_before_transition', 1)
     milestones = get_level_milestones()

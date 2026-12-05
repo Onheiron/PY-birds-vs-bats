@@ -47,10 +47,7 @@ def spawn_basic_boss():
     if boss_cfg is None:
         return
 
-    hp = getattr(boss_cfg, 'hp', 300)
-    if state.game.level_group >= 6:
-        hp *= float(getattr(boss_cfg, 'final_hp_mult', 1.0))  # the last boss: the hardest of all
-    hp = scaled_hp(hp)
+    hp = scaled_hp(getattr(boss_cfg, 'hp', 300))
 
     # Boss spawns at center of screen, above view
     boss_sprite_height = 3  # Boss is 3 lines tall

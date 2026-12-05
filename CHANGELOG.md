@@ -6,6 +6,8 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
 ## 2.7.5a2
 
+- The sixth world has no boss: the game is won at the end of it (ENDLESS or FINISH). Champion:
+  finish the last world.
 - Lumberjack: +22% damage vs obstacles a level (was +8%) and ignores 3 armor points of obstacles.
 - Bat Hunter: +22% damage vs bats a level (was +4%). Giant Slayer: +20% vs elites and bosses (was +6%).
 - Obstacles are gone when their bottom row reaches the starting line, whatever their height.

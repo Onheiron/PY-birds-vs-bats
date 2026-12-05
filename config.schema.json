@@ -1987,9 +1987,6 @@
         "descent_speed": {
           "type": "number"
         },
-        "final_hp_mult": {
-          "type": "number"
-        },
         "hp": {
           "type": "number"
         },
