@@ -448,6 +448,17 @@ def _reset(namespace, factory, keep=()):
     vars(namespace).update(defaults)
 
 
+# What other modules keep of the current game outside these namespaces: reset by init too
+_GAME_RESETS = []
+
+
+def on_new_game(reset):
+    """Have ``reset()`` called at the start of every game (state.init), so that nothing a
+    module remembers of a game reaches the next one (or a replay)."""
+    _GAME_RESETS.append(reset)
+    return reset
+
+
 def init(seed=None, flock=None):
     """Start a new game: reset every per-session namespace and deal the flock.
 
@@ -466,6 +477,8 @@ def init(seed=None, flock=None):
     for namespace, factory in _SESSION_FACTORIES:
         _reset(namespace, factory)
     _reset(ui, _new_ui, keep=_UI_KEPT_ACROSS_GAMES)
+    for reset in _GAME_RESETS:
+        reset()
     game.start_time = time.time()
 
     layout = constants.layout

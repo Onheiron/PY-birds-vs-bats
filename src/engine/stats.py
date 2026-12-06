@@ -101,6 +101,12 @@ _cache = {}
 _cache_key = [None]
 
 
+@state.on_new_game
+def _new_game():
+    _cache.clear()
+    _cache_key[0] = None
+
+
 def _config():
     return getattr(constants, 'bird_stats', None)
 

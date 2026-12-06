@@ -81,3 +81,16 @@ def test_replay_versions_of_app_versions():
     assert replays.of_recording({'version': '2.6.4'}) == 1
     assert replays.of_recording({'version': '9.0.0', 'replay': 7}) == 7
     assert replays.playable(replays.REPLAY_VERSION)
+
+
+def test_nothing_of_a_game_reaches_the_next_one():
+    # A reference game that ends with a boss on the field: the next game, with its boss marked
+    # beaten by hand, must not get that boss's pact (state.on_new_game resets what modules keep)
+    from tests.harness import Simulation
+
+    path = next(p for p in GOLDENS if 'level03' in p.name)
+    runner.replay(json.loads(gzip.decompress(path.read_bytes())))
+    with Simulation(seed=1, key_rate=0) as sim:
+        sim.state.enemies.boss_spawned = sim.state.enemies.boss_defeated = True
+        sim.run(5)
+        assert sim.state.choice.active is None

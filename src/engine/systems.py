@@ -125,6 +125,11 @@ class _BossWatch:
     """Announces a boss defeat once, whichever boss module ended the fight."""
 
     def __init__(self):
+        self.reset()
+        state.on_new_game(self.reset)
+
+    def reset(self):
+        """A new game: no boss seen yet."""
         self.boss_type = None
         self.defeated = False
 

@@ -15,6 +15,11 @@ WARN_SECONDS = 10.0  # how long before it the "Boss in Ns" card counts down
 _seen = {'boss': None, 'since': 0.0}  # the boss on the field and when it was first seen
 
 
+@state.on_new_game
+def _new_game():
+    _seen.update(boss=None, since=0.0)
+
+
 def name(boss_type):
     return NAMES.get(boss_type, 'Boss')
 
