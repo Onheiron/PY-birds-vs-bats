@@ -33,6 +33,10 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from src.engine import replays  # noqa: E402 (after the path)
+
 BOARD_SIZE = 100
 MIN_VERSION = (2, 3, 0)  # the first version that sends games
 DIFFICULTIES = ('peaceful', 'adventure', 'survival', 'legendary')
@@ -52,9 +56,9 @@ def client():
     return firestore.client()
 
 
-def boards_of(created, difficulty, version='', mode='normal'):
+def boards_of(created, difficulty, version='', mode='normal', rules=None):
     """The leaderboards a verified game enters (an alpha build's: their own, prefixed alpha-;
-    an ENDLESS game's: <period>-endless-<difficulty>)."""
+    an ENDLESS game's: <period>-endless-<difficulty>), those of its rules: r<REPLAY_VERSION>-."""
     when = created.astimezone(datetime.timezone.utc)
     year, week, _day = when.isocalendar()
     name = DIFFICULTIES[max(0, min(3, int(difficulty)))]
@@ -62,6 +66,7 @@ def boards_of(created, difficulty, version='', mode='normal'):
         name = f'{mode}-{name}'
     prefix = 'alpha-' if any(tag in str(version) for tag in ('a', 'b', 'rc')) else ''
     boards = [f'all-{name}', f'month-{when.year}-{when.month:02d}-{name}', f'week-{year}-W{week:02d}-{name}']
+    prefix += replays.board_prefix(replays.REPLAY_VERSION if rules is None else rules)
     return [prefix + board for board in boards]
 
 
@@ -129,7 +134,7 @@ def check(doc, raw):
     return None
 
 
-def challenge_boards(db, raw, version):
+def challenge_boards(db, raw, version, rules=None):
     """A weekly challenge game: its challenge's leaderboard, if it was played with that
     challenge's seed and difficulty (else none: it was not that challenge)."""
     data = json.loads(gzip.decompress(raw))
@@ -141,6 +146,7 @@ def challenge_boards(db, raw, version):
     if int(challenge.get('difficulty', 1)) != int(data.get('difficulty', -1)):
         return []
     prefix = 'alpha-' if any(tag in str(version) for tag in ('a', 'b', 'rc')) else ''
+    prefix += replays.board_prefix(replays.of_recording(data) if rules is None else rules)
     return [f'{prefix}challenge-{cid}']
 
 
@@ -227,9 +233,10 @@ def verify(db):
                 'sid': snap.id,  # the home replays it from the archive (recordings-<week>)
             }
             mode = recording_mode(raw)
-            boards = boards_of(snap.create_time, doc['difficulty'], doc.get('version', ''), mode)
+            rules = replays.of_recording(json.loads(gzip.decompress(raw)))
+            boards = boards_of(snap.create_time, doc['difficulty'], doc.get('version', ''), mode, rules)
             if mode == 'challenge':
-                boards = challenge_boards(db, raw, doc.get('version', ''))
+                boards = challenge_boards(db, raw, doc.get('version', ''), rules)
             for board in boards:
                 add_to_board(db, board, entry)
             snap.reference.update({'status': 'verified'})

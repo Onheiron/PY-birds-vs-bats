@@ -76,8 +76,8 @@ def test_the_verifier_puts_a_challenge_game_only_on_its_weeks_board():
             ).encode()
         )
 
-    assert verify_runs.challenge_boards(DB(), raw(), '2.7.0') == ['challenge-2026-W49']
-    assert verify_runs.challenge_boards(DB(), raw(), '2.7.0a1') == ['alpha-challenge-2026-W49']
+    assert verify_runs.challenge_boards(DB(), raw(), '2.7.0', 28) == ['r28-challenge-2026-W49']
+    assert verify_runs.challenge_boards(DB(), raw(replay=27), '2.7.0a1') == ['alpha-r27-challenge-2026-W49']
     assert verify_runs.challenge_boards(DB(), raw(seed=5), '2.7.0') == []  # not that world
     assert verify_runs.recording_mode(raw()) == 'challenge'
 

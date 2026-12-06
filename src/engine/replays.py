@@ -12,7 +12,19 @@ as it did, the code changed what a game does, and the change must come with a ne
 REPLAY_VERSION (with the app version it starts from in ``SINCE``) and new reference
 recordings (tools/replay_goldens.py). Games of an older replay version can no longer be
 watched; all the others can, whatever app version played them.
+
+It is also the version of the rules: the leaderboards are kept per REPLAY_VERSION
+(src/services/online.py board_id, tools/verify_runs.py boards_of), so games played with
+other rules never meet. A change of the rules in the configuration (config.yml and the
+difficulty files, except the sections in NOT_RULES) raises it too, although such a game still
+replays: ``RULES_FINGERPRINT`` is the fingerprint of those rules, and tests/test_replays.py
+fails when they change and it does not (then raise REPLAY_VERSION, set SINCE and the new
+fingerprint).
 """
+
+import hashlib
+import json
+from pathlib import Path
 
 from src import __version__
 
@@ -62,6 +74,33 @@ SINCE = {
     27: '2.7.3a1',
     28: '2.7.5a2',
 }
+
+
+# The configuration files with the rules (the weekly challenges have a leaderboard each)
+RULES_FILES = ('config.yml', 'config_easy.yml', 'config_hard.yml', 'config_hell.yml', 'hardmode.yml')
+# Sections of those files that are not rules: drawing, texts, online, rewards outside a game
+NOT_RULES = ('background', 'colors', 'notifications', 'game_over', 'online', 'achievements', 'run_reward')
+# The rules of the current REPLAY_VERSION (rules_fingerprint())
+RULES_FINGERPRINT = '6b8937730d06db49'
+
+
+def rules_fingerprint(root=None):
+    """A fingerprint of the rules in the configuration (values only: comments and layout of
+    the files do not count)."""
+    import yaml
+
+    root = Path(root) if root else Path(__file__).resolve().parents[2]
+    rules = {}
+    for name in RULES_FILES:
+        data = yaml.safe_load((root / name).read_text(encoding='utf-8')) or {}
+        rules[name] = {key: value for key, value in data.items() if key not in NOT_RULES}
+    text = json.dumps(rules, sort_keys=True, default=str)
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def board_prefix(rules=REPLAY_VERSION):
+    """The part of a leaderboard's name that keeps its rules: r<REPLAY_VERSION>-."""
+    return f'r{int(rules)}-'
 
 
 def _tuple(version):

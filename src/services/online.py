@@ -37,6 +37,7 @@ from pathlib import Path
 
 from src import __version__
 from src.core import constants, state
+from src.engine import replays
 
 PART_BYTES = 700_000  # bytes of a recording per Firestore document (the limit is 1 MiB)
 TIMEOUT = 15
@@ -474,7 +475,7 @@ def board_id(period, difficulty, when=None, mode='normal'):
         board = f'month-{when.year}-{when.month:02d}-{name}'
     else:
         board = f'all-{name}'
-    return channel_prefix() + board
+    return channel_prefix() + replays.board_prefix() + board
 
 
 def channel_prefix(version=__version__):
@@ -527,7 +528,7 @@ def _read_challenge():
 
 def challenge_board_id(challenge_id):
     """The leaderboard of a weekly challenge: challenge-<id> (alpha builds: alpha-challenge-<id>)."""
-    return f'{channel_prefix()}challenge-{challenge_id}'
+    return f'{channel_prefix()}{replays.board_prefix()}challenge-{challenge_id}'
 
 
 def challenge_board(challenge_id):

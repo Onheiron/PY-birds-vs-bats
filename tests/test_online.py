@@ -4,6 +4,7 @@ import datetime
 import gzip
 import json
 
+from src.engine import replays
 from src.services import online
 from src.ui import pages
 from tests.harness import Simulation
@@ -29,7 +30,7 @@ def test_a_game_is_cut_in_parts(tmp_path, monkeypatch):
 
 def test_leaderboard_names_and_pages(monkeypatch):
     when = datetime.datetime(2026, 11, 25, tzinfo=datetime.timezone.utc)
-    alpha = online.channel_prefix()  # '' in a release, 'alpha-' in an alpha build
+    alpha = online.channel_prefix() + f'r{replays.REPLAY_VERSION}-'  # 'alpha-' in an alpha build, rules after
     assert online.board_id('week', 1, when) == alpha + 'week-2026-W48-adventure'
     assert online.board_id('month', 3, when) == alpha + 'month-2026-11-legendary'
     assert online.board_id('all', 0, when) == alpha + 'all-peaceful'

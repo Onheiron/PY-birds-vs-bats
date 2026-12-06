@@ -43,6 +43,35 @@ def test_a_reference_recording_ends_as_it_did(path):
     )
 
 
+def test_a_change_of_the_rules_raises_the_replay_version():
+    # The leaderboards are kept per REPLAY_VERSION: new rules in the configuration need a new
+    # one (raise REPLAY_VERSION, set SINCE and RULES_FINGERPRINT to the value below)
+    assert replays.rules_fingerprint() == replays.RULES_FINGERPRINT, (
+        f'the rules changed: raise REPLAY_VERSION, fingerprint {replays.rules_fingerprint()}'
+    )
+
+
+def test_texts_and_colours_are_not_rules(tmp_path):
+    import shutil
+
+    import yaml
+
+    for name in replays.RULES_FILES:
+        shutil.copy(name, tmp_path / name)
+    data = yaml.safe_load((tmp_path / 'config.yml').read_text(encoding='utf-8'))
+    data['colors'] = {'anything': 1}
+    (tmp_path / 'config.yml').write_text(yaml.safe_dump(data), encoding='utf-8')
+    assert replays.rules_fingerprint(tmp_path) == replays.RULES_FINGERPRINT
+    data['timing'] = {'changed': 1}
+    (tmp_path / 'config.yml').write_text(yaml.safe_dump(data), encoding='utf-8')
+    assert replays.rules_fingerprint(tmp_path) != replays.RULES_FINGERPRINT
+
+
+def test_leaderboards_are_named_after_their_rules():
+    assert replays.board_prefix() == f'r{replays.REPLAY_VERSION}-'
+    assert replays.board_prefix(27) == 'r27-'
+
+
 def test_replay_versions_of_app_versions():
     assert replays.of_app_version('2.6.3') == 0
     assert replays.of_app_version('2.6.4') == 1

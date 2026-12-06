@@ -18,9 +18,14 @@ no Cloud Functions) and a GitHub Actions workflow that verifies the games.
    version (the git tag `v<version>`) and the official configuration. Only
    when the replay ends with the same level and score does the game enter the
    leaderboards; the submission is marked verified or rejected (with why).
-4. **Leaderboards**: `boards/<period>-<difficulty>` documents (`all`,
+4. **Leaderboards**: `boards/r<rules>-<period>-<difficulty>` documents (`all`,
    `month-YYYY-MM`, `week-YYYY-Www`), each with the best run of each player,
-   the best 100. TITLE > LEADERBOARDS shows them for the difficulty chosen.
+   the best 100. `<rules>` is the rules version of the game (`REPLAY_VERSION` in
+   src/engine/replays.py, saved in each recording): games played with other rules never
+   share a leaderboard, and a player's game goes to the new one once played with new rules.
+   The rules version rises when the code changes what a game does, and when the rules in
+   the configuration change (config.yml and the difficulty files, all but the sections in
+   `NOT_RULES`; tests/test_replays.py checks their fingerprint). TITLE > LEADERBOARDS shows them for the difficulty chosen.
 
 The Firestore rules (`firestore.rules`) let a player only add their own
 submissions and parts and set their own name; the leaderboards are read-only
@@ -90,7 +95,7 @@ it in the Worker again). Opening the Worker's URL only says whether a game is wa
   difficulty).
 - **Alpha builds** (a version like `2.7.0a1`, from the `alpha` branch) are published as
   GitHub pre-releases only (not PyPI, not itch.io; never "latest", so stable builds never
-  update to them); their games go to leaderboards prefixed `alpha-`.
+  update to them); their games go to leaderboards prefixed `alpha-` (before the rules: `alpha-r28-week-...`).
 - **The weekly challenge** is a file a week in `challenges/` (see its README), published to
   `challenges/<week>` and `challenges/current` every Monday by the Challenge workflow.
 

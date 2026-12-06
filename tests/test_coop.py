@@ -79,7 +79,7 @@ def test_co_op_games_have_their_own_leaderboards():
     assert online.board_id('all', 1, when, mode='coop').endswith('all-coop-adventure')
     raw = gzip.compress(json.dumps({'coop': True, 'mode': 'normal'}).encode())
     assert recording_mode(raw) == 'coop'
-    assert boards_of(when, 1, '2.7.0', 'coop')[0] == 'all-coop-adventure'
+    assert boards_of(when, 1, '2.7.0', 'coop', 28)[0] == 'r28-all-coop-adventure'
 
 
 def test_no_tutorial_in_co_op():
