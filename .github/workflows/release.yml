@@ -93,9 +93,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            name: linux-x86_64
-            smoke: dist/BVB/BVB
           - os: macos-latest
             name: macos-arm64
             smoke: dist/BVB.app/Contents/MacOS/BVB
@@ -153,6 +150,32 @@ jobs:
           path: |
             BVB-*.tar.gz
             BVB-*.zip
+          if-no-files-found: error
+
+  linux:
+    # In the Steam Linux Runtime SDK, not on ubuntu-latest: built there, the binary needed the
+    # runner's glibc (2.42) and failed on Ubuntu 24.04 (2.39). Here it needs the SDK's (2.31)
+    name: Build linux-x86_64 (Steam Linux Runtime 3 SDK)
+    needs: verify
+    runs-on: ubuntu-latest
+    container: registry.gitlab.steamos.cloud/steamrt/sniper/sdk:latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - name: The version, from the tag (tools/set_version.py, without Python here)
+        run: sed -i -E 's/^__version__ = .*/__version__ = "${{ needs.verify.outputs.version }}"/' src/__init__.py
+      - name: Put the analytics secret into the build (never in the repository)
+        shell: bash
+        env:
+          GA_API_SECRET: ${{ secrets.GA_API_SECRET }}
+        run: printf 'GA_API_SECRET = %s\n' "$(python3 -c 'import json,os; print(json.dumps(os.environ.get("GA_API_SECRET", "")))')" > src/services/build_secrets.py
+      - name: Build the desktop app for Linux (it opens its own window)
+        run: packaging/steam/build-linux.sh --inside --desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BVB-linux-x86_64
+          path: dist/BVB-*-linux-x86_64.tar.gz
           if-no-files-found: error
 
   steam-linux:
@@ -213,11 +236,12 @@ jobs:
 
   publish:
     name: Publish GitHub release
-    needs: [verify, build, steam-linux, pip]
+    needs: [verify, build, linux, steam-linux, pip]
     # A canary or beta goes out without the Steam build when only that one failed (Valve's registry down)
     if: >-
       always() && (github.ref_type == 'tag' || inputs.publish)
-      && needs.verify.result == 'success' && needs.build.result == 'success' && needs.pip.result == 'success'
+      && needs.verify.result == 'success' && needs.build.result == 'success' && needs.linux.result == 'success'
+      && needs.pip.result == 'success'
       && (needs.steam-linux.result == 'success' || needs.verify.outputs.prerelease == 'true')
     runs-on: ubuntu-latest
     permissions:
