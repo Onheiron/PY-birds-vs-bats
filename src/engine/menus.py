@@ -644,7 +644,7 @@ def _coop_local():
 
 def _coop_items():
     return [
-        Item('LOCAL', value=_difficulty_name, on_enter=_coop_local, on_change=_change_new_game_difficulty),
+        Item('LOCAL', on_enter=_coop_local),
         Item('2nd player: a 2nd pad', 'info'),
         Item('(D-pad) or J L I K O', 'info'),
         Item('', 'info'),
@@ -702,7 +702,7 @@ def _coop_host_items():
         if room['guest_here']:
             rows += [
                 Item('PLAYER 2 IS HERE!', 'info'),
-                Item('START', value=_difficulty_name, on_enter=_coop_host_start, on_change=_change_new_game_difficulty),
+                Item('START', on_enter=_coop_host_start),
             ]
         else:
             rows += [Item('Waiting for player 2:', 'info'), Item('JOIN ROOM with the code', 'info')]
@@ -800,9 +800,11 @@ def _credits_items():
 def _title_items():
     return [
         *_update_items(),
+        # The difficulty of NEW GAME, ENDLESS and CO-OP (ENTER: the next one; kept as the default)
+        Item('DIFFICULTY', 'option', _difficulty_name, on_enter=_cycle_difficulty),
         *([Item('CONTINUE', on_enter=_continue)] if save_manager.get_save_path(0).exists() else []),
-        Item('NEW GAME', value=_difficulty_name, on_enter=_new_game, on_change=_change_new_game_difficulty),
-        Item('ENDLESS', value=_difficulty_name, on_enter=_new_endless, on_change=_change_new_game_difficulty),
+        Item('NEW GAME', on_enter=_new_game),
+        Item('ENDLESS', on_enter=_new_endless),
         Item('CHALLENGE', 'option', _challenge_value, opens='challenge'),
         Item('CO-OP', opens='coop'),
         Item('LOAD', opens='load'),
@@ -867,7 +869,6 @@ def _settings_items():
         Item('GRAPHICS', opens='graphics'),
         Item('CONTROLS', opens='controls'),
         Item('LANGUAGE', 'option', _language_name, on_enter=_cycle_language, on_change=_cycle_language),
-        Item('DIFFICULTY', 'option', _difficulty_name, on_enter=_cycle_difficulty, on_change=_cycle_difficulty),
         _option('ONLINE', 'online_enabled', _online_toggled),
         _option('TUTORIAL', 'tutorial', _tutorial_toggled),
         *([Item('NETWORK TEST', opens='nettest')] if state.ui.show_title else []),

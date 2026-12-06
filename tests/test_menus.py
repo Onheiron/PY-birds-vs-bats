@@ -125,17 +125,14 @@ def test_title_screen_swallows_gameplay_keys(sim):
 def test_new_game_difficulty_is_chosen_on_the_title_menu(sim):
     open_title(sim)
     state.settings.difficulty = 1
-    for _ in range(3):  # NEW GAME: first, or under CONTINUE when there is a saved game
-        if '▶ NEW GAME' in sim.screen.text():
-            break
-        press_all(sim, ['DOWN'], title=True)
-    press_all(sim, ['LEFT'], title=True)
+    assert '▶ DIFFICULTY  ADVENTURE' in sim.screen.text()  # the first line
+    press_all(sim, ['ENTER'], title=True)
+    assert state.settings.difficulty == 2
+    assert 'DIFFICULTY  SURVIVAL' in sim.screen.text()
+    press_all(sim, ['ENTER', 'ENTER'], title=True)  # LEGENDARY, then round to PEACEFUL
     assert state.settings.difficulty == 0
-    assert 'NEW GAME  < PEACEFUL >' in sim.screen.text()
-    press_all(sim, ['RIGHT'], title=True)
-    assert state.settings.difficulty == 1
-    # LEFT/RIGHT elsewhere does nothing
-    press_all(sim, ['DOWN', 'DOWN', 'RIGHT'], title=True)  # CO-OP
+    assert defaults_file()['difficulty'] == 0  # kept as the default
+    press_all(sim, ['ENTER'], title=True)
     assert state.settings.difficulty == 1
 
 
@@ -155,7 +152,7 @@ def test_title_settings_are_saved_as_defaults_but_pause_settings_are_not(sim):
     press_all(sim, ['ESC', 'ESC', 'ESC'])
 
     open_title(sim)
-    press_all(sim, ['DOWN'] * 11 + ['ENTER', 'ENTER', 'RIGHT'], title=True)  # SETTINGS > SOUND > toggle SFX
+    press_all(sim, ['DOWN'] * 12 + ['ENTER', 'ENTER', 'RIGHT'], title=True)  # SETTINGS > SOUND > toggle SFX
     assert state.settings.sfx_enabled is True
     assert defaults_file()['sfx_enabled'] is True
     press_all(sim, ['LEFT'], title=True)

@@ -1,7 +1,7 @@
 """The home's panels: LEFT / RIGHT move between MAIN MENU, NEWS and LEADERBOARD.
 
-- MAIN MENU: UP / DOWN pick an entry (on NEW GAME, LEFT / RIGHT still change the
-  difficulty: move to another entry to reach the panels);
+- MAIN MENU: UP / DOWN pick an entry (the difficulty is its first entry, DIFFICULTY:
+  ENTER changes it; an entry with a value LEFT / RIGHT change keeps them);
 - NEWS: one page per version of CHANGELOG.md, the newest first; UP / DOWN scroll
   it, past its end the next (older) version;
 - LEADERBOARD: UP / DOWN pick a game, ENTER replays it (the verified games are
@@ -49,7 +49,7 @@ def board_entries():
 
 
 def _menu_value_item():
-    """Is the main menu's entry one with a value LEFT / RIGHT change (NEW GAME's difficulty)?"""
+    """Is the main menu's entry one with a value LEFT / RIGHT change?"""
     from src.engine import menus
 
     stack = state.ui.menu_stack
@@ -62,7 +62,7 @@ def handle_key(key, lines_shown=None):
     global focus, news_page, news_scroll, board_cursor
     if key in ('LEFT', 'RIGHT'):
         if focus == 'menu' and _menu_value_item():
-            return False  # NEW GAME: the difficulty
+            return False  # the entry's value
         step = 1 if key == 'RIGHT' else -1
         index = max(0, min(len(PANELS) - 1, PANELS.index(focus) + step))
         focus = PANELS[index]

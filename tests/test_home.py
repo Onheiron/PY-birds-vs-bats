@@ -16,7 +16,7 @@ def title():
     with Simulation(seed=1):
         menus.open_title()
         state.ui.show_title = True
-        state.ui.menu_stack[0][1] = _index('FLOCK')  # not NEW GAME (LEFT / RIGHT: its difficulty)
+        state.ui.menu_stack[0][1] = _index('FLOCK')
         yield
         menus.open_title()
 
@@ -33,12 +33,15 @@ def test_left_right_move_between_the_panels(title):
     assert home.focus == 'menu'
 
 
-def test_new_game_keeps_left_right_for_the_difficulty(title):
-    state.ui.menu_stack[0][1] = _index('NEW GAME')
-    before = state.settings.difficulty
-    menus.handle_key('RIGHT')
-    assert home.focus == 'menu'
-    assert state.settings.difficulty != before or state.settings.difficulty == 3
+def test_left_right_on_new_game_move_to_the_panels_not_the_difficulty(title):
+    for name in ('NEW GAME', 'ENDLESS', 'DIFFICULTY'):
+        menus.open_title()
+        state.ui.menu_stack[0][1] = _index(name)
+        before = state.settings.difficulty
+        menus.handle_key('RIGHT')
+        assert home.focus == 'news'
+        assert state.settings.difficulty == before
+        menus.handle_key('LEFT')
 
 
 def test_news_scroll_down_into_the_older_versions(title):

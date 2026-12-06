@@ -83,9 +83,10 @@ def test_new_game_from_title_applies_selected_difficulty(sim):
     state.meta.profile = meta.new_profile()
     state.meta.profile['lifetime'] = {'adventure_world4': 1}  # SURVIVAL is unlocked
     try:
-        sim.press('RIGHT', title=True)  # NORMAL -> HARD
+        sim.press('ENTER', title=True)  # DIFFICULTY: NORMAL -> HARD
         assert state.settings.difficulty == 2
-        sim.press('ENTER', title=True)
+        sim.press('DOWN', title=True)
+        sim.press('ENTER', title=True)  # NEW GAME
         assert state.ui.show_title is False
         assert state.game.score == 0
         assert sim.constants.game.life_recovery_on_spawn is False
