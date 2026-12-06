@@ -29,6 +29,7 @@ SECTIONS = (
     'unlocks',
     'mastery',
     'cursors',
+    'features',
     'online',
     'endless',
     'coop',

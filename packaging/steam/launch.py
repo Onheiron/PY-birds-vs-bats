@@ -8,7 +8,7 @@ import sys
 
 
 def _data_dir():
-    """~/.bvb, or ~/.bvb-alpha for an alpha build (src/services/save_manager.py)."""
+    """~/.bvb, or ~/.bvb-canary / ~/.bvb-beta for those channels (src/core/channel.py)."""
     try:
         from src.services.save_manager import SAVE_DIR_NAME
 

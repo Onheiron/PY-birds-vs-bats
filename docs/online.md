@@ -86,16 +86,18 @@ allow on `submissions`) and, if one is and no verifier run is queued or running,
 repository only, with *Actions: Read and write* (it expires: renew it on GitHub and paste
 it in the Worker again). Opening the Worker's URL only says whether a game is waiting.
 
-## Modes, the alpha channel, the weekly challenge
+## Modes, the channels, the weekly challenge
 
 - **ENDLESS** games (src/engine/endless.py) and **weekly challenge** games
   (src/engine/challenge.py) say so in their recordings (`mode`, `challenge`): the verifier
   puts them on leaderboards of their own, `<period>-endless-<difficulty>` and
   `challenge-<week>` (a challenge game only if it was played with that week's seed and
   difficulty).
-- **Alpha builds** (a version like `2.7.0a1`, from the `alpha` branch) are published as
-  GitHub pre-releases only (not PyPI, not itch.io; never "latest", so stable builds never
-  update to them); their games go to leaderboards prefixed `alpha-` (before the rules: `alpha-r28-week-...`).
+- **Canary and beta builds** (versions like `2.7.6.dev12` and `2.7.6b1`, src/core/channel.py,
+  docs/publishing.md) are published as GitHub pre-releases only (not PyPI, not itch.io; never
+  "latest", so release builds never update to them); their games go to leaderboards of their
+  own, prefixed `canary-` / `beta-` (before the rules: `canary-r28-week-...`). The alpha builds
+  before them (`2.7.5a2`) have `alpha-`.
 - **The weekly challenge** is a file a week in `challenges/` (see its README), published to
   `challenges/<week>` and `challenges/current` every Monday by the Challenge workflow.
 

@@ -49,7 +49,7 @@ a = Analysis(
     + [(os.path.join(ROOT, 'media', 'fonts', name), os.path.join('media', 'fonts')) for name in FONTS]
     + [(os.path.join(ROOT, 'media', 'music'), os.path.join('media', 'music'))]
     + [(os.path.join(ROOT, 'media', 'icons', name), os.path.join('media', 'icons'))
-       for name in ('bvb_256.png', 'bvb_alpha_256.png')]
+       for name in ('bvb_256.png', 'bvb_canary_256.png', 'bvb_beta_256.png')]
     + [(BUILD_FILE, '.')],
     # The loop, services and the window are imported lazily by game.py
     hiddenimports=[

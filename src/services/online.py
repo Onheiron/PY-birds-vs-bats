@@ -479,10 +479,11 @@ def board_id(period, difficulty, when=None, mode='normal'):
 
 
 def channel_prefix(version=__version__):
-    """'alpha-' for the games of an alpha build: they have leaderboards of their own."""
-    from src.services.updater import is_prerelease
+    """'canary-' / 'beta-' for the games of a canary / beta build (src/core/channel.py): their
+    leaderboards are their own ('alpha-' for the alpha builds before the canary)."""
+    from src.core import channel
 
-    return 'alpha-' if is_prerelease(version) else ''
+    return channel.prefix(version)
 
 
 def board(period, difficulty=None, mode='normal'):

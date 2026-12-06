@@ -23,8 +23,11 @@ ROOT = os.path.abspath(os.path.join(SPECPATH, '..'))
 sys.path.insert(0, ROOT)
 from src import __version__  # noqa: E402
 
-# Alpha builds (2.7.0a1...) wear their own icon (tools/make_alpha_icon.py)
-ICON_NAME = 'bvb_alpha' if any(tag in __version__ for tag in ('a', 'b', 'rc')) else 'bvb'
+from src.core import channel  # noqa: E402
+
+# Canary and beta builds wear their own icon (tools/make_channel_icons.py) and name
+ICON_NAME = channel.icon_name()
+APP_NAME = channel.app_name()
 
 DATA_FILES = [
     'config.yml',
@@ -67,7 +70,7 @@ a = Analysis(
     + [(os.path.join(ROOT, 'media', 'fonts', name), os.path.join('media', 'fonts')) for name in FONTS]
     + [(os.path.join(ROOT, 'media', 'music'), os.path.join('media', 'music'))]
     + [(os.path.join(ROOT, 'media', 'icons', name), os.path.join('media', 'icons'))
-       for name in ('bvb_256.png', 'bvb_alpha_256.png')]
+       for name in ('bvb_256.png', 'bvb_canary_256.png', 'bvb_beta_256.png')]
     + [(BUILD_FILE, '.')],
     # The loop, services and the window are imported lazily by game.py
     hiddenimports=[
@@ -121,12 +124,13 @@ if sys.platform == 'darwin':
         coll,
         name='BVB.app',
         icon=os.path.join(ROOT, 'media', 'icons', ICON_NAME + '.icns'),
-        # An alpha is another app: it never replaces the release (renamed BVB Alpha.app when packed)
-        bundle_identifier='io.github.onheiron.bvb' + ('.alpha' if ICON_NAME == 'bvb_alpha' else ''),
+        # A canary or beta is another app: it never replaces the release (renamed BVB Canary.app /
+        # BVB Beta.app when packed)
+        bundle_identifier='io.github.onheiron.bvb' + ('' if APP_NAME == 'BVB' else '.' + channel.of()),
         version=__version__,
         info_plist={
-            'CFBundleName': 'BVB Alpha' if ICON_NAME == 'bvb_alpha' else 'BVB',
-            'CFBundleDisplayName': 'BVB Alpha' if ICON_NAME == 'bvb_alpha' else 'BVB - Birds vs Bats',
+            'CFBundleName': APP_NAME,
+            'CFBundleDisplayName': 'BVB - Birds vs Bats' if APP_NAME == 'BVB' else APP_NAME,
             'CFBundleShortVersionString': __version__,
             'NSHighResolutionCapable': True,
             'LSApplicationCategoryType': 'public.app-category.arcade-games',

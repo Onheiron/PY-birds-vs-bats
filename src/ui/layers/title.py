@@ -130,10 +130,27 @@ def version_line():
     return f'v{__version__}', MENU_BORDER_COLOR
 
 
+# The badge of a canary or beta build next to its version: which app this is, at a glance
+CHANNEL_BADGES = {
+    'canary': (' CANARY ', '\033[1;97;48;2;255;64;160m', '\033[38;2;255;64;160m'),  # the icon's magenta
+    'alpha': (' CANARY ', '\033[1;97;48;2;255;64;160m', '\033[38;2;255;64;160m'),
+    'beta': (' BETA ', '\033[1;30;48;2;0;160;210m', '\033[38;2;0;160;210m'),  # the icon's cyan
+}
+
+
 def _draw_version(fb, right, y):
+    from src.core import channel
+
     value, color = version_line()
     value = i18n.tr(value)
-    fb.put_string(max(0, right - i18n.width(value)), y, value, color)
+    x = max(0, right - i18n.width(value))
+    badge = CHANNEL_BADGES.get(channel.of())
+    if badge:
+        text, badge_color, version_color = badge
+        if color == MENU_BORDER_COLOR:  # no update news: the version in the channel's colour
+            color = version_color
+        fb.put_string(max(0, x - len(text) - 1), y, text, badge_color)
+    fb.put_string(x, y, value, color)
 
 
 # --------------------------------------------------------------------------- the boxes

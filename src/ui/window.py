@@ -35,10 +35,10 @@ _FONT_DIR = Path(__file__).resolve().parents[2] / 'media' / 'fonts'
 
 
 def _icon():
-    """The window's icon: an alpha build has its own (tools/make_alpha_icon.py)."""
-    from src.services.updater import is_prerelease
+    """The window's icon: a canary or beta build has its own (tools/make_channel_icons.py)."""
+    from src.core import channel
 
-    name = 'bvb_alpha_256.png' if is_prerelease() else 'bvb_256.png'
+    name = f'{channel.icon_name()}_256.png'
     return Path(__file__).resolve().parents[2] / 'media' / 'icons' / name
 
 

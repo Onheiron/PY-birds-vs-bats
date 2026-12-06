@@ -1,16 +1,42 @@
 # Publishing BVB
 
-Every release (`.github/workflows/release.yml`, run by hand with "publish", or
-a pushed tag `v<version>`) builds the game and publishes it:
+All the work is on `main` (trunk based); a release is a git tag on a commit of it, never a
+branch. Three channels (`src/core/channel.py`), each an app of its own: its icon
+(`tools/make_channel_icons.py`), its name (BVB Canary, BVB Beta, BVB), its folder of saves
+(`~/.bvb-canary`, `~/.bvb-beta`, `~/.bvb`), its leaderboards (prefixed `canary-`, `beta-`) and
+its updates. Canary and beta builds show their channel next to the version on the title.
+
+| Channel | Version (tag) | Made | Kept |
+|---|---|---|---|
+| canary | `v2.7.6.dev<N>`, N the commits of main | by the Canary workflow (`canary.yml`) after every green CI run on main | the newest |
+| beta | `v2.7.6b1`, `b2`... | push the tag on a commit of main | the newest |
+| release | `v2.7.6` | push the tag on the beta's commit | the 3 newest |
+
+```bash
+git tag v2.7.6b1 <commit> && git push origin v2.7.6b1
+```
+
+The version comes from the tag, never from the code: the build writes it into
+`src/__init__.py` (`tools/set_version.py`), and the verifier does the same in the checkout of
+the tag it replays a game with. The code on main carries the next release as a canary
+(`__version__ = "2.7.6.dev0"`): after a release, raise it to the next one (`2.7.7.dev0`).
+`.github/workflows/release.yml` can also be run by hand with a version (and "publish").
+Old releases are deleted by its job `prune`; their git tags stay (the verifier needs them).
+
+Every release builds the game and publishes it:
 
 | Where | What | How |
 |---|---|---|
-| GitHub release | binaries for Linux, macOS, Windows, the Steam Linux build, the pip package | always |
-| PyPI | `pip install birds-vs-bats`, the `bvb` command | trusted publishing (no token) |
-| itch.io | channels `linux` (also the Steam Deck), `mac` (Apple Silicon), `mac-intel`, `windows` | butler, with an API key |
+| GitHub release | binaries for Linux, macOS, Windows, the Steam Linux build, the pip package | always (canary and beta: a pre-release, never "latest") |
+| PyPI | `pip install birds-vs-bats`, the `bvb` command | release only; trusted publishing (no token) |
+| itch.io | channels `linux` (also the Steam Deck), `mac` (Apple Silicon), `mac-intel`, `windows` | release only; butler, with an API key |
 
-Before a release, raise `__version__` in `src/__init__.py`: PyPI and itch.io
-refuse a version they already have.
+The release notes are the version's section of CHANGELOG.md, else its release's: every canary
+and beta of 2.7.6 adds its lines under `## 2.7.6`.
+
+Feature flags (`src/core/features.py`): new code can ship off and be turned on channel by
+channel in the `features` section of config.yml (part of the rules: a change raises
+REPLAY_VERSION).
 
 ## PyPI, once
 
@@ -64,8 +90,9 @@ Without `ITCH_GAME` the itch.io step is skipped.
 ## Updates of the downloaded builds
 
 The desktop builds and the Steam Linux build update themselves
-(`src/services/updater.py`): at the title they ask GitHub for the latest
-release; when it is newer, UPDATE in the title menu downloads the build of the
+(`src/services/updater.py`): at the title they ask GitHub for the newest build of their
+channel (a release build: the latest release; a canary or beta: the newest pre-release of its
+channel; an alpha build, before the canary: the canary); when it is newer, UPDATE in the title menu downloads the build of the
 same kind (the `BUILD` file the specs write into the bundle), checks it against
 the release's `SHA256SUMS.txt`, swaps it in and RESTART starts it. So the asset
 names of the release (`BVB-<version>-<kind>.tar.gz` / `.zip`) must not change.

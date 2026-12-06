@@ -5,22 +5,35 @@ Handles serialization of complete game state to JSON files.
 
 import json
 import random
-import re
 import time
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
-from src import __version__
-from src.core import state
+from src.core import channel, state
 from src.engine import clock
 
 # Constants
 SAVE_VERSION = "2.0"
 MAX_SLOTS = 3
-# An alpha build (2.7.0a1...) keeps its own folder: its saves, profile and settings never
-# touch the release's
-SAVE_DIR_NAME = ".bvb-alpha" if re.search(r"(a|b|rc)[0-9]*$", __version__) else ".bvb"
+# Each channel keeps its own folder (src/core/channel.py): the saves, profile and settings of
+# a canary or beta build never touch the release's
+SAVE_DIR_NAME = channel.save_dir_name()
+
+
+def _adopt_alpha_folder():
+    """The canary took the alpha's place: its first start takes over the alpha's folder."""
+    if channel.of() != channel.CANARY:
+        return
+    try:
+        home = Path.home()
+        if not (home / SAVE_DIR_NAME).exists() and (home / '.bvb-alpha').is_dir():
+            (home / '.bvb-alpha').rename(home / SAVE_DIR_NAME)
+    except OSError:
+        pass
+
+
+_adopt_alpha_folder()
 SAVES_SUBDIR = "saves"
 
 

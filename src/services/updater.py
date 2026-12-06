@@ -33,6 +33,7 @@ import zipfile
 from pathlib import Path
 
 from src import __version__
+from src.core import channel
 
 REPOSITORY = 'Onheiron/PY-birds-vs-bats'
 LATEST = f'https://api.github.com/repos/{REPOSITORY}/releases/latest'  # never a pre-release
@@ -74,22 +75,22 @@ def enabled():
 
 
 def version_tuple(text):
-    """'2.7.0' -> (2, 7, 0, 3, 0); '2.7.0a3' -> (2, 7, 0, 0, 3): alpha, beta, rc, then the release."""
-    import re
-
-    match = re.match(r'(\d+(?:\.\d+)*)(?:\s*(a|b|rc)(\d*))?', str(text).strip().lstrip('vV'))
-    if not match:
-        return (0, 0, 0, 3, 0)
-    numbers = [int(n) for n in match.group(1).split('.')][:3]
-    numbers += [0] * (3 - len(numbers))
-    pre, n = match.group(2), match.group(3)
-    rank = {'a': 0, 'b': 1, 'rc': 2}.get(pre, 3)
-    return (*numbers, rank, int(n or 0) if pre else 0)
+    """See src/core/channel.py: dev, alpha, beta, rc, then the release."""
+    return channel.version_tuple(text)
 
 
 def is_prerelease(version=__version__):
-    """An alpha (or beta) build: it updates to the newest pre-release or release."""
-    return version_tuple(version)[3] < 3
+    """A canary, alpha or beta build (a GitHub pre-release, never "latest")."""
+    return channel.of(version) != channel.RELEASE
+
+
+def newest_of_channel(releases, version=__version__):
+    """The newest of the GitHub releases of the channel of ``version`` ({} if none)."""
+    own = channel.of(version)
+    own = channel.CANARY if own == channel.ALPHA else own
+    tags = [r for r in releases if str(r.get('tag_name', '')).startswith('v')]
+    mine = [r for r in tags if channel.of(r['tag_name'].lstrip('vV')) == own]
+    return max(mine, key=lambda r: version_tuple(r['tag_name']), default={})
 
 
 def newer(latest, current=__version__):
@@ -131,10 +132,11 @@ def check_in_background():
 def _check():
     try:
         if is_prerelease():
-            # An alpha build follows the alpha channel: the newest release, pre-releases included
+            # A canary or beta build follows its channel: the newest build of it (an alpha
+            # build follows the canary, which took its place)
             with _get(RELEASES, 'application/vnd.github+json') as response:
                 releases = [r for r in json.load(response) if not r.get('draft')]
-            release = max(releases, key=lambda r: version_tuple(r.get('tag_name', '')), default={})
+            release = newest_of_channel(releases)
         else:
             with _get(LATEST, 'application/vnd.github+json') as response:
                 release = json.load(response)
@@ -272,7 +274,7 @@ def unpack(archive, into):
             _safe_members(t.getnames(), into)
             t.extractall(into, filter='tar')  # members checked above too
     for path in sorted(into.rglob('*'), key=lambda p: len(p.parts)):
-        if path.name in ('BVB.app', 'BVB Alpha.app') and path.is_dir():
+        if path.name in ('BVB.app', 'BVB Canary.app', 'BVB Beta.app', 'BVB Alpha.app') and path.is_dir():
             return path
         if path.name in ('BVB', 'BVB.exe') and path.is_file():
             return path.parent

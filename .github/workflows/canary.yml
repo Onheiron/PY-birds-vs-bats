@@ -1,0 +1,52 @@
+name: Canary
+
+# Every commit of main that passes CI becomes the canary: v<next release>.dev<N>, N the number of
+# commits of main (src/core/channel.py, docs/publishing.md). Only the newest canary is kept
+# (release.yml, job prune).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write  # the release and its tag
+  id-token: write  # asked by release.yml's PyPI job (never run for a canary)
+
+concurrency:
+  group: canary
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Canary version
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      skip: ${{ steps.version.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - name: v<next release>.dev<commits of main>
+        id: version
+        run: |
+          base=$(python3 -c 'from src.core import channel; import src; print(".".join(map(str, channel.version_tuple(src.__version__)[:3])))')
+          version="$base.dev$(git rev-list --count HEAD)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # A newer commit of main may already be out (CI runs finish in any order)
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then echo "skip=true"; else echo "skip=false"; fi >> "$GITHUB_OUTPUT"
+          echo "Canary $version"
+
+  release:
+    name: Release the canary
+    needs: version
+    if: needs.version.outputs.skip != 'true'
+    uses: ./.github/workflows/release.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      ref: ${{ github.event.workflow_run.head_sha }}
+      publish: true
+    secrets: inherit

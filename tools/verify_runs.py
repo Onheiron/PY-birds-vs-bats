@@ -35,7 +35,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src.engine import replays  # noqa: E402 (after the path)
+from src.core import channel  # noqa: E402 (after the path)
+from src.engine import replays  # noqa: E402
 
 BOARD_SIZE = 100
 MIN_VERSION = (2, 3, 0)  # the first version that sends games
@@ -43,7 +44,7 @@ DIFFICULTIES = ('peaceful', 'adventure', 'survival', 'legendary')
 
 
 def version_tuple(text):
-    return tuple(int(''.join(c for c in p if c.isdigit()) or 0) for p in str(text).split('.'))
+    return channel.version_tuple(text)
 
 
 def client():
@@ -64,7 +65,7 @@ def boards_of(created, difficulty, version='', mode='normal', rules=None):
     name = DIFFICULTIES[max(0, min(3, int(difficulty)))]
     if mode in ('endless', 'coop'):
         name = f'{mode}-{name}'
-    prefix = 'alpha-' if any(tag in str(version) for tag in ('a', 'b', 'rc')) else ''
+    prefix = channel.prefix(version) if version else ''
     boards = [f'all-{name}', f'month-{when.year}-{when.month:02d}-{name}', f'week-{year}-W{week:02d}-{name}']
     prefix += replays.board_prefix(replays.REPLAY_VERSION if rules is None else rules)
     return [prefix + board for board in boards]
@@ -79,6 +80,9 @@ def worktree(version, cache={}):  # noqa: B006 (a cache on purpose)
         if known.returncode != 0:  # released after this checkout was made
             subprocess.run(['git', '-C', str(ROOT), 'fetch', '-q', 'origin', 'tag', tag], check=True)
         subprocess.run(['git', '-C', str(ROOT), 'worktree', 'add', '--detach', str(path), tag], check=True)
+        # The version comes from the tag, as in the build (tools/set_version.py): a canary, a beta
+        # and the release made from one commit play by their own channel
+        subprocess.run([sys.executable, str(ROOT / 'tools' / 'set_version.py'), version, str(path)], check=True)
         cache[version] = path
     return cache[version]
 
@@ -145,7 +149,7 @@ def challenge_boards(db, raw, version, rules=None):
         return []
     if int(challenge.get('difficulty', 1)) != int(data.get('difficulty', -1)):
         return []
-    prefix = 'alpha-' if any(tag in str(version) for tag in ('a', 'b', 'rc')) else ''
+    prefix = channel.prefix(version) if version else ''
     prefix += replays.board_prefix(replays.of_recording(data) if rules is None else rules)
     return [f'{prefix}challenge-{cid}']
 

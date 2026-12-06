@@ -4,6 +4,14 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.6
+
+- Channels: CANARY (the newest code, built after every change), BETA and the release; each with its own icon,
+  saves and leaderboards. The alpha becomes the canary (its saves move with it).
+- Leaderboards are kept per rules version: games played with other rules never meet.
+- Main menu: DIFFICULTY is its first entry (ENTER changes it); LEFT / RIGHT always move between
+  MAIN MENU, NEWS and LEADERBOARD.
+
 ## 2.7.5a2
 
 - Text pages and notification cards wrap long lines instead of cutting them.

@@ -33,7 +33,7 @@ def news_pages():
     from src.ui import news
 
     pages = list(news.all_sections().items())
-    current = str(__version__).lstrip('vV')
+    current = news.section_of(__version__)
     for i, (version, _notes) in enumerate(pages):
         if version == current:
             return pages[i:] + pages[:i] if i else pages

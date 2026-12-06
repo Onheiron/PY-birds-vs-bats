@@ -169,3 +169,68 @@ def test_check_for_updates_says_why_a_copy_does_not_update_itself(monkeypatch):
     assert updater.check_label() == 'Steam updates it'
     monkeypatch.setattr(updater, 'build', lambda: None)
     assert 'git pull' in updater.check_label() or 'pip' in updater.check_label()
+
+
+def test_channels_of_versions():
+    from src.core import channel
+
+    assert [channel.of(v) for v in ('2.7.6.dev3', '2.7.5a2', '2.7.6b1', '2.7.6rc1', '2.7.6')] == [
+        'canary',
+        'alpha',
+        'beta',
+        'beta',
+        'release',
+    ]
+    v = channel.version_tuple
+    assert v('2.7.6.dev9') < v('2.7.6a1') < v('2.7.6b1') < v('2.7.6rc1') < v('2.7.6') < v('2.7.7.dev0')
+    assert v('2.7.5a2') < v('2.7.6.dev0')  # the alpha builds update to the canary
+    assert [channel.prefix(x) for x in ('2.7.6.dev3', '2.7.6b1', '2.7.6')] == ['canary-', 'beta-', '']
+    assert [channel.save_dir_name(x) for x in ('2.7.6.dev3', '2.7.6b1', '2.7.6')] == [
+        '.bvb-canary',
+        '.bvb-beta',
+        '.bvb',
+    ]
+
+
+def test_each_channel_updates_to_its_own_newest_build():
+    releases = [
+        {'tag_name': 'v2.7.6.dev12'},
+        {'tag_name': 'v2.7.6.dev11'},
+        {'tag_name': 'v2.7.6b1'},
+        {'tag_name': 'v2.7.5'},
+        {'tag_name': 'recordings-2026-W49'},
+    ]
+    assert updater.newest_of_channel(releases, '2.7.6.dev3')['tag_name'] == 'v2.7.6.dev12'
+    assert updater.newest_of_channel(releases, '2.7.5a2')['tag_name'] == 'v2.7.6.dev12'  # alpha: the canary
+    assert updater.newest_of_channel(releases, '2.7.6b0')['tag_name'] == 'v2.7.6b1'
+    assert updater.newest_of_channel(releases, '2.7.4')['tag_name'] == 'v2.7.5'
+
+
+def test_a_feature_flag_is_on_per_channel():
+    from src.core import constants, features
+
+    try:
+        constants.configure(1, overrides={'features': {'new': {'canary': True}, 'all': True}})
+        assert features.on('new', '2.7.6.dev1') and not features.on('new', '2.7.6b1')
+        assert not features.on('new', '2.7.6') and features.on('all', '2.7.6')
+        assert not features.on('missing')
+    finally:
+        constants.configure(1)
+
+
+def test_changelog_lines_that_wrap_are_kept_whole():
+    from src.ui import news
+
+    text = '## 2.7.6\n\n- First line\n  goes on here.\n- Second.\n\n## 2.7.5\n\n- Old.\n'
+    assert news.sections(text) == {'2.7.6': ['First line goes on here.', 'Second.'], '2.7.5': ['Old.']}
+
+
+def test_the_canary_takes_over_the_alpha_folder(tmp_path, monkeypatch):
+    from src.services import save_manager
+
+    monkeypatch.setattr(save_manager.Path, 'home', classmethod(lambda cls: tmp_path))
+    (tmp_path / '.bvb-alpha' / 'saves').mkdir(parents=True)
+    monkeypatch.setattr(save_manager, 'SAVE_DIR_NAME', '.bvb-canary')
+    monkeypatch.setattr(save_manager.channel, 'of', lambda version=None: 'canary')
+    save_manager._adopt_alpha_folder()
+    assert (tmp_path / '.bvb-canary' / 'saves').is_dir() and not (tmp_path / '.bvb-alpha').exists()

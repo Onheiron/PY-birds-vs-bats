@@ -48,8 +48,9 @@ def test_news_scroll_down_into_the_older_versions(title):
     pages = home.news_pages()
     assert len(pages) > 1
     from src import __version__
+    from src.ui import news
 
-    assert pages[0][0] == __version__
+    assert pages[0][0] == news.section_of(__version__)  # a canary's: its release's section
     home.focus = 'news'
     home.news_view.update(rows=5, lines=6)
     menus.handle_key('DOWN')

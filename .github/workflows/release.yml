@@ -1,11 +1,15 @@
 name: Release
 
-# Push a tag like v2.1.0 (matching __version__ in src/__init__.py) to publish a
-# GitHub release with the desktop builds (macOS app, Windows and Linux, each
-# opening its own window) and the Steam Linux build. Or run it by hand with "publish": it tags the commit
-# v<__version__> and publishes the release itself.
+# Publishes a GitHub release with the desktop builds (macOS app, Windows and Linux, each opening
+# its own window) and the Steam Linux build, for one of the three channels (src/core/channel.py,
+# docs/publishing.md). The version comes from the tag, never from the code (tools/set_version.py):
 #
-# Published with it (see docs/publishing.md):
+# - canary  v2.7.6.dev<N>: by the Canary workflow after every green CI run on main;
+# - beta    v2.7.6b1: push the tag on a commit of main (or run this by hand with "version");
+# - release v2.7.6: push the tag on the beta's commit (or run this by hand with "version").
+#
+# Kept: the newest canary, the newest beta and the three newest releases (job prune).
+# Released (the release channel only; see docs/publishing.md):
 # - PyPI (pip install birds-vs-bats), by trusted publishing (the project on
 #   pypi.org trusts this workflow, environment "pypi") or with the secret
 #   PYPI_API_TOKEN;
@@ -16,13 +20,33 @@ on:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
+      version:
+        description: "Version to build (2.7.6b1, 2.7.6...): tagged v<version> on this commit when published"
+        type: string
+        default: ""
       publish:
         description: "Tag this commit v<version> and publish the release"
         type: boolean
         default: false
+  workflow_call:  # the Canary workflow
+    inputs:
+      version:
+        type: string
+        required: true
+      ref:
+        description: "The commit to build (the one CI passed on)"
+        type: string
+        required: true
+      publish:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
+
+concurrency:
+  group: release-${{ inputs.version || github.ref }}
+  cancel-in-progress: false
 
 jobs:
   verify:
@@ -30,29 +54,34 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      channel: ${{ steps.version.outputs.channel }}
       prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
-      - name: Read version
+      - name: The version, from the tag (or the input)
         id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          version=$(python game.py --version | cut -d' ' -f2)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          # 2.7.0a1, 2.7.0b2, 2.7.0rc1: the alpha channel (a GitHub pre-release, nowhere else)
-          if echo "$version" | grep -Eq '(a|b|rc)[0-9]*$'; then echo "prerelease=true"; else echo "prerelease=false"; fi >> "$GITHUB_OUTPUT"
-      - name: Tag must match the code version
-        if: startsWith(github.ref, 'refs/tags/')
-        run: |
-          if [ "${GITHUB_REF_NAME}" != "v${{ steps.version.outputs.version }}" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match __version__ ${{ steps.version.outputs.version }} (src/__init__.py)"
-            exit 1
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then version="${GITHUB_REF_NAME#v}"; else version="$INPUT_VERSION"; fi
+          if [ -z "$version" ]; then
+            if [ "${{ inputs.publish }}" = "true" ]; then echo "::error::Publishing needs a version"; exit 1; fi
+            version=$(python game.py --version | cut -d' ' -f2)  # a test build of the code as it is
           fi
+          python tools/set_version.py "$version"  # fails on anything but X.Y.Z[.devN|aN|bN|rcN]
+          channel=$(python -c 'from src.core import channel; print(channel.of())')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          # canary and beta: a GitHub pre-release, nowhere else
+          if [ "$channel" = "release" ]; then echo "prerelease=false"; else echo "prerelease=true"; fi >> "$GITHUB_OUTPUT"
       - run: ruff check .
       - run: python -m pytest
 
@@ -80,12 +109,15 @@ jobs:
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
+      - run: python tools/set_version.py ${{ needs.verify.outputs.version }}
       - name: Bundle sound support
         run: pip install numpy pygame-ce
       - name: Put the analytics secret into the build (never in the repository)
@@ -102,9 +134,8 @@ jobs:
         run: |
           name="BVB-${{ needs.verify.outputs.version }}-${{ matrix.name }}"
           mkdir "$name"
-          # An alpha unpacks next to the release, never over it: BVB Alpha.app / BVB-Alpha-<version>
-          app="BVB.app"
-          if [ "${{ needs.verify.outputs.prerelease }}" = "true" ]; then app="BVB Alpha.app"; fi
+          # A canary or beta unpacks next to the release, never over it: BVB Canary.app, BVB Beta.app
+          app="$(python -c 'from src.core import channel; print(channel.app_name())').app"
           if [ "${{ runner.os }}" = "macOS" ]; then
             cp -R dist/BVB.app "$name/$app"
           else
@@ -131,6 +162,10 @@ jobs:
     container: registry.gitlab.steamos.cloud/steamrt/sniper/sdk:latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - name: The version, from the tag (tools/set_version.py, without Python here)
+        run: sed -i -E 's/^__version__ = .*/__version__ = "${{ needs.verify.outputs.version }}"/' src/__init__.py
       - name: Put the analytics secret into the build (never in the repository)
         shell: bash
         env:
@@ -150,10 +185,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install build
+      - run: python tools/set_version.py ${{ needs.verify.outputs.version }}
       - name: Put the analytics secret into the build (never in the repository)
         shell: bash
         env:
@@ -176,9 +214,9 @@ jobs:
   publish:
     name: Publish GitHub release
     needs: [verify, build, steam-linux, pip]
-    # An alpha goes out without the Steam build when only that one failed (Valve's registry down)
+    # A canary or beta goes out without the Steam build when only that one failed (Valve's registry down)
     if: >-
-      always() && (startsWith(github.ref, 'refs/tags/') || inputs.publish)
+      always() && (github.ref_type == 'tag' || inputs.publish)
       && needs.verify.result == 'success' && needs.build.result == 'success' && needs.pip.result == 'success'
       && (needs.steam-linux.result == 'success' || needs.verify.outputs.prerelease == 'true')
     runs-on: ubuntu-latest
@@ -194,17 +232,22 @@ jobs:
         run: sha256sum BVB-* > SHA256SUMS.txt
       - uses: actions/checkout@v5
         with:
+          ref: ${{ inputs.ref || github.sha }}
           path: src-checkout
       - name: Release notes from CHANGELOG.md
+        working-directory: src-checkout
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        # The version's own section, else its release's: every canary and beta of 2.7.6 is told
+        # under ## 2.7.6 (src/ui/news.py)
         run: |
-          awk -v v="## ${{ needs.verify.outputs.version }}" '$0==v{on=1;print;next} /^## /{on=0} on' src-checkout/CHANGELOG.md > notes.md
-          [ -s notes.md ] || echo "## ${{ needs.verify.outputs.version }}" > notes.md
+          python3 -c 'import os; from src.ui import news; v = os.environ["VERSION"]; print("## " + v); print(); print("\n".join("- " + line for line in news.notes(v)))' > ../notes.md
       - uses: softprops/action-gh-release@v2
         with:
           name: BVB ${{ needs.verify.outputs.version }}
-          # Run by hand: the tag is created on this commit
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', needs.verify.outputs.version) }}
-          target_commitish: ${{ github.sha }}
+          # Run by hand or by the Canary workflow: the tag is created on this commit
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', needs.verify.outputs.version) }}
+          target_commitish: ${{ inputs.ref || github.sha }}
           body_path: notes.md
           files: artifacts/*
           prerelease: ${{ needs.verify.outputs.prerelease == 'true' }}
@@ -213,7 +256,7 @@ jobs:
   pypi:
     name: Publish to PyPI
     needs: [verify, publish]
-    if: needs.verify.outputs.prerelease != 'true'  # alpha builds stay on GitHub
+    if: needs.verify.outputs.prerelease != 'true'  # canary and beta builds stay on GitHub
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -261,7 +304,7 @@ jobs:
           done
 
   prune:
-    name: Keep the last alpha and the last 3 releases
+    name: Keep the newest canary, the newest beta and the 3 newest releases
     needs: [verify, publish, pypi, itch]
     # At the end of every published run (PyPI and itch.io, when they run, have taken what they need)
     if: always() && needs.publish.result == 'success'
@@ -276,10 +319,16 @@ jobs:
       # Their git tags stay too: online.yml replays every game with its version's code
       - name: Delete the older releases
         run: |
-          # Newest first (the API's order): the latest pre-release (alpha) and the 3 latest releases are kept
+          # Newest first (the API's order). The channel from the tag (src/core/channel.py):
+          # vX.Y.Z.devN canary, vX.Y.ZbN / rcN beta, vX.Y.ZaN alpha (the canary took its place:
+          # none kept), vX.Y.Z release
           gh api "repos/$REPO/releases?per_page=100" --paginate \
-            --jq '.[] | select((.draft | not) and (.tag_name | startswith("v"))) | [.id, .tag_name, .prerelease] | @tsv' |
-          awk -F'\t' '$3=="true" {if (++alpha > 1) print $1 "\t" $2; next} {if (++stable > 3) print $1 "\t" $2}' |
+            --jq '.[] | select((.draft | not) and (.tag_name | test("^v[0-9]"))) | [.id, .tag_name] | @tsv' |
+          awk -F'\t' '
+            $2 ~ /\.dev[0-9]+$/      { if (++canary > 1) print; next }
+            $2 ~ /(b|rc)[0-9]+$/     { if (++beta > 1) print; next }
+            $2 ~ /a[0-9]+$/          { print; next }
+                                     { if (++release > 3) print }' |
           while IFS=$'\t' read -r id tag; do
             echo "Deleting release $tag"
             gh api -X DELETE "repos/$REPO/releases/$id"
