@@ -9,6 +9,7 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 - Channels: CANARY (the newest code, built after every change), BETA and the release; each with its own icon,
   saves and leaderboards. The alpha becomes the canary (its saves move with it).
 - Leaderboards are kept per rules version: games played with other rules never meet.
+- Linux: the download runs on older systems too (it needed the newest glibc, 2.42).
 - Main menu: DIFFICULTY is its first entry (ENTER changes it); LEFT / RIGHT always move between
   MAIN MENU, NEWS and LEADERBOARD.
 
