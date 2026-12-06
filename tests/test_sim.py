@@ -151,3 +151,11 @@ def test_the_learned_choice_follows_the_players_liking(tmp_path):
     bot = Bot(skill, seed=1)
     options = [{'id': 'b', 'kind': 'stat', 'rarity': 'rare'}, {'id': 'a', 'kind': 'stat', 'rarity': 'common'}]
     assert bot._learned_choice(options) == 1  # liked far more, though less rare
+
+
+def test_a_bot_game_gives_back_sound_online_and_saves():
+    from src.services import online, save_manager, sound
+
+    before = (sound._backend, online.disabled, save_manager.checkpoints_enabled)
+    run(RunConfig(seed=1, skill=PROFILES['expert'], max_minutes=0.1))
+    assert (sound._backend, online.disabled, save_manager.checkpoints_enabled) == before

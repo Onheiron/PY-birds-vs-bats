@@ -67,7 +67,7 @@ def _restore_services(before):
 
 def run(config):
     """Play one game with the bot and return its RunStats."""
-    _quiet_services()
+    services = _quiet_services()
     virtual = _VirtualTime()
     real_time = time.time
     time.time = virtual
@@ -75,6 +75,7 @@ def run(config):
         return _play(config, virtual)
     finally:
         time.time = real_time
+        _restore_services(services)
 
 
 def start_game(config, now):

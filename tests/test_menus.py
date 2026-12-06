@@ -125,13 +125,17 @@ def test_title_screen_swallows_gameplay_keys(sim):
 def test_new_game_difficulty_is_chosen_on_the_title_menu(sim):
     open_title(sim)
     state.settings.difficulty = 1
-    press_all(sim, ['DOWN', 'LEFT'], title=True)
+    for _ in range(3):  # NEW GAME: first, or under CONTINUE when there is a saved game
+        if '▶ NEW GAME' in sim.screen.text():
+            break
+        press_all(sim, ['DOWN'], title=True)
+    press_all(sim, ['LEFT'], title=True)
     assert state.settings.difficulty == 0
     assert 'NEW GAME  < PEACEFUL >' in sim.screen.text()
     press_all(sim, ['RIGHT'], title=True)
     assert state.settings.difficulty == 1
     # LEFT/RIGHT elsewhere does nothing
-    press_all(sim, ['UP', 'RIGHT'], title=True)
+    press_all(sim, ['DOWN', 'DOWN', 'RIGHT'], title=True)  # CO-OP
     assert state.settings.difficulty == 1
 
 

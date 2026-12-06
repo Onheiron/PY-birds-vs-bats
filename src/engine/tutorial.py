@@ -177,6 +177,7 @@ def _new_game():
     _started.clear()
     _started.update(frame=None, last=None)
 
+
 GAP_SECONDS = 10  # seconds of play between two tips (the tips an event brings do not wait)
 
 # Pairs of kinds that work together side by side (src/engine/synergies.py), and what they do
