@@ -293,3 +293,16 @@ def test_long_page_lines_wrap_instead_of_being_cut():
         assert ' '.join(' '.join(parts).split()) == ' '.join(line.split()), 'no word lost'
         indent = len(line) - len(line.lstrip(' '))
         assert all(part.startswith(' ' * indent) for part in parts)
+
+
+def test_a_long_notification_wraps_in_its_card():
+    from src.engine.notifications import notify
+
+    with Simulation(seed=3, key_rate=0) as sim:
+        notify('UP 4× on it within 7 s or it dies', title='Poisoned!')
+        sim.run(2)
+        rows = [row for row in sim.screen.text().split('\n') if '║' in row]
+        card = [row.split('║')[-2] for row in rows if 'Poisoned' in row or 'within' in row or 'dies' in row]
+        assert len(card) == 3, 'title and two lines of text'
+        assert card[2].split() == ['dies'], 'the end of the text on its own line, not cut'
+        assert all('^' not in row for row in card), 'the background stays outside the card'

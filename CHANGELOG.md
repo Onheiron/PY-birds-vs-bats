@@ -6,6 +6,7 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
 ## 2.7.5a2
 
+- Text pages and notification cards wrap long lines instead of cutting them.
 - The sixth world has no boss: the game is won at the end of it (ENDLESS or FINISH). Champion:
   finish the last world.
 - Lumberjack: +22% damage vs obstacles a level (was +8%) and ignores 3 armor points of obstacles.

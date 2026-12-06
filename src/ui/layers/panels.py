@@ -511,6 +511,9 @@ def draw_right_panel_barriers(fb):
                             fb.put(x_pos, y_pos + HEADER_HEIGHT, char, biome_obs_color)
 
 
+MAX_CARD_LINES = 3  # lines of text a notification card shows at most
+
+
 def draw_notifications(fb):
     """Render notification cards in right panel between level signs."""
     # Filter expired notifications (support both old tuple and new dict format)
@@ -574,41 +577,24 @@ def draw_notifications(fb):
     except AttributeError:
         max_cards = min(cards_per_screen, 3)
 
-    # Draw notification cards (newest at top)
+    # Draw notification cards (newest at top); a long text wraps, the card grows with it
+    text_max_len = inner_width - 2  # Leave 1 space padding on each side
+    card_y = available_start
     for i, notif in enumerate(active_notifications[:max_cards]):
-        card_y = available_start + i * (card_height + 1)
-        if i == 0 and wave_card:
-            anchors.mark('wave', card_x, card_y, card_width, card_height)
-
-        if card_y + card_height > available_end:
-            break
-
-        text_max_len = inner_width - 2  # Leave 1 space padding on each side
         title = i18n.clip(i18n.tr(notif.get('title', '')), text_max_len)
-        text = i18n.clip(i18n.tr(notif.get('text', '')), text_max_len)
+        lines = i18n.wrap(i18n.tr(notif.get('text', '')), text_max_len)[:MAX_CARD_LINES] or ['']
+        rows = ([title] if title else []) + lines
+        height = len(rows) + 2
+        if card_y + height > available_end:
+            break
+        if i == 0 and wave_card:
+            anchors.mark('wave', card_x, card_y, card_width, height)
 
-        # Build border strings dynamically
-        top_border = "╔" + "═" * (card_width - 2) + "╗"
-        bottom_border = "╚" + "═" * (card_width - 2) + "╝"
-
-        # Row 1: top border
-        fb.put_string(card_x, card_y, top_border, CARD_BORDER_COLOR)
-
-        # Row 2: title (or first line of text if no title)
-        fb.put(card_x, card_y + 1, '║', CARD_BORDER_COLOR)
-        if title:
-            fb.put_string(card_x + 1, card_y + 1, " " + i18n.pad(title, text_max_len), CARD_TITLE_COLOR)
-        else:
-            fb.put_string(card_x + 1, card_y + 1, " " + i18n.pad(text, text_max_len), CARD_TEXT_COLOR)
-        fb.put(card_x + card_width - 1, card_y + 1, '║', CARD_BORDER_COLOR)
-
-        # Row 3: text (or empty if no title)
-        fb.put(card_x, card_y + 2, '║', CARD_BORDER_COLOR)
-        if title:
-            fb.put_string(card_x + 1, card_y + 2, " " + i18n.pad(text, text_max_len), CARD_TEXT_COLOR)
-        else:
-            fb.put_string(card_x + 1, card_y + 2, " " * inner_width, '')  # Empty
-        fb.put(card_x + card_width - 1, card_y + 2, '║', CARD_BORDER_COLOR)
-
-        # Row 4: bottom border
-        fb.put_string(card_x, card_y + 3, bottom_border, CARD_BORDER_COLOR)
+        fb.put_string(card_x, card_y, "╔" + "═" * (card_width - 2) + "╗", CARD_BORDER_COLOR)
+        for row, line in enumerate(rows, start=1):
+            color = CARD_TITLE_COLOR if title and row == 1 else CARD_TEXT_COLOR
+            fb.put(card_x, card_y + row, '║', CARD_BORDER_COLOR)
+            fb.put_string(card_x + 1, card_y + row, " " + i18n.pad(line, inner_width - 1), color)
+            fb.put(card_x + card_width - 1, card_y + row, '║', CARD_BORDER_COLOR)
+        fb.put_string(card_x, card_y + height - 1, "╚" + "═" * (card_width - 2) + "╝", CARD_BORDER_COLOR)
+        card_y += height + 1
