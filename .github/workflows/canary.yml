@@ -12,6 +12,7 @@ on:
 permissions:
   contents: write  # the release and its tag
   id-token: write  # asked by release.yml's PyPI job (never run for a canary)
+  actions: write   # asked by release.yml's rollout job (never run for a canary)
 
 concurrency:
   group: canary
