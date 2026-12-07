@@ -1,0 +1,51 @@
+name: Frame timing
+
+# By hand: on the CI's ubuntu / Python 3.10 machine, the per-frame time of
+# tests/test_simulation.py::test_rendering_fits_comfortably_in_the_frame_budget for two
+# commits, 5 runs each, one after the other on the same machine.
+on:
+  workflow_dispatch:
+    inputs:
+      old:
+        description: "The older commit"
+        default: "792fc92"
+      new:
+        description: "The newer commit"
+        default: "main"
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+      - run: pip install -r requirements-dev.txt
+      - name: Measure
+        env:
+          SDL_AUDIODRIVER: dummy
+        run: |
+          cat > /tmp/frame.py <<'PY'
+          import os, sys, time
+          sys.path.insert(0, os.getcwd())
+          from tests.harness import Simulation
+          out = []
+          for _ in range(5):
+              with Simulation(seed=8, level=15, all_birds=True, near_boss=True) as sim:
+                  sim.screen.feed = lambda data: None
+                  sim.run(120)
+                  start = time.perf_counter()
+                  sim.run(600)
+                  out.append((time.perf_counter() - start) / 600 * 1000)
+          print(sys.argv[1], ' '.join(f'{v:.2f}' for v in out), 'ms per frame')
+          PY
+          for round in 1 2; do
+            for ref in "${{ inputs.old }}" "${{ inputs.new }}"; do
+              rm -rf /tmp/tree && git worktree add -q --detach /tmp/tree "$ref"
+              (cd /tmp/tree && HOME=$(mktemp -d) python /tmp/frame.py "$ref")
+              git worktree remove --force /tmp/tree
+            done
+          done
