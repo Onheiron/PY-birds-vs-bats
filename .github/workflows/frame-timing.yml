@@ -2,7 +2,8 @@ name: Frame timing
 
 # By hand: on the CI's ubuntu / Python 3.10 machine, the per-frame time of
 # tests/test_simulation.py::test_rendering_fits_comfortably_in_the_frame_budget for two
-# commits, 5 runs each, one after the other on the same machine.
+# commits, 5 runs each, one after the other on the same machine; and main with and without
+# coverage (CI runs the tests with --cov), on Python 3.10 and 3.12.
 on:
   workflow_dispatch:
     inputs:
@@ -16,13 +17,16 @@ on:
 jobs:
   measure:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.10"
+          python-version: ${{ matrix.python }}
       - run: pip install -r requirements-dev.txt
       - name: Measure
         env:
@@ -49,3 +53,5 @@ jobs:
               git worktree remove --force /tmp/tree
             done
           done
+          echo "--- with coverage (as in CI)"
+          HOME=$(mktemp -d) python -m coverage run --source=src /tmp/frame.py "main+coverage"
