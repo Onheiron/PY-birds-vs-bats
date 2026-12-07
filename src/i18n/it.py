@@ -425,24 +425,33 @@ STRINGS = {
     'A pact gives a lot and takes something back. You may refuse it.': (
         'Un patto dà molto e si riprende qualcosa. Puoi rifiutarlo.'
     ),
-    'Birds earn XP by hitting things and climb grades: stronger, and more powers per ascent. Some kinds evolve '
-    'at the top grade.': (
-        'Gli uccelli guadagnano XP colpendo e salgono di grado: più forti e con più poteri per salita. Alcune '
-        'specie si evolvono al grado massimo.'
+    'Birds earn XP by hitting things and climb grades: more prestige and score, shorter scares from B1, one more power per ascent from A1. Blue, Red and Yellow evolve at grade S.': (
+        'Gli uccelli guadagnano XP colpendo e salgono di grado: più prestigio e punti, spaventi più brevi '
+        'dal B1, un potere in più per salita dall\'A1. Blu, Rosso e Giallo si evolvono al grado S.'
     ),
     'Bats come in waves, one every so often, whether you killed the last ones or not. The boss comes only when '
     'every wave of its level is dead.': (
         'I pipistrelli arrivano a ondate, una ogni tanto, che tu abbia ucciso le ultime o no. Il boss arriva '
         'solo quando ogni ondata del suo livello è morta.'
     ),
-    "Between worlds the merchant sells eggs and lives for the run's feathers: what you spend comes off the "
-    "run's reward.": (
-        'Tra un mondo e l\'altro il mercante vende uova e vite per le piume della partita: quello che spendi '
+    "Between worlds the merchant sells eggs for the run's feathers (on SURVIVAL and LEGENDARY, lives too): what you spend comes off the run's reward.": (
+        'Tra un mondo e l\'altro il mercante vende uova per le piume della partita (in SURVIVAL e LEGENDARY '
+        'anche vite): quello che spendi '
         'viene tolto dalla ricompensa.'
     ),
-    'A bat bit one of your birds. It scores nothing and may bite its neighbours: keep your flock away from it.': (
-        'Un pipistrello ha morso un tuo uccello. Non fa punti e può mordere i vicini: tieni lo stormo lontano.'
+    'A necromancer bat raised a zombie bird. It scores nothing, scares the falling birds it passes and may bite them: a bitten bird turns zombie too.': (
+        'Un pipistrello negromante ha rianimato un uccello zombie. Non fa punti, spaventa gli uccelli che '
+        'cadono accanto e può morderli: un uccello morso diventa zombie anche lui.'
     ),
+    'Two Reds side by side: their shots hit harder': 'Due Rossi affiancati: i loro colpi fanno più male',
+    'A Purple next to a Red: the Red shot hits harder': 'Un Purple accanto a un Rosso: il colpo del Rosso fa più male',
+    'Two Yellows side by side: a Yellow power bounces the other': "Due Gialli affiancati: il potere di un Giallo fa rimbalzare l'altro",
+    'A Yellow next to a Blue: a rising Yellow cures the scared Blue it passes': 'Un Giallo accanto a un Blu: un Giallo che sale cura il Blu spaventato che incrocia',
+    'A Twister next to a Blue: the Blue sprints further after a bounce': 'Un Twister accanto a un Blu: il Blu scatta più lontano dopo un rimbalzo',
+    'A Frosty next to a Red or a Purple: their shots may freeze': 'Un Frosty accanto a un Rosso o a un Purple: i loro colpi possono congelare',
+    'A Poison next to a Red or a Purple: their shots may poison': 'Un Poison accanto a un Rosso o a un Purple: i loro colpi possono avvelenare',
+    'A Yellow next to a Clockwork: the Yellow power winds it up': 'Un Giallo accanto a un Clockwork: il potere del Giallo gli dà la carica',
+    'Two Cookies side by side: more XP, richer crumbs': 'Due Cookie affiancati: più XP, briciole più ricche',
     '{pair}. Every pair of kinds that works together is in the BIRDPEDIA: build your lanes around them.': (
         "{pair}. Ogni coppia di specie che lavora insieme è nell'UCCELLOPEDIA: costruisci le corsie intorno a loro."
     ),
@@ -515,14 +524,14 @@ STRINGS = {
         'veloci (e colpiscono più forte) e cadono più piano.'
     ),
     'What it hits may freeze: frozen bats move slowly and lose armor. {bounce} while it rises sends a frost '
-    'wave over three lanes. Next to a Red, the Red shots may freeze.': (
+    'wave over three lanes. Next to a Red or a Purple, their shots may freeze.': (
         'Ciò che colpisce può congelarsi: i pipistrelli congelati sono lenti e perdono armatura. {bounce} '
-        'mentre sale manda un\'onda di gelo su tre corsie. Accanto a un Rosso, i colpi del Rosso possono congelare.'
+        'mentre sale manda un\'onda di gelo su tre corsie. Accanto a un Rosso o a un Purple, i loro colpi possono congelare.'
     ),
     'What it hits may be poisoned. {bounce} while it rises makes its poisons virulent: the target slows and '
-    'loses armor for good. Next to a Red, the Red shots may poison.': (
+    'loses armor for good. Next to a Red or a Purple, their shots may poison.': (
         'Ciò che colpisce può essere avvelenato. {bounce} mentre sale rende i veleni virulenti: il bersaglio '
-        'rallenta e perde armatura per sempre. Accanto a un Rosso, i colpi del Rosso possono avvelenare.'
+        'rallenta e perde armatura per sempre. Accanto a un Rosso o a un Purple, i loro colpi possono avvelenare.'
     ),
     'What it hits may bleed. {bounce} while it rises: a frenzy, faster, more crits and more bleeding.': (
         'Ciò che colpisce può sanguinare. {bounce} mentre sale: frenesia, più veloce, più critici e più sanguinamento.'

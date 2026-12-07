@@ -52,8 +52,8 @@ TIPS = {
     ),
     'grade': (
         'Grades',
-        'Birds earn XP by hitting things and climb grades: stronger, and more powers per ascent. '
-        'Some kinds evolve at the top grade.',
+        'Birds earn XP by hitting things and climb grades: more prestige and score, shorter scares from B1, '
+        'one more power per ascent from A1. Blue, Red and Yellow evolve at grade S.',
     ),
     'boss': (
         'Boss',
@@ -68,7 +68,7 @@ TIPS = {
     'pact': ('Pacts', 'A pact gives a lot and takes something back. You may refuse it.'),
     'merchant': (
         'The merchant',
-        'Between worlds the merchant sells eggs and lives for the run\'s feathers: '
+        'Between worlds the merchant sells eggs for the run\'s feathers (on SURVIVAL and LEGENDARY, lives too): '
         'what you spend comes off the run\'s reward.',
     ),
     'waves': (
@@ -119,12 +119,12 @@ BIRD_TIPS = {
     'FROSTY': (
         'New bird: Frosty',
         'What it hits may freeze: frozen bats move slowly and lose armor. {bounce} while '
-        'it rises sends a frost wave over three lanes. Next to a Red, the Red shots may freeze.',
+        'it rises sends a frost wave over three lanes. Next to a Red or a Purple, their shots may freeze.',
     ),
     'POISON': (
         'New bird: Poison',
         'What it hits may be poisoned. {bounce} while it rises makes its poisons '
-        'virulent: the target slows and loses armor for good. Next to a Red, the Red shots may poison.',
+        'virulent: the target slows and loses armor for good. Next to a Red or a Purple, their shots may poison.',
     ),
     'BERSERK': (
         'New bird: Berserk',
@@ -165,7 +165,8 @@ BIRD_TIPS = {
     ),
     'ZOMBIE': (
         'Zombie',
-        'A bat bit one of your birds. It scores nothing and may bite its neighbours: keep your flock away from it.',
+        'A necromancer bat raised a zombie bird. It scores nothing, scares the falling birds it passes and may '
+        'bite them: a bitten bird turns zombie too.',
     ),
 }
 
@@ -187,8 +188,8 @@ SYNERGIES = {
     ('YELLOW', 'YELLOW'): 'Two Yellows side by side: a Yellow power bounces the other',
     ('BLUE', 'YELLOW'): 'A Yellow next to a Blue: a rising Yellow cures the scared Blue it passes',
     ('BLUE', 'TWISTER'): 'A Twister next to a Blue: the Blue sprints further after a bounce',
-    ('FROSTY', 'RED'): 'A Frosty next to a Red: the Red shots freeze',
-    ('POISON', 'RED'): 'A Poison next to a Red: the Red shots poison',
+    ('FROSTY', 'RED'): 'A Frosty next to a Red or a Purple: their shots may freeze',
+    ('POISON', 'RED'): 'A Poison next to a Red or a Purple: their shots may poison',
     ('CLOCKWORK', 'YELLOW'): 'A Yellow next to a Clockwork: the Yellow power winds it up',
     ('COOKIE', 'COOKIE'): 'Two Cookies side by side: more XP, richer crumbs',
 }
