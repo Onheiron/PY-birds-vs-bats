@@ -127,8 +127,18 @@ def test_frame_output_reproduces_a_full_redraw():
         assert sim.screen.cells == repaint.cells
 
 
+def _measuring_coverage():
+    try:
+        import coverage
+    except ImportError:
+        return False
+    return coverage.Coverage.current() is not None
+
+
+@pytest.mark.skipif(_measuring_coverage(), reason='coverage slows every line (CI times it without: ci.yml)')
 def test_rendering_fits_comfortably_in_the_frame_budget():
-    """A frame must cost a small fraction of the 16.6 ms available at 60 FPS."""
+    """A frame must cost a small fraction of the 16.6 ms available at 60 FPS (measured without
+    coverage: under it a frame took 8.0-8.4 ms on CI's Python 3.10, 2.2-2.4 ms without)."""
     with Simulation(seed=8, level=15, all_birds=True, near_boss=True) as sim:
         sim.screen.feed = lambda data: None  # measure the game, not the test terminal
         sim.run(120)  # warm caches
