@@ -8,6 +8,9 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
 - Updates by gradual rollout: a new beta or release reaches a share of the players first.
 - Leaderboards by SEASON: each season has its own rules; the old ones stay on the website.
+- Italian and Japanese for every text of the game, the HUD and the pages included.
+- Changing language no longer closes the game.
+- A resumed game keeps the language and the settings set now.
 
 ## 2.7.6
 
