@@ -347,7 +347,9 @@ def _random_lanes():
 
 def _lane_value(lane, bird):
     mark = '◆ ' if _picked_lane['lane'] == lane else ''
-    return f"{mark}{str(bird).title()} ↔"
+    from src import i18n
+
+    return f"{mark}{i18n.tr(str(bird).title())} ↔"
 
 
 def _delete_formation():
@@ -414,7 +416,9 @@ def _formation_summary(birds):
     counts = {}
     for bird in birds:
         counts[bird] = counts.get(bird, 0) + 1
-    return ' · '.join(f'{n} {str(bird).title()}' for bird, n in counts.items())
+    from src import i18n
+
+    return ' · '.join(f'{n} {i18n.tr(str(bird).title())}' for bird, n in counts.items())
 
 
 def _formations_items():
@@ -1118,21 +1122,21 @@ def _buy(uid):
     def buy():
         meta = _profile()
         entry = meta.upgrades()[uid]
-        name = (entry if isinstance(entry, dict) else vars(entry)).get('name', uid)
+        from src.i18n import tr
+
+        name = tr((entry if isinstance(entry, dict) else vars(entry)).get('name', uid))
         if meta.buy(uid):
-            notify(
-                f'{name} {meta.level_of(uid)}: {meta.describe_upgrade(uid, meta.level_of(uid))}. {_from_next_run()}',
-                title='Upgrade!',
-            )
+            effect = meta.describe_upgrade(uid, meta.level_of(uid))
+            notify(f'{name} {meta.level_of(uid)}: {effect}. {tr(_from_next_run())}', title='Upgrade!')
             return
         missing = meta.missing_requirements(uid)
         if missing:
-            needs = ', '.join(f'{_upgrade_name(m)} {lvl}' for m, lvl in missing.items())
-            notify(f'Needs {needs}', title='Locked')
+            needs = ', '.join(f'{tr(_upgrade_name(m))} {lvl}' for m, lvl in missing.items())
+            notify(tr(f'Needs {needs}'), title='Locked')
         elif meta.cost(uid) is None:
-            notify(f'{name} is at its maximum', title='Upgrade')
+            notify(tr(f'{name} is at its maximum'), title='Upgrade')
         else:
-            notify(f'{name} costs {meta.cost(uid)} feathers ❖', title='Not enough feathers')
+            notify(tr(f'{name} costs {meta.cost(uid)} feathers ❖'), title='Not enough feathers')
 
     return buy
 
@@ -1160,12 +1164,14 @@ def upgrade_hint(screen_id, cursor):
 
         when = '   New upgrades: from your next new game' if save_manager.get_save_path(0).exists() else ''
         return controls.hint(f"Feathers: {meta.profile().get('gold', 0)} ❖{when}   {{select}} Buy  {{back}} Back")
+    from src.i18n import tr
+
     entry = meta.upgrades()[uid]
-    desc = (entry if isinstance(entry, dict) else vars(entry)).get('desc', '')
+    desc = tr((entry if isinstance(entry, dict) else vars(entry)).get('desc', ''))
     missing = meta.missing_requirements(uid)
     if missing:
-        return 'Needs ' + ', '.join(f'{_upgrade_name(m)} {lvl}' for m, lvl in missing.items())
-    nxt = meta.describe_upgrade(uid) if meta.cost(uid) is not None else 'maximum reached'
+        return tr('Needs {n}').replace('{n}', ', '.join(f'{tr(_upgrade_name(m))} {lvl}' for m, lvl in missing.items()))
+    nxt = meta.describe_upgrade(uid) if meta.cost(uid) is not None else tr('maximum reached')
     return f'{desc}: {nxt}'
 
 

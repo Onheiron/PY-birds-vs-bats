@@ -697,7 +697,9 @@ def describe_upgrade(upgrade_id, level=None):
             parts.append(f"-{effect['merchant_discount']:g}% merchant prices")
         else:
             parts.append(cards.describe_effect(effect)[0])
-    return ', '.join(parts)
+    from src.i18n import tr
+
+    return ', '.join(tr(part) for part in parts)
 
 
 def snapshot():

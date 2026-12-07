@@ -293,7 +293,7 @@ def _draw_flock(fb):
         most = sum(len(meta._as_dict(meta.upgrades()[u]).get('costs', [])) for u in ids)
         owned, top = owned + have, top + most
         filled = round(4 * have / most) if most else 0
-        bars.append(f"{branch[:6]:<6} {'█' * filled}{'▒' * (4 - filled)}")
+        bars.append(f"{i18n.pad(i18n.tr(branch), 6)} {'█' * filled}{'▒' * (4 - filled)}")
     text(fb, x, STRIP_Y + 5, f'UPGRADES  {owned}/{top} levels', width, YELLOW)
     for row in range(0, min(len(bars), 8), 4):
         text(fb, x, STRIP_Y + 6 + row // 4, '  '.join(bars[row : row + 4]), width, TEXT)

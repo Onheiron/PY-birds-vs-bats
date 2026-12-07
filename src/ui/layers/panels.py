@@ -71,15 +71,15 @@ def _draw_left_panel_content(fb, panel_start_y, panel_end_y):
     y = panel_start_y + 1  # Start after a small margin
 
     # === Speed: XXX MPH (two lines) ===
-    fb.put_string(left_padding, y, "Speed:", PANEL_LABEL_COLOR)
+    fb.put_string(left_padding, y, i18n.clip(i18n.tr("Speed:"), content_width), PANEL_LABEL_COLOR)
     y += 1
     fb.put_string(left_padding, y, f"{mph} MPH", PANEL_VALUE_COLOR)
     y += 2
 
     # === Travelled: XXX.XXX mls (two lines) ===
-    fb.put_string(left_padding, y, "Travelled:", PANEL_LABEL_COLOR)
+    fb.put_string(left_padding, y, i18n.clip(i18n.tr("Travelled:"), content_width), PANEL_LABEL_COLOR)
     y += 1
-    fb.put_string(left_padding, y, f"{miles:.3f} mls", PANEL_VALUE_COLOR)
+    fb.put_string(left_padding, y, i18n.tr(f"{miles:.3f} mls"), PANEL_VALUE_COLOR)
     y += 2
 
     # === Calculate Momentum first (needed for spacer rows) ===
@@ -110,7 +110,7 @@ def _draw_left_panel_content(fb, panel_start_y, panel_end_y):
 
     # === Gear title ===
     separator = "─" * content_width
-    fb.put_string(left_padding, y, "Gear:", PANEL_LABEL_COLOR)
+    fb.put_string(left_padding, y, i18n.clip(i18n.tr("Gear:"), content_width), PANEL_LABEL_COLOR)
     from src.ui import anchors
 
     anchors.mark('gear', left_padding, y, len('Gear:'), 1)
@@ -206,7 +206,7 @@ def _draw_left_panel_content(fb, panel_start_y, panel_end_y):
     y += 2  # Skip a line after separator
 
     # === Momentum: [horizontal bar] ===
-    momentum_label = "Momentum:"
+    momentum_label = i18n.clip(i18n.tr("Momentum:"), content_width)
     fb.put_string(left_padding, y, momentum_label, PANEL_LABEL_COLOR)
     y += 2  # Skip a line between label and bar
 
@@ -395,20 +395,20 @@ def draw_right_panel_level_signs(fb):
             fb.put_string(sign_x, top_sign_y, "╔══════════════╗", SIGN_BORDER_COLOR)
 
         # Row 2: Level label (with < when scrolling)
-        level_str = f"Level {next_group}-{next_sub}"
+        level_str = i18n.tr(f"Level {next_group}-{next_sub}")
         if is_scrolling:
             fb.put(sign_x - 1, top_sign_y + 1, '<', SIGN_ARROW_COLOR)
         fb.put(sign_x, top_sign_y + 1, '║', SIGN_BORDER_COLOR)
         fb.put(sign_x + 1, top_sign_y + 1, ' ', SIGN_TEXT_COLOR)
-        fb.put_string(sign_x + 2, top_sign_y + 1, f"{level_str:<12}", SIGN_TEXT_COLOR)
+        fb.put_string(sign_x + 2, top_sign_y + 1, i18n.pad(level_str, 12), SIGN_TEXT_COLOR)
         fb.put(sign_x + 14, top_sign_y + 1, ' ', SIGN_TEXT_COLOR)
         fb.put(sign_x + 15, top_sign_y + 1, '║', SIGN_BORDER_COLOR)
 
         # Row 3: Distance remaining
-        dist_str = f"{miles_to_next:.1f} miles"
+        dist_str = i18n.tr(f"{miles_to_next:.1f} miles")
         fb.put(sign_x, top_sign_y + 2, '║', SIGN_BORDER_COLOR)
         fb.put(sign_x + 1, top_sign_y + 2, ' ', SIGN_TEXT_COLOR)
-        fb.put_string(sign_x + 2, top_sign_y + 2, f"{dist_str:<12}", SIGN_TEXT_COLOR)
+        fb.put_string(sign_x + 2, top_sign_y + 2, i18n.pad(dist_str, 12), SIGN_TEXT_COLOR)
         fb.put(sign_x + 14, top_sign_y + 2, ' ', SIGN_TEXT_COLOR)
         fb.put(sign_x + 15, top_sign_y + 2, '║', SIGN_BORDER_COLOR)
 
@@ -428,18 +428,18 @@ def draw_right_panel_level_signs(fb):
         fb.put_string(sign_x, bottom_sign_y, "╔══════════════╗", SIGN_BORDER_COLOR)
 
         # Row 2: Level label (left-aligned)
-        level_str = f"Level {current_group}-{current_sub}"
+        level_str = i18n.tr(f"Level {current_group}-{current_sub}")
         fb.put(sign_x, bottom_sign_y + 1, '║', SIGN_BORDER_COLOR)
         fb.put(sign_x + 1, bottom_sign_y + 1, ' ', SIGN_TEXT_COLOR)
-        fb.put_string(sign_x + 2, bottom_sign_y + 1, f"{level_str:<12}", SIGN_TEXT_COLOR)
+        fb.put_string(sign_x + 2, bottom_sign_y + 1, i18n.pad(level_str, 12), SIGN_TEXT_COLOR)
         fb.put(sign_x + 14, bottom_sign_y + 1, ' ', SIGN_TEXT_COLOR)
         fb.put(sign_x + 15, bottom_sign_y + 1, '║', SIGN_BORDER_COLOR)
 
         # Row 3: Distance from previous (left-aligned)
-        dist_str = f"{miles_from_prev:.1f} miles"
+        dist_str = i18n.tr(f"{miles_from_prev:.1f} miles")
         fb.put(sign_x, bottom_sign_y + 2, '║', SIGN_BORDER_COLOR)
         fb.put(sign_x + 1, bottom_sign_y + 2, ' ', SIGN_TEXT_COLOR)
-        fb.put_string(sign_x + 2, bottom_sign_y + 2, f"{dist_str:<12}", SIGN_TEXT_COLOR)
+        fb.put_string(sign_x + 2, bottom_sign_y + 2, i18n.pad(dist_str, 12), SIGN_TEXT_COLOR)
         fb.put(sign_x + 14, bottom_sign_y + 2, ' ', SIGN_TEXT_COLOR)
         fb.put(sign_x + 15, bottom_sign_y + 2, '║', SIGN_BORDER_COLOR)
 

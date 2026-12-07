@@ -86,9 +86,11 @@ def bar(width):
     if boss is None or life is None or boss.get('state') in ('dead',):
         return None
     hp, top = life
-    label = f" {name(boss.get('boss_type', 'normal')).upper()} "
+    from src import i18n
+
+    label = f" {i18n.tr(name(boss.get('boss_type', 'normal'))).upper()} "
     numbers = f' {int(hp)}/{int(top)} '
-    cells = max(4, width - len(label) - len(numbers))
+    cells = max(4, width - i18n.width(label) - len(numbers))
     filled = round(cells * min(1.0, hp / top))
     return label, '█' * filled, '░' * (cells - filled), numbers
 

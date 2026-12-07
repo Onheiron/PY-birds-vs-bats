@@ -1,11 +1,13 @@
 """Header, starting line, centre of mass, floor, cursor and footer."""
 
+from src import i18n
 from src.core import constants, state
 from src.engine import cursors, stats
 from src.engine.birds import get_affected_lanes
 from src.engine.grades import compute_grade_from_xp, grade_progress
 from src.engine.progression import compute_prestige, flock_bonus
 from src.entities.sprites import BLUE, DARK_GRAY, GREEN, RED, YELLOW, get_biome_name
+from src.i18n import tr
 from src.ui.colors import (
     HEADER_ACCENT,
     HEADER_BORDER,
@@ -51,15 +53,15 @@ def draw_header(fb):
     lives_display = lives_full + lives_empty
 
     # Biome name
-    biome_name = get_biome_name(state.game.level_group)
+    biome_name = tr(get_biome_name(state.game.level_group))
     from src.engine import endless
 
     if endless.active():  # ENDLESS: the loop next to the world, e.g. "The Borders ∞2"
         mark = f' ∞{endless.loop()}'
-        biome_name = biome_name[: 16 - len(mark)] + mark
+        biome_name = i18n.clip(biome_name, 15 - len(mark)) + mark
 
     # The header owns rows 0-3: reuse them while the displayed values are unchanged
-    cache_key = (prestige_display, score_display, state.game.lives, biome_name)
+    cache_key = (prestige_display, score_display, state.game.lives, biome_name, i18n.language())
     if _header_cache.restore(fb, cache_key, 0, 0):
         return
 
@@ -79,37 +81,40 @@ def draw_header(fb):
     # Row 1: Labels with values
     # Box 1: LIVES (hearts centered)
     fb.put(box1_x, 1, '║', HEADER_BORDER)
-    fb.put_string(box1_x + 1, 1, " LIVES ", HEADER_LABEL)
+    label = f" {i18n.clip(tr('LIVES'), box_width - 5 - len(lives_display))} "
+    fb.put_string(box1_x + 1, 1, label, HEADER_LABEL)
     # Draw hearts with colors
-    hearts_start = box1_x + 8
+    hearts_start = box1_x + 1 + i18n.width(label)
     for i, char in enumerate(lives_display):
         if char == '♥':
             fb.put(hearts_start + i, 1, char, RED)
         else:
             fb.put(hearts_start + i, 1, char, HEADER_BORDER)
     # Fill remaining space
-    fb.put_string(hearts_start + len(lives_display), 1, " " * (box_width - 9 - len(lives_display)), '')
+    hearts_end = hearts_start + len(lives_display)
+    fb.put_string(hearts_end, 1, " " * (box1_x + box_width - 1 - hearts_end), '')
     fb.put(box1_x + box_width - 1, 1, '║', HEADER_BORDER)
 
     # Box 2: PRESTIGE
     fb.put(box2_x, 1, '║', HEADER_BORDER)
-    fb.put_string(box2_x + 1, 1, " PRESTIGE ", HEADER_LABEL)
-    prestige_val_str = f"{prestige_display:>5}"
-    fb.put_string(box2_x + 11, 1, prestige_val_str, HEADER_VALUE)
+    label = f" {i18n.clip(tr('PRESTIGE'), box_width - 4 - len(prestige_display))} "
+    fb.put_string(box2_x + 1, 1, label, HEADER_LABEL)
+    room = max(len(prestige_display), box_width - 3 - i18n.width(label))  # a space before the border when it fits
+    fb.put_string(box2_x + 1 + i18n.width(label), 1, f"{prestige_display:>{room}}", HEADER_VALUE)
     fb.put(box2_x + box_width - 1, 1, '║', HEADER_BORDER)
 
     # Box 3: SCORE
     fb.put(box3_x, 1, '║', HEADER_BORDER)
-    fb.put_string(box3_x + 1, 1, " SCORE ", HEADER_LABEL)
-    score_val = f"{score_display:>{score_width - 10}} "  # a space before the border
-    fb.put_string(box3_x + 8, 1, score_val, HEADER_ACCENT)
+    label = f" {i18n.clip(tr('SCORE'), score_width - 5 - len(score_display))} "
+    fb.put_string(box3_x + 1, 1, label, HEADER_LABEL)
+    room = score_width - 3 - i18n.width(label)
+    score_val = f"{score_display:>{room}} "  # a space before the border
+    fb.put_string(box3_x + 1 + i18n.width(label), 1, score_val, HEADER_ACCENT)
     fb.put(box3_x + score_width - 1, 1, '║', HEADER_BORDER)
 
     # Box 4: BIOME
     fb.put(box4_x, 1, '║', HEADER_BORDER)
-    biome_truncated = biome_name[: box_width - 3]  # Truncate if too long
-    biome_centered = f" {biome_truncated:^{box_width - 3}}"
-    fb.put_string(box4_x + 1, 1, biome_centered[: box_width - 2], HEADER_VALUE)
+    fb.put_string(box4_x + 1, 1, ' ' + i18n.center(biome_name, box_width - 3), HEADER_VALUE)
     fb.put(box4_x + box_width - 1, 1, '║', HEADER_BORDER)
 
     # Row 2: Bottom borders
@@ -147,7 +152,7 @@ def draw_boss_bar(fb):
     life = announce.health() if boss is not None and boss.get('state') != 'dead' else None
     if life is None:
         return
-    key = (boss.get('boss_type'), life, constants.layout.width)
+    key = (boss.get('boss_type'), life, constants.layout.width, i18n.language())
     if key != _boss_bar_cache['key']:
         label, full, empty, numbers = announce.bar(constants.layout.width)
         hp, top = life
@@ -160,7 +165,7 @@ def draw_boss_bar(fb):
         ):
             if text:
                 parts.append((x, text, color))
-            x += len(text)
+            x += i18n.width(text)
         _boss_bar_cache['key'], _boss_bar_cache['parts'] = key, tuple(parts)
     for x, text, color in _boss_bar_cache['parts']:
         fb.put_string(x, HEADER_HEIGHT, text, color)

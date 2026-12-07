@@ -1,6 +1,14 @@
 """Text pages of the Birdpedia: guide, discovered birds and bats, biomes."""
 
+from src import i18n
 from src.core import state
+from src.i18n import tr
+
+
+def _right(text, cells):
+    """``text`` right-aligned in ``cells`` cells."""
+    text = i18n.clip(text, cells)
+    return ' ' * (cells - i18n.width(text)) + text
 
 
 def page(content_type):
@@ -11,26 +19,26 @@ def page(content_type):
 
     # Bird entries with discovery check
     BIRD_ENTRIES = [
-        ('YELLOW', "\x1b[93mYELLOW\x1b[0m - Bounces falling neighbours"),
-        ('RED', "\x1b[91mRED\x1b[0m - Fires a shot up its lane"),
-        ('BLUE', "\x1b[94mBLUE\x1b[0m - Sprints: faster, harder hits"),
-        ('PURPLE', "\x1b[95mPURPLE\x1b[0m - Hold to charge a big shot"),
-        ('PATCHWORK', "\x1b[38;5;213mPATCHWORK\x1b[0m - Best stats of its neighbours"),
-        ('CLOCKWORK', "\x1b[38;5;130mCLOCKWORK\x1b[0m - Wind it up: bounces by itself"),
-        ('COOKIE', "\x1b[38;5;215mCOOKIE\x1b[0m - Drops XP crumbs for others"),
-        ('STEALTH', "\x1b[90mSTEALTH\x1b[0m - Passes through; solid on cue"),
-        ('TWISTER', "\x1b[96mTWISTER\x1b[0m - Tailwind on three lanes"),
-        ('FROSTY', "\x1b[38;5;153mFROSTY\x1b[0m - Freezes what it hits"),
-        ('POISON', "\x1b[38;5;112mPOISON\x1b[0m - Poisons what it hits"),
-        ('BERSERK', "\x1b[38;5;160mBERSERK\x1b[0m - Makes what it hits bleed"),
-        ('ROCK', "\x1b[38;5;245mROCK\x1b[0m - Loads inertia, falls in steps"),
-        ('DINOSAUR', "\x1b[32mDINOSAUR\x1b[0m - Many presses to bounce"),
-        ('GLITCH', "\x1b[38;5;51mGLITCH\x1b[0m - Unpredictable"),
-        ('RAINBOW', "\x1b[38;5;201mRAINBOW\x1b[0m - Wraps from floor to ceiling"),
-        ('WHITE', "\x1b[97mWHITE\x1b[0m - Blue evolved: powers 5 lanes"),
-        ('ORANGE', "\x1b[38;5;208mPHOENIX\x1b[0m - Red evolved: one-hit kills"),
-        ('GOLD', "\x1b[33mGOLD\x1b[0m - Yellow evolved: score, prestige"),
-        ('ZOMBIE', "\x1b[38;5;65mZOMBIE\x1b[0m - Bitten: scores nothing"),
+        ('YELLOW', "\x1b[93m", 'YELLOW', 'Bounces falling neighbours'),
+        ('RED', "\x1b[91m", 'RED', 'Fires a shot up its lane'),
+        ('BLUE', "\x1b[94m", 'BLUE', 'Sprints: faster, harder hits'),
+        ('PURPLE', "\x1b[95m", 'PURPLE', 'Hold to charge a big shot'),
+        ('PATCHWORK', "\x1b[38;5;213m", 'PATCHWORK', 'Best stats of its neighbours'),
+        ('CLOCKWORK', "\x1b[38;5;130m", 'CLOCKWORK', 'Wind it up: bounces by itself'),
+        ('COOKIE', "\x1b[38;5;215m", 'COOKIE', 'Drops XP crumbs for others'),
+        ('STEALTH', "\x1b[90m", 'STEALTH', 'Passes through; solid on cue'),
+        ('TWISTER', "\x1b[96m", 'TWISTER', 'Tailwind on three lanes'),
+        ('FROSTY', "\x1b[38;5;153m", 'FROSTY', 'Freezes what it hits'),
+        ('POISON', "\x1b[38;5;112m", 'POISON', 'Poisons what it hits'),
+        ('BERSERK', "\x1b[38;5;160m", 'BERSERK', 'Makes what it hits bleed'),
+        ('ROCK', "\x1b[38;5;245m", 'ROCK', 'Loads inertia, falls in steps'),
+        ('DINOSAUR', "\x1b[32m", 'DINOSAUR', 'Many presses to bounce'),
+        ('GLITCH', "\x1b[38;5;51m", 'GLITCH', 'Unpredictable'),
+        ('RAINBOW', "\x1b[38;5;201m", 'RAINBOW', 'Wraps from floor to ceiling'),
+        ('WHITE', "\x1b[97m", 'WHITE', 'Blue evolved: powers 5 lanes'),
+        ('ORANGE', "\x1b[38;5;208m", 'PHOENIX', 'Red evolved: one-hit kills'),
+        ('GOLD', "\x1b[33m", 'GOLD', 'Yellow evolved: score, prestige'),
+        ('ZOMBIE', "\x1b[38;5;65m", 'ZOMBIE', 'Bitten: scores nothing'),
     ]
 
     # Bat entries with discovery check
@@ -45,9 +53,9 @@ def page(content_type):
     def get_bird_lines():
         lines = []
         discovered_count = 0
-        for name, text in BIRD_ENTRIES:
+        for name, color, label, text in BIRD_ENTRIES:
             if name in discovered_birds:
-                lines.append(text)
+                lines.append(f"{color}{tr(label)}\x1b[0m - {tr(text)}")
                 discovered_count += 1
             else:
                 lines.append("\x1b[90m??? - ???\x1b[0m")
@@ -73,23 +81,18 @@ def page(content_type):
         'howto': {
             'title': 'HOW TO PLAY',
             'lines': [
-                "Guide your birds to the finish",
-                "line at the top of the screen!",
+                "Guide your birds to the finish line at the top of the screen!",
                 "",
-                "Birds bounce between the start",
-                "and finish lines automatically.",
+                "Birds bounce between the start and finish lines automatically.",
                 "",
-                "Press {bounce} when a bird is falling",
-                "to bounce it back up.",
+                "Press {bounce} when a bird is falling to bounce it back up.",
                 "",
-                "Press {bounce} when a bird is rising",
-                "to activate its special power!",
+                "Press {bounce} when a bird is rising to activate its special power!",
                 "",
                 "Collect loot for score & XP.",
                 "Avoid obstacles and enemies.",
                 "",
-                "Don't let birds fall off the",
-                "bottom - you'll lose a life!",
+                "Don't let birds fall off the bottom - you'll lose a life!",
             ],
         },
         'commands': {
@@ -109,9 +112,7 @@ def page(content_type):
                 "  {xp} - Toggle XP overlay",
                 "Music and sounds: SETTINGS > SOUND.",
                 "",
-                "Keys can be rebound, and the",
-                "button labels chosen, in",
-                "SETTINGS > CONTROLS.",
+                "Keys can be rebound, and the button labels chosen, in SETTINGS > CONTROLS.",
             ],
         },
         'obstacles': {
@@ -137,18 +138,13 @@ def page(content_type):
             'lines': [
                 "BAT - Flying enemy.",
                 "  Scares birds on contact!",
-                "  Scared birds fall faster",
-                "  and cannot be bounced.",
+                "  Scared birds fall faster and cannot be bounced.",
                 "",
-                "RED projectiles can destroy",
-                "bats for bonus points.",
+                "RED projectiles can destroy bats for bonus points.",
                 "",
-                "BLUE birds near YELLOW birds",
-                "can be cured of fear when",
-                "the yellow bird bounces.",
+                "BLUE birds near YELLOW birds can be cured of fear when the yellow bird bounces.",
                 "",
-                "More enemies appear at higher",
-                "speed levels.",
+                "More enemies appear at higher speed levels.",
             ],
         },
         'birds': {'title': 'BIRD-DEX', 'lines': get_bird_lines()},
@@ -251,7 +247,7 @@ def achievement_page(content_type):
     for aid, entry in page:
         mark = '✓' if aid in done else ' '
         gold = f"{entry.get('gold', 0)}❖"
-        lines.append(f"{mark}{gold:>5} {entry.get('desc', aid)}"[:36])
+        lines.append(i18n.clip(f"{mark}{gold:>5} {tr(str(entry.get('desc', aid)))}", 36))
     pages = (len(entries) + ACHIEVEMENTS_PER_PAGE - 1) // ACHIEVEMENTS_PER_PAGE
     more = f' {int(number) + 1}/{pages}' if pages > 1 else ''
     return {'title': f'{name.upper()}{more}', 'lines': lines}
@@ -276,7 +272,7 @@ def leaderboard_page():
         lines = ['Nobody yet: be the first!', '', 'Finished games appear here once', 'verified (a few minutes).']
     else:
         mine = (online.account() or {}).get('uid')
-        lines = [f"{'#':>3} {'NAME':<14}{'SCORE':>10} LV"]
+        lines = [f"{'#':>3} {i18n.pad(tr('NAME'), 14)}{_right(tr('SCORE'), 10)} {tr('LV')}"]
         for rank, entry in enumerate(entries[:15], 1):
             mark = '>' if entry.get('uid') == mine else ' '
             name = str(entry.get('name', '?'))[:13]
@@ -307,7 +303,7 @@ def _board_lines(entries):
     if not entries:
         return ['Nobody yet: be the first!', '', 'Finished games appear here once', 'verified (a few minutes).']
     mine = (online.account() or {}).get('uid')
-    lines = [f"{'#':>3} {'NAME':<14}{'SCORE':>10} LV"]
+    lines = [f"{'#':>3} {i18n.pad(tr('NAME'), 14)}{_right(tr('SCORE'), 10)} {tr('LV')}"]
     for rank, entry in enumerate(entries[:15], 1):
         mark = '>' if entry.get('uid') == mine else ' '
         name = str(entry.get('name', '?'))[:13]
@@ -325,7 +321,7 @@ def feathers_page():
     last = prof.get('last_run')
     if last:
         lines += [
-            f"LAST RUN              +{last['reward']} ❖",
+            f"{i18n.pad(tr('LAST RUN'), 22)}+{last['reward']} ❖",
             f"  level {last['level']} × {cfg.get('per_level', 1)}",
             f"  {last['bosses']} boss{'es' if last['bosses'] != 1 else ''} × {cfg.get('per_boss', 4)}",
             f"  {last['bats']} bats ÷ {cfg.get('bats_per_gold', 25)}",
@@ -352,7 +348,7 @@ def flock_birds_page():
     lines = [f'{len(found)}/{len(names)} discovered', '']
     for i in range(0, len(names), 3):
         row = names[i : i + 3]
-        lines.append('  '.join(f"{(n.title() if n in found else '???'):<10}" for n in row).rstrip())
+        lines.append('  '.join(i18n.pad(tr(n.title()) if n in found else '???', 10) for n in row).rstrip())
     return {'title': 'BIRDS', 'lines': lines}
 
 
@@ -372,14 +368,13 @@ def flock_mastery_page():
         if goal.get('in_a_run'):  # the best run so far
             key = mastery.counter(name)
             have = max(prof.get('lifetime', {}).get(key, 0), (state.meta.run or {}).get(key, 0))
-        status = 'mastered' if mastery.mastered(name) else f'{min(have, need)}/{need}'
-        lines += ['', f"{name.title()} ({goal.get('rarity', '')}): {status}", mastery.describe(name)]
+        status = tr('mastered') if mastery.mastered(name) else f'{min(have, need)}/{need}'
+        lines += ['', f"{tr(name.title())} ({tr(str(goal.get('rarity', '')))}): {status}", mastery.describe(name)]
     return {'title': 'MASTERY', 'lines': lines}
 
 
 def flock_cursors_page():
     """TITLE > FLOCK > CURSOR (ENTER): every special cursor, what it does, what it bans, its unlock."""
-    from src import i18n
     from src.engine import cursors
 
     lines = [
@@ -387,7 +382,7 @@ def flock_cursors_page():
         'Not in co-op or weekly challenges. Same leaderboards for all.',
     ]
     for name, entry in cursors.catalog().items():
-        status = 'unlocked' if cursors.unlocked(name) else 'locked'
+        status = tr('unlocked') if cursors.unlocked(name) else tr('locked')
         lines += ['', f'{i18n.tr(name.title())}: {status}', str(entry.get('desc', ''))]
         bans = cursors.bans_of(name)
         banned = [cursors.card_name(c) for c in bans.get('cards', []) or []]
