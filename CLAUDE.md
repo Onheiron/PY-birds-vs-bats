@@ -23,6 +23,8 @@
 - Before any beta or release: list each flag's state per channel and the rollout plan
   (percent steps), and wait for the owner's OK.
 - Betas and releases go out by the gradual rollout (Rollout workflow), never all at once.
+- PyPI and itch.io get a release only at 100% of its rollout; flags are taken out of the code
+  in a later version (docs/publishing.md, "The cycle of a release").
 
 ## Settled decisions (never reopen them)
 

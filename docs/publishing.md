@@ -28,8 +28,8 @@ Every release builds the game and publishes it:
 | Where | What | How |
 |---|---|---|
 | GitHub release | binaries for Linux, macOS, Windows, the Steam Linux build, the pip package | always (canary and beta: a pre-release, never "latest") |
-| PyPI | `pip install birds-vs-bats`, the `bvb` command | release only; trusted publishing (no token) |
-| itch.io | channels `linux` (also the Steam Deck), `mac` (Apple Silicon), `mac-intel`, `windows` | release only; butler, with an API key |
+| PyPI | `pip install birds-vs-bats`, the `bvb` command | release only, when its rollout reaches 100%; trusted publishing (no token) |
+| itch.io | channels `linux` (also the Steam Deck), `mac` (Apple Silicon), `mac-intel`, `windows` | release only, when its rollout reaches 100%; butler, with an API key |
 
 The release notes are the version's section of CHANGELOG.md, else its release's: every canary
 and beta of 2.7.6 adds its lines under `## 2.7.6`.
@@ -61,7 +61,9 @@ updates to `version`, else to `previous`, older or newer.
 - Release workflow: a beta or a release is published with "percent" (0 by default: nobody
   gets it yet). A release is never made GitHub's "latest" at once.
 - Rollout workflow (`rollout.yml`, by hand: channel, version, percent, previous): raise it,
-  10 → 50 → 100. A release at 100% becomes GitHub's "latest".
+  10 → 50 → 100. A release at 100% becomes GitHub's "latest" and goes to PyPI and itch.io
+  (the Release workflow with "promote": it uploads the files of the GitHub release, it builds
+  nothing).
 - A/B test: two versions live at once, split by `percent`; analytics records each player's
   version.
 - Rollback: the Rollout workflow with the old version at 100.
@@ -69,8 +71,19 @@ updates to `version`, else to `previous`, older or newer.
 
 Limits: canary builds take the newest canary, without rollout. Builds older than 2.7.7 do not
 read the document (a release follows GitHub's "latest", a beta the newest beta), and no build
-is ever sent back below 2.7.7. PyPI and itch.io get a release when it is published, not by the
-rollout. The prune job keeps the versions a rollout document names.
+is ever sent back below 2.7.7. The prune job keeps the versions a rollout document names.
+
+## The cycle of a release
+
+1. 2.8.8 is the baseline: on itch.io and PyPI, its flags as they are.
+2. 2.8.9 is published with its new flags on for `release` in config.yml, at 0%; the Rollout
+   workflow raises it (10 → 50 → 100): the players inside the percent have 2.8.9, the others
+   stay on 2.8.8.
+3. At 100% everyone has 2.8.9 by the in-game updater, and 2.8.9 goes to itch.io and PyPI.
+4. In a later version the flags of 2.8.9 are taken out of the code (the feature simply is
+   there). A published tag cannot change: the cleanup is always a new version. Taking a flag
+   out of config.yml changes the rules (REPLAY_VERSION, new leaderboards): do it with a version
+   that changes the rules anyway.
 
 ## PyPI, once
 

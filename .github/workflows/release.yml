@@ -13,7 +13,8 @@ name: Release
 # A beta or a release goes out by a gradual rollout (job rollout, the Rollout workflow): it is
 # published at "percent" (0 by default: nobody gets it until the Rollout workflow raises it), and
 # a release becomes GitHub's "latest" only at 100%.
-# Released (the release channel only; see docs/publishing.md):
+# Released when its rollout reaches 100% (rollout.yml runs this with "promote"; the release
+# channel only; see docs/publishing.md):
 # - PyPI (pip install birds-vs-bats), by trusted publishing (the project on
 #   pypi.org trusts this workflow, environment "pypi") or with the secret
 #   PYPI_API_TOKEN;
@@ -36,6 +37,10 @@ on:
         description: "Beta or release: share of the channel's players who get it at once (0-100)"
         type: string
         default: "0"
+      promote:
+        description: "Upload the published release <version> to PyPI and itch.io (the Rollout workflow, at 100%)"
+        type: boolean
+        default: false
   workflow_call:  # the Canary workflow
     inputs:
       version:
@@ -91,11 +96,14 @@ jobs:
           # canary and beta: a GitHub pre-release, nowhere else
           if [ "$channel" = "release" ]; then echo "prerelease=false"; else echo "prerelease=true"; fi >> "$GITHUB_OUTPUT"
       - run: ruff check .
+        if: ${{ !inputs.promote }}
       - run: python -m pytest
+        if: ${{ !inputs.promote }}
 
   build:
     name: Build ${{ matrix.name }}
     needs: verify
+    if: ${{ !inputs.promote }}  # promote: the files are on the release already
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -165,6 +173,7 @@ jobs:
     # runner's glibc (2.42) and failed on Ubuntu 24.04 (2.39). Here it needs the SDK's (2.31)
     name: Build linux-x86_64 (Steam Linux Runtime 3 SDK)
     needs: verify
+    if: ${{ !inputs.promote }}  # promote: the files are on the release already
     runs-on: ubuntu-latest
     container: registry.gitlab.steamos.cloud/steamrt/sniper/sdk:latest
     steps:
@@ -189,6 +198,7 @@ jobs:
   steam-linux:
     name: Build Steam Linux depot (Steam Linux Runtime 3)
     needs: verify
+    if: ${{ !inputs.promote }}  # promote: the files are on the release already
     runs-on: ubuntu-latest
     container: registry.gitlab.steamos.cloud/steamrt/sniper/sdk:latest
     steps:
@@ -213,6 +223,7 @@ jobs:
   pip:
     name: Build the pip package
     needs: verify
+    if: ${{ !inputs.promote }}  # promote: the files are on the release already
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -247,7 +258,7 @@ jobs:
     needs: [verify, build, linux, steam-linux, pip]
     # A canary or beta goes out without the Steam build when only that one failed (Valve's registry down)
     if: >-
-      always() && (github.ref_type == 'tag' || inputs.publish)
+      always() && (github.ref_type == 'tag' || inputs.publish) && !inputs.promote
       && needs.verify.result == 'success' && needs.build.result == 'success' && needs.linux.result == 'success'
       && needs.pip.result == 'success'
       && (needs.steam-linux.result == 'success' || needs.verify.outputs.prerelease == 'true')
@@ -292,6 +303,7 @@ jobs:
     if: always() && needs.publish.result == 'success' && needs.verify.outputs.channel != 'canary' && needs.verify.outputs.channel != 'alpha'
     permissions:
       contents: write
+      actions: write
     uses: ./.github/workflows/rollout.yml
     with:
       channel: ${{ needs.verify.outputs.channel }}
@@ -301,17 +313,20 @@ jobs:
 
   pypi:
     name: Publish to PyPI
-    needs: [verify, publish]
-    if: needs.verify.outputs.prerelease != 'true'  # canary and beta builds stay on GitHub
+    needs: [verify]
+    # Only when its rollout reaches 100% (rollout.yml runs this with "promote"): the files
+    # of the GitHub release. Canary and beta builds stay on GitHub
+    if: inputs.promote && needs.verify.outputs.channel == 'release'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
       id-token: write  # trusted publishing
+      contents: read
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: BVB-pip
-          path: dist
+      - name: The release's pip package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "v${{ needs.verify.outputs.version }}" -R "${{ github.repository }}" -p 'birds_vs_bats-*' -D dist
       # Trusted publishing; or, if the repository has the secret PYPI_API_TOKEN, that token
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
@@ -320,17 +335,17 @@ jobs:
 
   itch:
     name: Publish to itch.io
-    needs: [verify, publish]
-    if: vars.ITCH_GAME != '' && needs.verify.outputs.prerelease != 'true'
+    needs: [verify]
+    # Like PyPI: only when the rollout reaches 100%, with the files of the GitHub release
+    if: vars.ITCH_GAME != '' && inputs.promote && needs.verify.outputs.channel == 'release'
     runs-on: ubuntu-latest
     env:
       BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
       VERSION: ${{ needs.verify.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-          merge-multiple: true
+      - name: The release's builds
+        run: gh release download "v$VERSION" -R "${{ github.repository }}" -p 'BVB-*' -D artifacts
       - name: Get butler
         run: |
           curl -sSfL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
@@ -351,8 +366,8 @@ jobs:
 
   prune:
     name: Keep the newest canary, the newest beta and the 3 newest releases
-    needs: [verify, publish, pypi, itch, rollout]
-    # At the end of every published run (PyPI and itch.io, when they run, have taken what they need)
+    needs: [verify, publish, rollout]
+    # At the end of every published run
     if: always() && needs.publish.result == 'success'
     runs-on: ubuntu-latest
     permissions:

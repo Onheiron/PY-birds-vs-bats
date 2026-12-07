@@ -5,7 +5,8 @@ name: Rollout
 # whose bucket is below percent update to version, the others to previous (an A/B test while
 # both are live; a rollback by setting version back to the old one at 100).
 # A release at 100% also becomes GitHub's "latest": the builds older than the rollout (2.7.6 and
-# before) and the download page follow that one.
+# before) and the download page follow that one, and it goes to PyPI and itch.io (the Release
+# workflow, "promote").
 # Needs the secret FIREBASE_SERVICE_ACCOUNT. Also called by the Release workflow when it
 # publishes a beta or a release.
 on:
@@ -40,6 +41,7 @@ on:
 
 permissions:
   contents: write  # marking the release "latest"
+  actions: write   # starting the Release workflow's upload to PyPI and itch.io
 
 concurrency:
   group: rollout-${{ inputs.channel }}
@@ -82,3 +84,9 @@ jobs:
         run: |
           id=$(gh api "repos/$REPO/releases/tags/v${VERSION#v}" --jq .id)
           gh api -X PATCH "repos/$REPO/releases/$id" -f make_latest=true --jq '.tag_name + " is latest"'
+      - name: A release at 100% goes to PyPI and itch.io
+        if: inputs.channel == 'release' && inputs.percent == '100'
+        run: |
+          gh api -X POST "repos/$REPO/actions/workflows/release.yml/dispatches" \
+            -f ref=main -f "inputs[version]=${VERSION#v}" -f "inputs[promote]=true"
+          echo "Release workflow started: promote ${VERSION#v}"
