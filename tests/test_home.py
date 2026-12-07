@@ -113,3 +113,29 @@ def test_old_board_entries_are_found_in_the_week_archive(monkeypatch):
     assert asked[0].endswith('recordings-2026-W49')
     data = online.board_recording({'score': 10, 'date': '2026-12-01', 'sid': 'S1'}, 1)
     assert data['url'].endswith('recordings-2026-W49/adventure-000000010-S1.json.gz')
+
+
+def test_leaderboard_marks_the_games_that_cannot_be_replayed(title, monkeypatch):
+    from src import __version__
+    from src.services import online
+    from src.ui.layers import title as title_layer
+
+    entries = [
+        {'name': 'NOW', 'score': 20, 'level': 3, 'version': __version__},
+        {'name': 'OLD', 'score': 10, 'level': 3, 'version': '2.6.8'},
+    ]
+    monkeypatch.setattr(online, 'board', lambda *a, **k: entries)
+    rows = {}
+
+    class Frame:
+        def put_string(self, x, y, value, color=''):
+            rows[y] = rows.get(y, '') + value
+
+        def __getattr__(self, name):
+            return lambda *a, **k: None
+
+    title_layer._draw_board(Frame())
+    now = next(r for r in rows.values() if 'NOW' in r)
+    old = next(r for r in rows.values() if 'OLD' in r)
+    assert not now.rstrip().endswith('-')
+    assert old.rstrip().endswith('-')

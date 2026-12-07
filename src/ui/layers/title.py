@@ -245,6 +245,9 @@ def _draw_board(fb):
         text(fb, x, y + 2, 'Nobody yet this week:', inner, TEXT)
         text(fb, x, y + 3, 'be the first!', inner, TEXT)
         return
+    from src.engine import replays
+    from src.engine.menus import OLD_MARK
+
     mine = (online.account() or {}).get('uid')
     text(fb, x, y + 1, f"{'#':>3}  {'NAME':<12}{'SCORE':>10}  LV", inner, DIM)
     picked = min(home.board_cursor, len(entries[: home.BOARD_ROWS]) - 1) if home.focus == 'board' else None
@@ -254,6 +257,8 @@ def _draw_board(fb):
         mark = '▶' if on else '>' if me else ' '
         row = f"{mark}{rank:>2}  {str(entry.get('name', '?'))[:11]:<12}"
         row += f"{int(entry.get('score', 0)):>10,}  {entry.get('level', '')}"
+        if not replays.playable(replays.of_app_version(str(entry.get('version', '0')))):
+            row = f'{row:<{inner - 1}}{OLD_MARK}'  # played with other rules: no replay (as in REPLAYS)
         color = MENU_SELECTED_COLOR if on else YELLOW if me else TEXT
         text(fb, x, y + 1 + rank, row, inner, color)
     best = next((i for i, e in enumerate(entries, 1) if e.get('uid') == mine), None)
