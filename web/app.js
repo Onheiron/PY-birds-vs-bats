@@ -324,3 +324,175 @@ async function loadRollout() {
   }
   cards.replaceChildren(...out);
 }
+
+// --------------------------------------------------------------------------- roadmap (admin)
+// A kanban of what comes next: roadmap/<id> {title, description, kind, priority, column, flag,
+// target, notes, created, updated}. The columns follow a feature's life (docs/publishing.md, "The
+// cycle of a release"): a card whose target version gets a beta moves to "In beta", and to
+// "Rilasciate" when the release's rollout reaches 100%.
+
+const COLUMNS = [
+  ['ideas', 'Idee'], ['proposed', 'Proposte'], ['approved', 'Approvate'], ['dev', 'In sviluppo'],
+  ['beta', 'In beta'], ['released', 'Rilasciate'], ['cleanup', 'Da pulire'],
+];
+const KINDS = { feature: 'Feature', balance: 'Bilanciamento', bug: 'Bug', infra: 'Infrastruttura' };
+const PRIORITY = { 1: 'Alta', 2: 'Media', 3: 'Bassa' };
+let roadmap = []; // [{id, ...card}]
+
+$('k-column').append(...COLUMNS.map(([key, label]) => el('option', { value: key }, label)));
+
+async function loadRoadmap() {
+  if (!isAdmin) return [];
+  try {
+    roadmap = (await getDocs(collection(db, 'roadmap'))).docs.map((row) => ({ id: row.id, ...row.data() }));
+  } catch (error) {
+    toast(`Roadmap: ${error.message}`);
+    roadmap = [];
+  }
+  renderRoadmap();
+  return roadmap;
+}
+
+function saveCard(card) {
+  const { id, ...data } = card;
+  data.updated = serverTimestamp();
+  return setDoc(doc(db, 'roadmap', id), data);
+}
+
+function moveCard(card, column) {
+  if (card.column === column) return Promise.resolve();
+  return act(`${card.title} → ${COLUMNS.find(([key]) => key === column)[1]}`, () => saveCard({ ...card, column }).then(loadRoadmap));
+}
+
+function editCard(card) {
+  $('k-title').textContent = card ? 'Modifica card' : 'Nuova card';
+  $('k-id').value = card?.id || '';
+  $('k-name').value = card?.title || '';
+  $('k-desc').value = card?.description || '';
+  $('k-kind').value = card?.kind || 'feature';
+  $('k-priority').value = String(card?.priority || 2);
+  $('k-column').value = card?.column || 'ideas';
+  $('k-flag').value = card?.flag || '';
+  $('k-target').value = card?.target || '';
+  $('k-notes').value = card?.notes || '';
+  if (card) $('k-form').scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderRoadmap() {
+  const board = $('k-board');
+  board.replaceChildren(...COLUMNS.map(([key, label], index) => {
+    const cards = roadmap.filter((card) => (card.column || 'ideas') === key)
+      .sort((a, b) => (a.priority || 2) - (b.priority || 2) || String(a.title).localeCompare(String(b.title)));
+    const column = el('div', { class: 'kcol', 'data-column': key },
+      el('h3', {}, `${label} · ${cards.length}`),
+      ...cards.map((card) => {
+        const tags = [el('span', { class: `p${card.priority || 2}` }, PRIORITY[card.priority || 2]), el('span', {}, KINDS[card.kind] || card.kind || '')];
+        if (card.flag) tags.push(el('span', {}, `flag ${card.flag}`));
+        if (card.target) tags.push(el('span', {}, `v${card.target}`));
+        const actions = [];
+        if (index > 0) actions.push(el('button', { class: 'ghost', title: 'Colonna prima', onclick: () => moveCard(card, COLUMNS[index - 1][0]) }, '←'));
+        if (index < COLUMNS.length - 1) actions.push(el('button', { class: 'ghost', title: 'Colonna dopo', onclick: () => moveCard(card, COLUMNS[index + 1][0]) }, '→'));
+        actions.push(el('button', { class: 'ghost', onclick: () => editCard(card) }, 'Modifica'));
+        if (key === 'dev' && card.flag && !features[card.flag]) {
+          actions.push(el('button', {
+            onclick: () => act(`Flag ${card.flag}`, () => setDoc(doc(db, 'features', card.flag), {
+              description: card.title, canary: true, beta: false, release: false, created: serverTimestamp(),
+            }).then(loadFeatures).then(renderRoadmap)),
+          }, 'Crea flag'));
+        }
+        actions.push(el('button', { class: 'danger', onclick: () => confirm(`Eliminare "${card.title}"?`) && act('Elimina card', () => deleteDoc(doc(db, 'roadmap', card.id)).then(loadRoadmap)) }, '✕'));
+        return el('div', {
+          class: 'kcard', draggable: 'true',
+          ondragstart: (event) => event.dataTransfer.setData('text/plain', card.id),
+        }, el('b', {}, card.title), el('div', { class: 'tags' }, tags),
+        card.description ? el('p', {}, card.description) : '', card.notes ? el('p', {}, `Note: ${card.notes}`) : '',
+        el('div', { class: 'row' }, actions));
+      }));
+    column.addEventListener('dragover', (event) => { event.preventDefault(); column.classList.add('over'); });
+    column.addEventListener('dragleave', () => column.classList.remove('over'));
+    column.addEventListener('drop', (event) => {
+      event.preventDefault();
+      column.classList.remove('over');
+      const card = roadmap.find((c) => c.id === event.dataTransfer.getData('text/plain'));
+      if (card) moveCard(card, key);
+    });
+    return column;
+  }));
+}
+
+$('k-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const id = $('k-id').value || doc(collection(db, 'roadmap')).id;
+  const old = roadmap.find((card) => card.id === id);
+  const card = {
+    id, title: $('k-name').value.trim(), description: $('k-desc').value.trim(), kind: $('k-kind').value,
+    priority: Number($('k-priority').value), column: $('k-column').value, flag: $('k-flag').value.trim(),
+    target: $('k-target').value.trim(), notes: $('k-notes').value.trim(), created: old?.created || serverTimestamp(),
+  };
+  act(old ? 'Card salvata' : 'Card creata', () => saveCard(card).then(() => { editCard(null); return loadRoadmap(); }));
+});
+$('k-cancel').addEventListener('click', () => editCard(null));
+
+// The release a version belongs to: 2.7.8b1 -> 2.7.8
+const releaseOf = (version) => String(version).replace(/((b|rc)\d+|\.dev\d+)$/, '');
+
+// Cards follow their target version: a published beta of it -> In beta; its release at 100% -> Rilasciate
+async function followVersions(published, rollout) {
+  const moves = [];
+  for (const card of roadmap) {
+    if (!card.target) continue;
+    const column = card.column || 'ideas';
+    if (rollout?.release?.version === card.target && Number(rollout.release.percent) === 100) {
+      if (!['released', 'cleanup'].includes(column)) moves.push({ ...card, column: 'released' });
+    } else if (['approved', 'dev'].includes(column)
+      && published.some((v) => channelOf(v) === 'beta' && releaseOf(v) === card.target)) {
+      moves.push({ ...card, column: 'beta' });
+    }
+  }
+  if (!moves.length) return;
+  await Promise.all(moves.map(saveCard));
+  toast(`Roadmap: ${moves.map((c) => c.title).join(', ')} spostate`);
+  await loadRoadmap();
+}
+
+async function syncRoadmap() {
+  if (!isAdmin) return;
+  await loadRoadmap();
+  try {
+    const published = (await getDocs(collection(db, 'versions'))).docs
+      .filter((row) => row.data().season !== undefined).map((row) => row.id);
+    const release = await getDoc(doc(db, 'rollout', 'release'));
+    await followVersions(published, { release: release.exists() ? release.data() : null });
+  } catch (error) {
+    toast(`Roadmap: ${error.message}`);
+  }
+}
+
+// The version planner shows the cards aimed at that version, and turns on their flags
+function renderPlanCards() {
+  const version = $('v-version').value.trim();
+  const box = $('v-cards');
+  const cards = version ? roadmap.filter((card) => card.target && card.target === releaseOf(version)) : [];
+  box.replaceChildren(...(cards.length ? [
+    'Card della roadmap per questa versione: ',
+    cards.map((card) => `${card.title}${card.flag ? ` (flag ${card.flag})` : ''}`).join(' · '),
+  ] : []));
+}
+
+$('v-version').addEventListener('input', () => {
+  renderPlanCards();
+  const version = $('v-version').value.trim();
+  for (const card of roadmap) {
+    if (!card.flag || card.target !== releaseOf(version)) continue;
+    const box = $('v-flags').querySelector(`input[name="${CSS.escape(card.flag)}"]`);
+    if (box) box.checked = true;
+  }
+});
+
+for (const button of document.querySelectorAll('#tabs button')) {
+  button.addEventListener('click', () => {
+    document.body.classList.toggle('on-roadmap', button.dataset.tab === 'roadmap');
+    if (button.dataset.tab === 'roadmap') syncRoadmap();
+    if (button.dataset.tab === 'versions') loadRoadmap().then(renderPlanCards);
+  });
+}

@@ -77,6 +77,17 @@ service cloud.firestore {
         && request.resource.data.flags is map;
       allow delete: if isAdmin() && !('season' in resource.data);
     }
+    // The roadmap kanban of the admin site: what comes next, column by column
+    match /roadmap/{card} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['title', 'description', 'kind', 'priority', 'column',
+          'flag', 'target', 'notes', 'created', 'updated'])
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.description is string && request.resource.data.description.size() <= 4000
+        && request.resource.data.notes is string && request.resource.data.notes.size() <= 1000
+        && request.resource.data.column in ['ideas', 'proposed', 'approved', 'dev', 'beta', 'released', 'cleanup'];
+    }
     // The seasons (their leaderboards): everyone reads them (the site)
     match /seasons/{season} {
       allow read: if true;

@@ -73,7 +73,11 @@ source package (sdist) has no `src/build_info.py`: only the wheel plays its seas
 Google sign-in, for the admins (`admins/<uid>`, set by the workflow Online, action admins, from
 the secret `ADMIN_EMAILS`), the features and their flags, the versions (plan one: which flags
 on; publish a beta or a release) and the rollouts (percent, really installed, give to all,
-forced revert). Installed for real: each build from 2.7.7 with ONLINE on writes, at every start,
+forced revert). The Roadmap tab is a kanban of what comes next (`roadmap/<id>`): Idee,
+Proposte, Approvate, In sviluppo, In beta, Rilasciate, Da pulire. A card in "In sviluppo" with a flag
+name can create that feature; a card with a target version moves to "In beta" when a beta of it is
+published and to "Rilasciate" when its release reaches 100%; the version planner lists the cards of
+the version and turns their flags on. Installed for real: each build from 2.7.7 with ONLINE on writes, at every start,
 `installs/<its anonymous uid>` = its version and channel. The buttons that start workflows go
 through the Cloudflare Worker (`cloudflare/verifier-worker.js`, POST /admin/dispatch), which
 lets through only an admin's token.

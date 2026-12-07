@@ -15,6 +15,7 @@
       <button data-tab="features" class="admin">Feature</button>
       <button data-tab="versions" class="admin">Versioni</button>
       <button data-tab="rollout" class="admin">Rollout</button>
+      <button data-tab="roadmap" class="admin">Roadmap</button>
     </nav>
     <div id="who"><button id="signin">Accedi con Google</button></div>
   </header>
@@ -65,6 +66,7 @@
           <input id="v-notes" placeholder="note">
         </div>
         <div id="v-flags" class="checks"></div>
+        <div id="v-cards" class="muted"></div>
         <div class="row"><button>Salva piano</button></div>
       </form>
       <h2>Versioni</h2>
@@ -79,6 +81,35 @@
       <p class="muted">Installati davvero: i computer che all'ultimo avvio giravano quella versione
         (installs/, inviati dalle build 2.7.7 in poi con ONLINE acceso).</p>
       <div id="r-cards" class="cards"></div>
+    </section>
+
+    <section id="roadmap" class="tab">
+      <h2 id="k-title">Nuova card</h2>
+      <form id="k-form">
+        <input type="hidden" id="k-id">
+        <div class="row">
+          <input id="k-name" placeholder="Titolo" maxlength="120" required>
+          <label>Tipo <select id="k-kind">
+            <option value="feature">Feature</option><option value="balance">Bilanciamento</option>
+            <option value="bug">Bug</option><option value="infra">Infrastruttura</option>
+          </select></label>
+          <label>Priorità <select id="k-priority">
+            <option value="1">Alta</option><option value="2" selected>Media</option><option value="3">Bassa</option>
+          </select></label>
+          <label>Colonna <select id="k-column"></select></label>
+        </div>
+        <textarea id="k-desc" rows="3" maxlength="4000" placeholder="Cosa fa (e i numeri, per una proposta)"></textarea>
+        <div class="row">
+          <input id="k-flag" placeholder="flag (nome_feature)" pattern="[a-z][a-z0-9_]{1,40}">
+          <input id="k-target" placeholder="versione obiettivo (2.7.8)" pattern="\d+\.\d+\.\d+">
+          <input id="k-notes" placeholder="note" maxlength="1000">
+        </div>
+        <div class="row"><button>Salva</button><button type="button" class="ghost" id="k-cancel">Annulla</button></div>
+      </form>
+      <p class="muted">Trascina una card in un'altra colonna, o usa ← →. Le card con una versione obiettivo
+        passano da sole in "In beta" quando esce una sua beta e in "Rilasciate" quando il rollout della
+        release arriva al 100%.</p>
+      <div id="k-board" class="kanban"></div>
     </section>
   </main>
 

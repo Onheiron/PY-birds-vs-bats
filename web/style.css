@@ -47,9 +47,25 @@ button:disabled { opacity: .5; cursor: default; }
 .bar > div { height: 100%; background: var(--bar); }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 14px; margin: 8px 0; }
 .kv span:nth-child(odd) { color: var(--muted); }
+textarea { width: 100%; font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel); color: var(--ink); resize: vertical; }
+.kanban { display: grid; grid-template-columns: repeat(7, minmax(180px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 8px; }
+.kcol { background: var(--bar-back); border-radius: 8px; padding: 8px; min-height: 120px; }
+.kcol.over { outline: 2px dashed var(--accent); }
+.kcol h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.kcard { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin-bottom: 8px; cursor: grab; font-size: 14px; }
+.kcard b { display: block; overflow-wrap: anywhere; }
+.kcard p { margin: 4px 0; color: var(--muted); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kcard .tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.kcard .tags span { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--bg); color: var(--muted); }
+.kcard .tags .p1 { color: var(--danger); }
+.kcard .row { margin: 4px 0 0; gap: 4px; }
+.kcard button { padding: 2px 8px; font-size: 13px; }
 #toast { position: fixed; left: 16px; right: 16px; bottom: 16px; margin: 0 auto; max-width: 520px; padding: 10px 14px;
   background: var(--ink); color: var(--bg); border-radius: 8px; display: none; font-size: 14px; }
 @media (max-width: 640px) {
   #boards .grid th:nth-child(5), #boards .grid td:nth-child(5), #boards .grid th:nth-child(6), #boards .grid td:nth-child(6) { display: none; }
   .grid { display: block; overflow-x: auto; }
+  .kanban { grid-template-columns: 1fr; overflow-x: visible; }
 }
+@media (min-width: 1100px) { body.on-roadmap main { max-width: 1600px; } }
