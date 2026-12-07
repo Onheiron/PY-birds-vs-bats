@@ -141,15 +141,15 @@ def defaults_file():
     return json.loads(path.read_text()) if path.exists() else {}
 
 
-def test_title_settings_are_saved_as_defaults_but_pause_settings_are_not(sim):
+def test_settings_are_saved_from_the_title_and_from_the_pause_menu(sim):
     state.settings.sfx_enabled = True
     save_manager.save_default_settings()
 
     pause(sim)
     press_all(sim, ['DOWN'] * 5 + ['ENTER', 'ENTER', 'ENTER'])  # SETTINGS > SOUND > toggle SFX
     assert state.settings.sfx_enabled is False
-    assert defaults_file()['sfx_enabled'] is True
     press_all(sim, ['ESC', 'ESC', 'ESC'])
+    assert defaults_file()['sfx_enabled'] is False  # the player's, for every game
 
     open_title(sim)
     press_all(sim, ['DOWN'] * 12 + ['ENTER', 'ENTER', 'RIGHT'], title=True)  # SETTINGS > SOUND > toggle SFX

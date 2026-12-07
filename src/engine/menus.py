@@ -85,9 +85,9 @@ def root():
 
 
 def _settings_changed():
-    """A setting changed: on the title screen it becomes the saved default."""
-    if root() == TITLE:
-        save_manager.save_default_settings()
+    """A setting changed (on the title or in the pause menu): it is the player's, saved for every
+    game (a saved game brings back only its difficulty: save_manager.RUN_SETTINGS)."""
+    save_manager.save_default_settings()
 
 
 # =============================================================================
@@ -1350,7 +1350,7 @@ def _back():
 
         coop_net.leave()  # the room is no more (the host's) / we are out of it (the guest)
     if leaving == 'settings':
-        # Leaving the settings: on the title screen they become the defaults
+        # Leaving the settings: they are the player's from now on
         _settings_changed()
 
 

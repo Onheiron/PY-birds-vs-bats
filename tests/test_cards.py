@@ -320,3 +320,20 @@ def test_a_hatched_bird_takes_the_free_lane_closest_to_the_flock():
         loot.hatch_bird('RED')
         assert not birds.lost[2] or not birds.lost[6]  # right next to the flock
         assert birds.lost[0] and birds.lost[8]
+
+
+def test_a_saved_game_brings_back_its_difficulty_not_the_language(tmp_path, monkeypatch):
+    """Resuming a game brought back the language (and sound...) it was saved with: only the
+    difficulty belongs to the game."""
+    from src.services import save_manager
+
+    monkeypatch.setattr(save_manager, 'get_save_path', lambda slot: tmp_path / f'slot{slot}.json')
+    with Simulation(seed=5, key_rate=0) as sim:
+        sim.state.settings.language, sim.state.settings.difficulty = 'it', 2
+        sim.state.settings.music_enabled = True
+        assert save_manager.save_game(1)
+        sim.state.settings.language, sim.state.settings.difficulty = 'ja', 0
+        sim.state.settings.music_enabled = False
+        assert save_manager.load_game(1)
+        assert sim.state.settings.language == 'ja' and sim.state.settings.music_enabled is False
+        assert sim.state.settings.difficulty == 2

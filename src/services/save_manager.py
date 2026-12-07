@@ -844,9 +844,15 @@ def _restore_ui_state(data):
     state.ui.show_xp_overlay = data.get('show_xp_overlay', False)
 
 
-def _restore_settings(data):
-    """Restore settings namespace from dict."""
+# What a saved game brings back of the settings: only what belongs to that game (it was
+# played at its difficulty). Language, sound, graphics, controls and the rest are the
+# player's, as set now (a save used to bring back all of them: the language it was saved in)
+RUN_SETTINGS = ('difficulty',)
 
-    for key, value in data.items():
-        if hasattr(state.settings, key) and not key.startswith('_'):
-            setattr(state.settings, key, value)
+
+def _restore_settings(data):
+    """Restore the settings of a saved game that belong to it (RUN_SETTINGS)."""
+
+    for key in RUN_SETTINGS:
+        if key in data:
+            setattr(state.settings, key, data[key])
