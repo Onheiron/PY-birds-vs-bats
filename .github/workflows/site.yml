@@ -32,7 +32,7 @@ jobs:
         run: |
           printf "export const WORKER_URL = '%s';\n" "${WORKER_URL%/}" > web/config.js
           cp media/icons/bvb_256.png web/icon.png
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: web
       - id: pages
