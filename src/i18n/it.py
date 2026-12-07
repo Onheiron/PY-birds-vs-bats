@@ -392,9 +392,9 @@ STRINGS = {
         "che ne colpisce uno senza romperlo viene ributtato giù."
     ),
     'Bats scare birds: a scared bird falls faster and cannot be bounced for a moment. Fast birds (Blue) '
-    'fall furthest. Fear resistance and shorter scares are a build of their own.': (
+    'fall furthest.': (
         'I pipistrelli spaventano gli uccelli: uno spaventato cade più veloce e per un attimo non rimbalza. '
-        'I più veloci (Blu) cadono più lontano. Resistenza alla paura e spaventi brevi sono una build a sé.'
+        'I più veloci (Blu) cadono più lontano.'
     ),
     'Some birds work together when they fly side by side. Bring the two marked birds together: {swap} on '
     'one, move next to the other, {swap} again.': (
@@ -414,10 +414,10 @@ STRINGS = {
     ),
     'Every egg offers cards; rarer eggs, rarer cards. Lasting cards have levels and a run follows only a few '
     'kinds: a common card spends a level on a small value, so wait for rare ones. {reroll} rerolls, {skip} '
-    'skips. Timed cards and birds cost no level.': (
+    'skips. Timed cards and birds have no level.': (
         'Ogni uovo offre carte; uova più rare, carte più rare. Le carte permanenti hanno livelli e una partita '
         'ne segue solo pochi tipi: una carta comune spende un livello per poco, quindi aspetta quelle rare. '
-        '{reroll} rilancia, {skip} salta. Carte a tempo e uccelli non costano livelli.'
+        '{reroll} rilancia, {skip} salta. Carte a tempo e uccelli non hanno livelli.'
     ),
     'The road stops until the boss is dead. Beat it for its pact: a strong bonus with a price.': (
         'La strada si ferma finché il boss non muore. Battilo per il suo patto: un bonus forte con un prezzo.'
@@ -515,14 +515,14 @@ STRINGS = {
         'veloci (e colpiscono più forte) e cadono più piano.'
     ),
     'What it hits may freeze: frozen bats move slowly and lose armor. {bounce} while it rises sends a frost '
-    'wave over three lanes. Next to a Red, the Red shots freeze.': (
+    'wave over three lanes. Next to a Red, the Red shots may freeze.': (
         'Ciò che colpisce può congelarsi: i pipistrelli congelati sono lenti e perdono armatura. {bounce} '
-        'mentre sale manda un\'onda di gelo su tre corsie. Accanto a un Rosso, i colpi del Rosso congelano.'
+        'mentre sale manda un\'onda di gelo su tre corsie. Accanto a un Rosso, i colpi del Rosso possono congelare.'
     ),
     'What it hits may be poisoned. {bounce} while it rises makes its poisons virulent: the target slows and '
-    'loses armor for good. Next to a Red, the Red shots poison.': (
+    'loses armor for good. Next to a Red, the Red shots may poison.': (
         'Ciò che colpisce può essere avvelenato. {bounce} mentre sale rende i veleni virulenti: il bersaglio '
-        'rallenta e perde armatura per sempre. Accanto a un Rosso, i colpi del Rosso avvelenano.'
+        'rallenta e perde armatura per sempre. Accanto a un Rosso, i colpi del Rosso possono avvelenare.'
     ),
     'What it hits may bleed. {bounce} while it rises: a frenzy, faster, more crits and more bleeding.': (
         'Ciò che colpisce può sanguinare. {bounce} mentre sale: frenesia, più veloce, più critici e più sanguinamento.'

@@ -63,7 +63,7 @@ TIPS = {
         'Eggs and cards',
         'Every egg offers cards; rarer eggs, rarer cards. Lasting cards have levels and a run follows '
         'only a few kinds: a common card spends a level on a small value, so wait for rare ones. '
-        '{reroll} rerolls, {skip} skips. Timed cards and birds cost no level.',
+        '{reroll} rerolls, {skip} skips. Timed cards and birds have no level.',
     ),
     'pact': ('Pacts', 'A pact gives a lot and takes something back. You may refuse it.'),
     'merchant': (
@@ -79,7 +79,7 @@ TIPS = {
     'fear': (
         'Fear',
         'Bats scare birds: a scared bird falls faster and cannot be bounced for a moment. Fast birds '
-        '(Blue) fall furthest. Fear resistance and shorter scares are a build of their own.',
+        '(Blue) fall furthest.',
     ),
 }
 
@@ -119,12 +119,12 @@ BIRD_TIPS = {
     'FROSTY': (
         'New bird: Frosty',
         'What it hits may freeze: frozen bats move slowly and lose armor. {bounce} while '
-        'it rises sends a frost wave over three lanes. Next to a Red, the Red shots freeze.',
+        'it rises sends a frost wave over three lanes. Next to a Red, the Red shots may freeze.',
     ),
     'POISON': (
         'New bird: Poison',
         'What it hits may be poisoned. {bounce} while it rises makes its poisons '
-        'virulent: the target slows and loses armor for good. Next to a Red, the Red shots poison.',
+        'virulent: the target slows and loses armor for good. Next to a Red, the Red shots may poison.',
     ),
     'BERSERK': (
         'New bird: Berserk',
