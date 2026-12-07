@@ -67,6 +67,9 @@ a = Analysis(
         'src.services.net',
         'certifi',
         'src.ui.window',
+        # The languages are loaded by name (src/i18n/__init__.py: importlib)
+        'src.i18n.it',
+        'src.i18n.ja',
         'pygame._sdl2.controller',
     ],
     hookspath=[],

@@ -365,3 +365,17 @@ def test_a_recording_keeps_the_flags_of_its_channel(monkeypatch):
         assert features.on('new')
     finally:
         constants.configure(1)
+
+
+def test_the_builds_bundle_every_language():
+    """The languages are imported by name (importlib): PyInstaller only bundles them when the
+    specs list them (2.7.6 did not: changing language closed the game)."""
+    from pathlib import Path
+
+    root = Path(__file__).parents[1]
+    languages = [p.stem for p in (root / 'src' / 'i18n').glob('*.py') if p.stem != '__init__']
+    assert languages
+    for spec in ('packaging/BVB.spec', 'packaging/steam/BVB-Steam.spec'):
+        text = (root / spec).read_text()
+        for code in languages:
+            assert f"'src.i18n.{code}'" in text, f'{spec} does not bundle src.i18n.{code}'
