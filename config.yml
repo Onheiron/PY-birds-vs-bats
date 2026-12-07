@@ -1272,10 +1272,10 @@ achievements:
     regular:        {name: Regular,           group: Totals,      desc: Play 10 runs,                 gold: 6,   all: {runs: 10}}
     devoted:        {name: Devoted,           group: Totals,      desc: Play 50 runs,                 gold: 16,  all: {runs: 50}}
     bat_bane:       {name: Bat Bane,          group: Totals,      desc: Kill 500 bats in all,         gold: 6,   all: {bats: 500}}
-    bat_doom:       {name: Bat Doom,          group: Totals,      desc: Kill 2,500 bats in all,       gold: 16,  all: {bats: 2500}}
+    bat_doom:       {name: Bat Doom,          group: Totals,      desc: "Kill 2,500 bats in all",       gold: 16,  all: {bats: 2500}}
     elite_bane:     {name: Elite Bane,        group: Totals,      desc: Kill 25 elite bats in all,    gold: 8,   all: {elites: 25}}
-    millionaire:    {name: Millionaire,       group: Totals,      desc: Score 1,000,000 in a run,     gold: 4,   all: {score: 1000000}}
-    tycoon:         {name: Tycoon,            group: Totals,      desc: Score 10,000,000 in a run,    gold: 10,  all: {score: 10000000}}
+    millionaire:    {name: Millionaire,       group: Totals,      desc: "Score 1,000,000 in a run",     gold: 4,   all: {score: 1000000}}
+    tycoon:         {name: Tycoon,            group: Totals,      desc: "Score 10,000,000 in a run",    gold: 10,  all: {score: 10000000}}
 
 # =============================================================================
 # UPGRADES: the tree bought with gold in the title menu (src/engine/meta.py)

@@ -1102,4 +1102,7 @@ STRINGS = {
     '{n} common egg at the start': '{n} uovo comune alla partenza',
     '+{n} merchant ware': '+{n} merce del mercante',
     '-{n}% merchant prices': '-{n}% prezzi del mercante',
+    'Kill 2,500 bats in all': 'Uccidi 2.500 pipistrelli in tutto',
+    'Score 1,000,000 in a run': 'Fai 1.000.000 di punti in una partita',
+    'Score 10,000,000 in a run': 'Fai 10.000.000 di punti in una partita',
 }

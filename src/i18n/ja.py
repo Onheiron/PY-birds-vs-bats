@@ -990,4 +990,7 @@ STRINGS = {
     '{n} common egg at the start': '開始時にコモンの卵 {n}個',
     '+{n} merchant ware': '商人の品物 +{n}',
     '-{n}% merchant prices': '商人の値段 -{n}%',
+    'Kill 2,500 bats in all': 'コウモリを累計2,500匹倒す',
+    'Score 1,000,000 in a run': '1回のプレイで1,000,000点',
+    'Score 10,000,000 in a run': '1回のプレイで10,000,000点',
 }

@@ -34,7 +34,6 @@
             },
             "bat_doom": {
               "properties": {
-                "500 bats in all": {},
                 "all": {
                   "properties": {
                     "bats": {
@@ -676,7 +675,28 @@
               "type": "object"
             },
             "millionaire": {
-              "additionalProperties": {},
+              "properties": {
+                "all": {
+                  "properties": {
+                    "score": {
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                },
+                "desc": {
+                  "type": "string"
+                },
+                "gold": {
+                  "type": "number"
+                },
+                "group": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
               "type": "object"
             },
             "mythical_find": {
@@ -958,7 +978,28 @@
               "type": "object"
             },
             "tycoon": {
-              "additionalProperties": {},
+              "properties": {
+                "all": {
+                  "properties": {
+                    "score": {
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                },
+                "desc": {
+                  "type": "string"
+                },
+                "gold": {
+                  "type": "number"
+                },
+                "group": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
               "type": "object"
             }
           },
