@@ -104,8 +104,9 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           pip install firebase-admin
-          build=$(python tools/set_flags.py plan "${{ steps.version.outputs.version }}")
-          echo "$build"
+          # base64: GitHub drops an output holding a line of a secret, like '{' (tools/set_flags.py encode)
+          build=$(python tools/set_flags.py plan --b64 "${{ steps.version.outputs.version }}")
+          python -c "import sys; sys.path.insert(0, 'tools'); import set_flags; print(set_flags.decode(sys.argv[1]))" "$build"
           echo "build=$build" >> "$GITHUB_OUTPUT"
       - run: ruff check .
         if: ${{ !inputs.promote }}

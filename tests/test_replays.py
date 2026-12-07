@@ -117,6 +117,10 @@ def test_a_build_plays_with_its_flags_and_season(tmp_path, monkeypatch):
     assert set_flags.next_season('release', key, seasons) == (2, False)
     assert set_flags.next_season('release', 'other', seasons) == (3, True)
     assert set_flags.next_season('beta', key, seasons) == (1, True)
+    # Passed from job to job in base64: GitHub drops an output with '{' in it (a line of a secret)
+    info = {'features': {'a': True}, 'season': 7}
+    assert '{' not in set_flags.encode(info) and set_flags.decode(set_flags.encode(info)) == info
+    assert set_flags.decode(' {"season": 7} ') == {'season': 7}
     # Written into a checkout, read by the game
     (tmp_path / 'src').mkdir()
     path = set_flags.write({'features': {'a': True}, 'season': 7}, tmp_path)

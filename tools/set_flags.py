@@ -14,10 +14,12 @@ The season: the same rules (REPLAY_VERSION) and the same flags on as the channel
 keep it; anything else opens the next one (``seasons/<channel>-<n>``).
 
     python tools/set_flags.py plan 2.7.7b1          # prints {"features": {...}, "season": N} (Firestore)
-    python tools/set_flags.py write '<that json>' [checkout]   # writes src/build_info.py (no Firestore)
+    python tools/set_flags.py plan --b64 2.7.7b1    # the same in base64 (a job output: see encode)
+    python tools/set_flags.py write '<either>' [checkout]   # writes src/build_info.py (no Firestore)
     python tools/set_flags.py register 2.7.7b1 '<that json>'   # records the published version (Firestore)
 """
 
+import base64
 import datetime
 import hashlib
 import json
@@ -133,15 +135,28 @@ def register(version, info, db=None, commit=''):
     )
 
 
+def encode(info):
+    """``info`` as one base64 word: a job output GitHub passes on. GitHub drops an output
+    that contains a line of a secret, and the service account's JSON has the lines '{' and '}'."""
+    return base64.b64encode(json.dumps(info).encode()).decode()
+
+
+def decode(text):
+    """The build info given as JSON or as ``encode`` made it."""
+    text = text.strip()
+    return json.loads(text if text.startswith('{') else base64.b64decode(text).decode())
+
+
 def main():
     command, *args = sys.argv[1:] or ['']
     sys.path.insert(0, str(ROOT))
     if command == 'plan':
-        print(json.dumps(plan(args[0])))
+        info = plan(args[-1])
+        print(encode(info) if '--b64' in args else json.dumps(info))
     elif command == 'write':
-        print(write(json.loads(args[0]), args[1] if len(args) > 1 else ROOT))
+        print(write(decode(args[0]), args[1] if len(args) > 1 else ROOT))
     elif command == 'register':
-        register(args[0], json.loads(args[1]), commit=args[2] if len(args) > 2 else '')
+        register(args[0], decode(args[1]), commit=args[2] if len(args) > 2 else '')
         print(f'versions/{args[0]} and its season recorded')
     else:
         sys.exit(__doc__)
