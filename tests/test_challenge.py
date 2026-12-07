@@ -20,12 +20,13 @@ WEEK = {
 
 def test_a_challenge_game_has_the_weeks_seed_difficulty_and_mode(monkeypatch):
     monkeypatch.setattr(online, 'challenge', lambda: dict(WEEK))
+    # Still on, whatever today is (WEEK ended on 2026-12-07)
+    monkeypatch.setattr(challenge, 'time_left', lambda c, now=None: '3d 2h')
     with Simulation(seed=1, key_rate=0) as sim:
         sim.state.ui.show_title = True
         items = menus._challenge_items()
         play = next(item for item in items if item.name == 'PLAY')
         assert any('FIRST FLIGHT' in item.name for item in items)
-        monkeypatch.setattr(challenge, 'time_left', lambda c, now=None: '3d 2h')
         play.on_enter()
         game = sim.state.game
         assert sim.state.game_seed == 49001 and sim.state.settings.difficulty == 2
