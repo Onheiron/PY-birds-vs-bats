@@ -1,6 +1,5 @@
 """Online leaderboards: what is sent, the leaderboard names, the pages (no network: BVB_OFFLINE)."""
 
-import datetime
 import gzip
 import json
 
@@ -29,18 +28,26 @@ def test_a_game_is_cut_in_parts(tmp_path, monkeypatch):
 
 
 def test_leaderboard_names_and_pages(monkeypatch):
-    when = datetime.datetime(2026, 11, 25, tzinfo=datetime.timezone.utc)
-    alpha = online.channel_prefix() + f'r{replays.REPLAY_VERSION}-'  # 'alpha-' in an alpha build, rules after
-    assert online.board_id('week', 1, when) == alpha + 'week-2026-W48-adventure'
-    assert online.board_id('month', 3, when) == alpha + 'month-2026-11-legendary'
-    assert online.board_id('all', 0, when) == alpha + 'all-peaceful'
+    from src.core import season
+
+    prefix = online.channel_prefix()  # 'canary-' / 'beta-' / ''
+    # The sources have no season: the ALL TIME leaderboard of their rules
+    assert season.number() is None and season.label() == 'ALL TIME'
+    assert online.board_id(1) == prefix + f'r{replays.REPLAY_VERSION}-all-adventure'
+    # A build's season (tools/set_flags.py)
+    assert online.board_id(3, season=4) == prefix + 's4-legendary'
+    assert online.board_id(1, 'endless', season=4) == prefix + 's4-endless-adventure'
     assert not online.enabled()  # the tests never go online
     with Simulation(seed=1, key_rate=0):
-        assert 'Offline' in pages.leaderboard_page('week')['lines'][0]
+        assert 'Offline' in pages.leaderboard_page()['lines'][0]
         monkeypatch.setattr(
-            online, 'board', lambda period, mode='normal': [{'uid': 'u', 'name': 'Ann', 'score': 1234, 'level': 7}]
+            online,
+            'board',
+            lambda difficulty=None, mode='normal': [{'uid': 'u', 'name': 'Ann', 'score': 1234, 'level': 7}],
         )
-        lines = pages.leaderboard_page('all')['lines']
+        page = pages.leaderboard_page()
+        assert page['title'].startswith('ALL TIME')
+        lines = page['lines']
         assert 'Ann' in lines[1] and '1,234' in lines[1]
 
 
@@ -168,3 +175,18 @@ def test_wave_bats_hits_to_ko_life_and_the_backlog_at_the_boss(monkeypatch):
     assert boss['backlog'] == 7 and boss['wait'] >= 0
     summary = dict(sent)['level_summary']
     assert summary['bat_hits'] == 4.0 and summary['bat_life'] >= 20.0 and summary['bats_killed'] == 1
+
+
+def test_the_install_report_says_only_the_version_and_channel():
+    from src import __version__
+    from src.core import channel
+
+    write = online.install_write('uid1', 'proj')
+    assert write['update']['name'].endswith('/documents/installs/uid1')
+    assert write['update']['fields'] == {
+        'version': {'stringValue': __version__},
+        'channel': {'stringValue': channel.of()},
+    }
+    assert write['updateTransforms'] == [{'fieldPath': 'seen', 'setToServerValue': 'REQUEST_TIME'}]
+    online.report_install()  # offline in the tests: nothing is sent
+    assert not online._reported

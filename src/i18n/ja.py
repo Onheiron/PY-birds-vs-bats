@@ -23,6 +23,8 @@ STRINGS = {
     'See CHANGELOG.md': 'CHANGELOG.md を参照',
     'THIS WEEK · {d}': '今週 · {d}',
     'THIS MONTH · {d}': '今月 · {d}',
+    'SEASON {n} · {d}': 'シーズン {n} · {d}',
+    'SEASON {n}': 'シーズン {n}',
     'ALL TIME · {d}': '歴代 · {d}',
     'THIS WEEK': '今週',
     'THIS MONTH': '今月',

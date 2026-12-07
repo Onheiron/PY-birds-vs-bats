@@ -230,8 +230,10 @@ def _draw_board(fb):
     box(fb, BOARD_X, BOXES_Y, BOARD_W, BOXES_H, 'LEADERBOARD', home.focus == 'board')
     inner = BOARD_W - 4
     x, y = BOARD_X + 2, BOXES_Y + 1
-    text(fb, x, y, f'THIS WEEK · {DIFFICULTY_NAMES[state.settings.difficulty]}', inner, CYAN)
-    entries = online.board('week')
+    from src.core import season
+
+    text(fb, x, y, f'{season.label()} · {DIFFICULTY_NAMES[state.settings.difficulty]}', inner, CYAN)
+    entries = online.board()
     if entries == 'offline':
         text(fb, x, y + 2, 'Offline: no leaderboard.', inner, DIM)
         text(fb, x, y + 3, 'SETTINGS > ONLINE', inner, DIM)

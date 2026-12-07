@@ -69,6 +69,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       channel: ${{ steps.version.outputs.channel }}
       prerelease: ${{ steps.version.outputs.prerelease }}
+      build: ${{ steps.flags.outputs.build }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -95,6 +96,17 @@ jobs:
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
           # canary and beta: a GitHub pre-release, nowhere else
           if [ "$channel" = "release" ]; then echo "prerelease=false"; else echo "prerelease=true"; fi >> "$GITHUB_OUTPUT"
+      # The flags planned for this version (the admin site) and its season (tools/set_flags.py)
+      - name: Flags and season of the build
+        id: flags
+        if: ${{ !inputs.promote }}
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          pip install firebase-admin
+          build=$(python tools/set_flags.py plan "${{ steps.version.outputs.version }}")
+          echo "$build"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
       - run: ruff check .
         if: ${{ !inputs.promote }}
       - run: python -m pytest
@@ -131,6 +143,11 @@ jobs:
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: python tools/set_version.py ${{ needs.verify.outputs.version }}
+      - name: Its flags and season (src/build_info.py)
+        shell: bash
+        env:
+          BUILD_INFO: ${{ needs.verify.outputs.build }}
+        run: python tools/set_flags.py write "$BUILD_INFO"
       - name: Bundle sound support
         run: pip install numpy pygame-ce
       - name: Put the analytics secret into the build (never in the repository)
@@ -182,6 +199,11 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
       - name: The version, from the tag (tools/set_version.py, without Python here)
         run: sed -i -E 's/^__version__ = .*/__version__ = "${{ needs.verify.outputs.version }}"/' src/__init__.py
+      - name: Its flags and season (src/build_info.py)
+        shell: bash
+        env:
+          BUILD_INFO: ${{ needs.verify.outputs.build }}
+        run: python3 tools/set_flags.py write "$BUILD_INFO"
       - name: Put the analytics secret into the build (never in the repository)
         shell: bash
         env:
@@ -207,6 +229,11 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
       - name: The version, from the tag (tools/set_version.py, without Python here)
         run: sed -i -E 's/^__version__ = .*/__version__ = "${{ needs.verify.outputs.version }}"/' src/__init__.py
+      - name: Its flags and season (src/build_info.py)
+        shell: bash
+        env:
+          BUILD_INFO: ${{ needs.verify.outputs.build }}
+        run: python3 tools/set_flags.py write "$BUILD_INFO"
       - name: Put the analytics secret into the build (never in the repository)
         shell: bash
         env:
@@ -234,6 +261,11 @@ jobs:
           python-version: "3.12"
       - run: pip install build
       - run: python tools/set_version.py ${{ needs.verify.outputs.version }}
+      - name: Its flags and season (src/build_info.py)
+        shell: bash
+        env:
+          BUILD_INFO: ${{ needs.verify.outputs.build }}
+        run: python tools/set_flags.py write "$BUILD_INFO"
       - name: Put the analytics secret into the build (never in the repository)
         shell: bash
         env:
@@ -296,6 +328,17 @@ jobs:
           prerelease: ${{ needs.verify.outputs.prerelease == 'true' }}
           # Never at once: a release becomes "latest" when its rollout reaches 100% (rollout.yml)
           make_latest: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Record the version, its flags and its season (Firestore, read by the verifier and the site)
+        working-directory: src-checkout
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          BUILD_INFO: ${{ needs.verify.outputs.build }}
+        run: |
+          pip install -r requirements.txt firebase-admin
+          python tools/set_flags.py register "${{ needs.verify.outputs.version }}" "$BUILD_INFO" "${{ inputs.ref || github.sha }}"
 
   rollout:
     name: Start the rollout (beta and release)

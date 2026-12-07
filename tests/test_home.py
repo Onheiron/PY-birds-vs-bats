@@ -66,7 +66,7 @@ def test_enter_on_the_leaderboard_replays_the_game(title, monkeypatch):
     from src.services import online
 
     entries = [{'name': 'A', 'score': 10, 'level': 3, 'version': '0', 'date': '2026-12-01'}] * 2
-    monkeypatch.setattr(online, 'board', lambda period, *a, **k: entries)
+    monkeypatch.setattr(online, 'board', lambda *a, **k: entries)
     monkeypatch.setattr(replays, 'playable', lambda version: True)
     monkeypatch.setattr(online, 'board_recording', lambda entry, difficulty: {'seed': 1})
     seen = []

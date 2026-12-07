@@ -511,10 +511,10 @@ def _change_board_mode(_delta):
 
 
 def _leaderboard_items():
-    from src.services import online
+    from src.core import season
 
     return [
-        *[Item(online.PERIOD_NAMES[p], opens=f'leaderboard_{p}') for p in online.PERIODS],
+        Item(season.label(), opens='leaderboard_season'),
         Item('DIFFICULTY', 'option', _difficulty_name, on_change=_change_new_game_difficulty),
         Item('MODE', 'option', lambda: board_mode().upper(), on_change=_change_board_mode),
         _back_item(),
@@ -909,6 +909,9 @@ def _consent(given):
     state.ui.menu_stack = [[TITLE, 0]]
     if given:
         analytics.app_start()
+        from src.services import online
+
+        online.report_install()
 
 
 def ask_consent():
@@ -1248,7 +1251,7 @@ SCREENS = {
         _page('page_flock_mastery', 'flock_mastery'),
         _page('page_flock_cursors', 'flock_cursors'),
         Screen('leaderboards', 'LEADERBOARDS', _leaderboard_items, hint='select'),
-        *[_page(f'leaderboard_{period}', f'board_{period}') for period in ('week', 'month', 'all')],
+        _page('leaderboard_season', 'board_season'),
         Screen('achievements', 'ACHIEVEMENTS', _achievements_items, hint='select'),
         Screen('replays', 'REPLAYS', _replay_items, hint='select'),
         Screen('challenge', 'WEEKLY CHALLENGE', _challenge_items, hint='select'),

@@ -14,9 +14,9 @@ config.yml); nothing here can write a score. How it works:
 - **Verification**: a GitHub Actions workflow (tools/verify_runs.py), started
   by a Cloudflare Worker when a game waits, replays every new submission with the code of its version; only
   the games whose replay ends with the score sent enter the leaderboards.
-- **Leaderboards**: documents ``boards/<period>-<difficulty>`` (period: all,
-  month-YYYY-MM, week-YYYY-Www) with the best runs, written by the verifier
-  only; everyone can read them.
+- **Leaderboards**: one per season (src/core/season.py), mode and difficulty: documents
+  ``boards/<channel prefix>s<season>-[<mode>-]<difficulty>`` with the best runs, written by
+  the verifier only; everyone can read them.
 
 Every call is made in the background (src/services/background.py) and fails
 quietly: offline, the game plays as usual. ``disabled`` (the simulator, the
@@ -42,8 +42,6 @@ from src.engine import replays
 PART_BYTES = 700_000  # bytes of a recording per Firestore document (the limit is 1 MiB)
 TIMEOUT = 15
 BOARD_TTL = 120  # seconds a leaderboard read is kept
-PERIODS = ('week', 'month', 'all')
-PERIOD_NAMES = {'week': 'THIS WEEK', 'month': 'THIS MONTH', 'all': 'ALL TIME'}
 
 disabled = bool(os.environ.get('BVB_OFFLINE'))  # set by the simulator, the bot and the tests
 _lock = threading.Lock()
@@ -151,6 +149,44 @@ def id_token():
         _save_account(uid, refresh)
         _token.update(id=token, expires=time.time() + int(expires))
         return token
+
+
+# --------------------------------------------------------------------------- installs
+
+_reported = []
+
+
+def install_write(uid, project):
+    """The Firestore write of installs/<uid>: this build's version and channel, seen now."""
+    from src.core import channel
+
+    return {
+        'update': {
+            'name': f'projects/{project}/databases/(default)/documents/installs/{uid}',
+            'fields': {'version': {'stringValue': __version__}, 'channel': {'stringValue': channel.of()}},
+        },
+        'updateTransforms': [{'fieldPath': 'seen', 'setToServerValue': 'REQUEST_TIME'}],
+    }
+
+
+def report_install():
+    """Once per start, in the background: the version this computer runs (installs/<uid>,
+    one document per anonymous account: no personal data). The admin site counts them to
+    show how far a rollout really is."""
+    if _reported or not enabled():
+        return
+    _reported.append(True)
+
+    def send():
+        try:
+            token = id_token()
+            uid = (account() or {}).get('uid')
+            if uid:
+                _request(_docs_url(':commit'), {'writes': [install_write(uid, _project())]}, token=token)
+        except (urllib.error.URLError, OSError, ValueError, KeyError):
+            pass
+
+    threading.Thread(target=send, daemon=True).start()
 
 
 # --------------------------------------------------------------------------- Firestore values
@@ -459,23 +495,19 @@ def board_recording(entry, difficulty):
 # --------------------------------------------------------------------------- leaderboards
 
 
-def board_id(period, difficulty, when=None, mode='normal'):
-    """The document of a leaderboard: <period>-<difficulty>, e.g. week-2026-W48-adventure
-    (ENDLESS games: week-2026-W48-endless-adventure)."""
-    when = when or datetime.datetime.now(datetime.timezone.utc)
+def board_id(difficulty, mode='normal', season=None):
+    """The document of this build's leaderboard of a difficulty: s<season>-adventure (ENDLESS
+    games: s<season>-endless-adventure), after the channel's prefix. Without a season (the
+    sources): the ALL TIME leaderboard of the rules, r<REPLAY_VERSION>-all-adventure."""
+    from src.core import season as seasons
+
     name = ('PEACEFUL', 'ADVENTURE', 'SURVIVAL', 'LEGENDARY')[max(0, min(3, int(difficulty)))].lower()
-    if mode == 'endless':
-        name = f'endless-{name}'
-    if mode == 'coop':
-        name = f'coop-{name}'
-    if period == 'week':
-        year, week, _day = when.isocalendar()
-        board = f'week-{year}-W{week:02d}-{name}'
-    elif period == 'month':
-        board = f'month-{when.year}-{when.month:02d}-{name}'
-    else:
-        board = f'all-{name}'
-    return channel_prefix() + replays.board_prefix() + board
+    if mode in ('endless', 'coop'):
+        name = f'{mode}-{name}'
+    season = seasons.number() if season is None else season
+    if season is None:
+        return f'{channel_prefix()}{replays.board_prefix()}all-{name}'
+    return f'{channel_prefix()}s{int(season)}-{name}'
 
 
 def channel_prefix(version=__version__):
@@ -486,12 +518,12 @@ def channel_prefix(version=__version__):
     return channel.prefix(version)
 
 
-def board(period, difficulty=None, mode='normal'):
+def board(difficulty=None, mode='normal'):
     """The entries of a leaderboard ([{name, score, level, ...}], best first); None while not read,
     'offline' when it cannot be read. Reads in the background and keeps it BOARD_TTL seconds."""
     if difficulty is None:
         difficulty = state.settings.difficulty
-    bid = board_id(period, difficulty, mode=mode)
+    bid = board_id(difficulty, mode=mode)
     read_at, entries = _boards.get(bid, (0, None))
     if time.time() - read_at > BOARD_TTL and enabled():
         _boards[bid] = (time.time(), entries)

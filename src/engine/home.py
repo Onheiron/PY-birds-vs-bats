@@ -44,7 +44,7 @@ def board_entries():
     """The games listed on the home's leaderboard (a list, empty when there are none)."""
     from src.services import online
 
-    entries = online.board('week')
+    entries = online.board()
     return entries[:BOARD_ROWS] if isinstance(entries, list) else []
 
 

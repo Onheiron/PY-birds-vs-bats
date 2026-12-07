@@ -50,6 +50,40 @@ leaderboards). A recording keeps the flags resolved for the channel it was playe
 channel. Before every beta or release the flags' states and the rollout plan are listed and
 agreed first.
 
+## Seasons
+
+The leaderboards are per season, mode and difficulty: `boards/<channel prefix>s<N>-[<mode>-]<difficulty>`
+(no more week, month, all time). A season is a set of rules (REPLAY_VERSION) and of flags on:
+every build gets its number when it is made (`tools/set_flags.py`):
+
+1. the flags: those planned for its version on the site (`versions/<version>.flags`), else each
+   feature's default for its channel (`features/<name>`);
+2. the season: the channel's latest season when the rules and the flags on are the same, else
+   the next one (`seasons/<channel>-<N>`);
+3. both go into the build as `src/build_info.py` (never in the repository), and into
+   `versions/<version>` when it is published: the verifier replays a game with its version's
+   flags and puts it on its season's leaderboard.
+
+Games of builds without a season (up to 2.7.6, the sources) go on the old leaderboards. The pip
+source package (sdist) has no `src/build_info.py`: only the wheel plays its season.
+
+## The site
+
+`web/` on GitHub Pages (workflow Site): the leaderboards of every season for everyone; with
+Google sign-in, for the admins (`admins/<uid>`, set by the workflow Online, action admins, from
+the secret `ADMIN_EMAILS`), the features and their flags, the versions (plan one: which flags
+on; publish a beta or a release) and the rollouts (percent, really installed, give to all,
+forced revert). Installed for real: each build from 2.7.7 with ONLINE on writes, at every start,
+`installs/<its anonymous uid>` = its version and channel. The buttons that start workflows go
+through the Cloudflare Worker (`cloudflare/verifier-worker.js`, POST /admin/dispatch), which
+lets through only an admin's token.
+
+Once: Pages on (Settings > Pages > Source: GitHub Actions); the repository variable
+`WORKER_URL` (the Worker's address); the Worker redeployed with this code; in Firebase
+Authentication, the Google provider on and `onheiron.github.io` among the authorized domains;
+the secret `ADMIN_EMAILS`, then (after signing in once on the site) the workflow Online with
+action admins.
+
 ## Gradual rollout, A/B tests, rollback
 
 A beta or a release reaches its players by the Firestore document `rollout/<channel>`

@@ -195,8 +195,8 @@ def page(content_type):
         return flock_cursors_page()
     if content_type == 'board_challenge':
         return challenge_board_page()
-    if content_type.startswith('board_'):
-        return leaderboard_page(content_type.split('_', 1)[1])
+    if content_type == 'board_season':
+        return leaderboard_page()
     if content_type.startswith('flock_'):
         from src.ui import flock_pages
 
@@ -257,16 +257,17 @@ def achievement_page(content_type):
     return {'title': f'{name.upper()}{more}', 'lines': lines}
 
 
-def leaderboard_page(period):
-    """An online leaderboard of the difficulty chosen at NEW GAME (src/services/online.py)."""
+def leaderboard_page():
+    """This season's online leaderboard of the difficulty chosen at NEW GAME (src/services/online.py)."""
+    from src.core import season
     from src.engine import menus
     from src.engine.menus import DIFFICULTY_NAMES
     from src.services import online
 
     difficulty = DIFFICULTY_NAMES[state.settings.difficulty]
     mode = menus.board_mode()
-    title = f'{online.PERIOD_NAMES[period]} · {difficulty}' + (' · ENDLESS' if mode == 'endless' else '')
-    entries = online.board(period, mode=mode)
+    title = f'{season.label()} · {difficulty}' + (f' · {mode.upper()}' if mode != 'normal' else '')
+    entries = online.board(mode=mode)
     if entries == 'offline':
         lines = ['Offline: the leaderboards could not', 'be read.', '', 'SETTINGS > ONLINE turns them on.']
     elif entries is None:

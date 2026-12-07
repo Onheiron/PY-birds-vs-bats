@@ -15,6 +15,12 @@ from src.core import paths
 # This must happen before bird_types is imported: it selects the theme file.
 config, args = config_loader.init_config()
 
+# A build plays with the flags planned for it (tools/set_flags.py, src/core/season.py)
+from src.core import season as _season  # noqa: E402
+
+if _season.build_features() is not None:
+    config['features'] = _season.build_features()
+
 from src.entities.bird_types import BirdType, get_color_for_bird_type  # noqa: E402
 
 SECTIONS = (

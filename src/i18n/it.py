@@ -21,6 +21,8 @@ STRINGS = {
     'See CHANGELOG.md': 'Vedi CHANGELOG.md',
     'THIS WEEK · {d}': 'QUESTA SETTIMANA · {d}',
     'THIS MONTH · {d}': 'QUESTO MESE · {d}',
+    'SEASON {n} · {d}': 'STAGIONE {n} · {d}',
+    'SEASON {n}': 'STAGIONE {n}',
     'ALL TIME · {d}': 'DI SEMPRE · {d}',
     'THIS WEEK': 'QUESTA SETTIMANA',
     'THIS MONTH': 'QUESTO MESE',

@@ -7,6 +7,7 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 ## 2.7.7
 
 - Updates by gradual rollout: a new beta or release reaches a share of the players first.
+- Leaderboards by SEASON: each season has its own rules; the old ones stay on the website.
 
 ## 2.7.6
 

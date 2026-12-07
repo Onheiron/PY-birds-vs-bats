@@ -94,3 +94,37 @@ def test_nothing_of_a_game_reaches_the_next_one():
         sim.state.enemies.boss_spawned = sim.state.enemies.boss_defeated = True
         sim.run(5)
         assert sim.state.choice.active is None
+
+
+def test_a_build_plays_with_its_flags_and_season(tmp_path, monkeypatch):
+    """tools/set_flags.py: the flags of a build, its season, and src/build_info.py."""
+    import importlib
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).parents[1] / 'tools'))
+    import set_flags
+
+    catalogue = {'a': {'canary': True, 'beta': False}, 'b': {'release': True}}
+    assert set_flags.flags_for('canary', None, catalogue) == {'a': True, 'b': False}
+    assert set_flags.flags_for('alpha', None, catalogue) == {'a': True, 'b': False}
+    assert set_flags.flags_for('release', None, catalogue) == {'a': False, 'b': True}
+    assert set_flags.flags_for('beta', {'flags': {'a': True}}, catalogue) == {'a': True}  # the plan wins
+    # Same rules and same flags on as the channel's latest season: the same season, else the next
+    key = set_flags.season_key(29, {'a': True, 'b': False})
+    assert key == set_flags.season_key(29, {'a': True}) != set_flags.season_key(30, {'a': True})
+    seasons = [{'channel': 'release', 'number': 1, 'key': 'x'}, {'channel': 'release', 'number': 2, 'key': key}]
+    assert set_flags.next_season('release', key, seasons) == (2, False)
+    assert set_flags.next_season('release', 'other', seasons) == (3, True)
+    assert set_flags.next_season('beta', key, seasons) == (1, True)
+    # Written into a checkout, read by the game
+    (tmp_path / 'src').mkdir()
+    path = set_flags.write({'features': {'a': True}, 'season': 7}, tmp_path)
+    space = {}
+    exec(path.read_text(), space)
+    assert space['FEATURES'] == {'a': True} and space['SEASON'] == 7
+    from src.core import season
+
+    monkeypatch.setattr(season, '_build', type('B', (), {'FEATURES': {'a': True}, 'SEASON': 7}))
+    assert season.number() == 7 and season.label() == 'SEASON 7' and season.build_features() == {'a': True}
+    importlib.invalidate_caches()

@@ -38,6 +38,9 @@ sys.path.insert(0, str(ROOT))
 from src.core import channel  # noqa: E402 (after the path)
 from src.engine import replays  # noqa: E402
 
+sys.path.insert(0, str(ROOT / 'tools'))
+import set_flags  # noqa: E402
+
 BOARD_SIZE = 100
 MIN_VERSION = (2, 3, 0)  # the first version that sends games
 DIFFICULTIES = ('peaceful', 'adventure', 'survival', 'legendary')
@@ -57,22 +60,39 @@ def client():
     return firestore.client()
 
 
-def boards_of(created, difficulty, version='', mode='normal', rules=None):
-    """The leaderboards a verified game enters (an alpha build's: their own, prefixed alpha-;
-    an ENDLESS game's: <period>-endless-<difficulty>), those of its rules: r<REPLAY_VERSION>-."""
+def boards_of(created, difficulty, version='', mode='normal', rules=None, season=None):
+    """The leaderboards a verified game enters: its season's (s<season>-[<mode>-]<difficulty>,
+    after its channel's prefix: canary-, beta-). A game of a build without a season (before
+    2.7.7, or the sources): those of its rules r<REPLAY_VERSION>-, ALL TIME, month and week."""
     when = created.astimezone(datetime.timezone.utc)
     year, week, _day = when.isocalendar()
     name = DIFFICULTIES[max(0, min(3, int(difficulty)))]
     if mode in ('endless', 'coop'):
         name = f'{mode}-{name}'
     prefix = channel.prefix(version) if version else ''
+    if season is not None:
+        return [f'{prefix}s{int(season)}-{name}']
     boards = [f'all-{name}', f'month-{when.year}-{when.month:02d}-{name}', f'week-{year}-W{week:02d}-{name}']
     prefix += replays.board_prefix(replays.REPLAY_VERSION if rules is None else rules)
     return [prefix + board for board in boards]
 
 
-def worktree(version, cache={}):  # noqa: B006 (a cache on purpose)
-    """A checkout of the tag v<version> (made once per run)."""
+def build_of(db, version, cache={}):  # noqa: B006 (a cache on purpose)
+    """{'features', 'season'} the build of a version was made with (tools/set_flags.py), or None
+    (before 2.7.7, or the sources)."""
+    if version not in cache:
+        snap = db.collection('versions').document(version).get() if db is not None and version else None
+        doc = (snap.to_dict() or {}) if snap is not None and snap.exists else {}
+        cache[version] = (
+            {'features': doc['features'], 'season': doc['season']}
+            if doc.get('season') is not None and isinstance(doc.get('features'), dict)
+            else None
+        )
+    return cache[version]
+
+
+def worktree(version, cache={}, build=None):  # noqa: B006 (a cache on purpose)
+    """A checkout of the tag v<version> (made once per run), with its build's flags and season."""
     if version not in cache:
         path = Path(tempfile.mkdtemp(prefix=f'bvb-{version}-'))
         tag = f'v{version}'
@@ -83,13 +103,15 @@ def worktree(version, cache={}):  # noqa: B006 (a cache on purpose)
         # The version comes from the tag, as in the build (tools/set_version.py): a canary, a beta
         # and the release made from one commit play by their own channel
         subprocess.run([sys.executable, str(ROOT / 'tools' / 'set_version.py'), version, str(path)], check=True)
+        if build is not None:  # the flags it was built with (tools/set_flags.py)
+            set_flags.write(build, path)
         cache[version] = path
     return cache[version]
 
 
-def replay(version, raw):
+def replay(version, raw, build=None):
     """(level, score) the game reaches when its recording is replayed with its version's code."""
-    tree = worktree(version)
+    tree = worktree(version, build=build)
     with tempfile.NamedTemporaryFile(suffix='.json.gz', delete=False) as f:
         f.write(raw)
         path = f.name
@@ -118,7 +140,7 @@ def replay(version, raw):
     return result['level'], result['score']
 
 
-def check(doc, raw):
+def check(doc, raw, build=None):
     """None when the submission is a true game, else why not."""
     version = doc.get('version', '')
     if version_tuple(version) < MIN_VERSION:
@@ -130,7 +152,7 @@ def check(doc, raw):
     if data.get('version') != version or int(data.get('difficulty', -1)) != int(doc.get('difficulty', -2)):
         return 'the recording does not match the submission'
     try:
-        level, score = replay(version, raw)
+        level, score = replay(version, raw, build)
     except Exception as error:
         return f'replay failed: {error}'[:200]
     if (level, score) != (int(doc.get('level', -1)), int(doc.get('score', -1))):
@@ -220,7 +242,8 @@ def verify(db):
                 snap.reference.update({'status': 'rejected', 'reason': 'incomplete upload'})
             continue
         raw = b''.join(p.to_dict()['data'] for p in parts)
-        reason = check(doc, raw)
+        build = build_of(db, doc.get('version', ''))
+        reason = check(doc, raw, build)
         if reason:
             snap.reference.update({'status': 'rejected', 'reason': reason})
             print(f'{snap.id}: rejected, {reason}')
@@ -238,7 +261,8 @@ def verify(db):
             }
             mode = recording_mode(raw)
             rules = replays.of_recording(json.loads(gzip.decompress(raw)))
-            boards = boards_of(snap.create_time, doc['difficulty'], doc.get('version', ''), mode, rules)
+            season = build['season'] if build else None
+            boards = boards_of(snap.create_time, doc['difficulty'], doc.get('version', ''), mode, rules, season)
             if mode == 'challenge':
                 boards = challenge_boards(db, raw, doc.get('version', ''), rules)
             for board in boards:

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BVB Seasons</title>
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="icon.png" alt=""><span>Birds vs Bats</span></div>
+    <nav id="tabs">
+      <button data-tab="boards" class="on">Classifiche</button>
+      <button data-tab="features" class="admin">Feature</button>
+      <button data-tab="versions" class="admin">Versioni</button>
+      <button data-tab="rollout" class="admin">Rollout</button>
+    </nav>
+    <div id="who"><button id="signin">Accedi con Google</button></div>
+  </header>
+
+  <main>
+    <section id="boards" class="tab on">
+      <div class="filters">
+        <label>Canale <select id="b-channel">
+          <option value="release">Release</option><option value="beta">Beta</option><option value="canary">Canary</option>
+        </select></label>
+        <label>Stagione <select id="b-season"></select></label>
+        <label>Modalità <select id="b-mode">
+          <option value="normal">Normale</option><option value="endless">Endless</option><option value="coop">Co-op</option>
+        </select></label>
+        <label>Difficoltà <select id="b-difficulty">
+          <option value="peaceful">Peaceful</option><option value="adventure" selected>Adventure</option>
+          <option value="survival">Survival</option><option value="legendary">Legendary</option>
+        </select></label>
+      </div>
+      <p id="season-info" class="muted"></p>
+      <table class="grid">
+        <thead><tr><th>#</th><th>Nome</th><th class="num">Punti</th><th class="num">Livello</th><th>Versione</th><th>Data</th></tr></thead>
+        <tbody id="b-rows"></tbody>
+      </table>
+    </section>
+
+    <section id="features" class="tab">
+      <h2>Feature e flag</h2>
+      <p class="muted">Il valore di ogni feature per canale è quello che prende una build di quel canale
+        quando la sua versione non ha un piano (Versioni). Ogni cambio di flag accesi apre una nuova
+        stagione alla prossima build.</p>
+      <table class="grid">
+        <thead><tr><th>Feature</th><th>Descrizione</th><th>Canary</th><th>Beta</th><th>Release</th><th></th></tr></thead>
+        <tbody id="f-rows"></tbody>
+      </table>
+      <form id="f-new" class="row">
+        <input id="f-name" placeholder="nome_feature (come in features.on)" pattern="[a-z][a-z0-9_]{1,40}" required>
+        <input id="f-desc" placeholder="descrizione">
+        <button>Aggiungi</button>
+      </form>
+    </section>
+
+    <section id="versions" class="tab">
+      <h2>Pianifica una versione</h2>
+      <form id="v-plan">
+        <div class="row">
+          <input id="v-version" placeholder="2.7.7b1, 2.7.7…" pattern="\d+\.\d+\.\d+((b|rc)\d+)?" required>
+          <input id="v-notes" placeholder="note">
+        </div>
+        <div id="v-flags" class="checks"></div>
+        <div class="row"><button>Salva piano</button></div>
+      </form>
+      <h2>Versioni</h2>
+      <table class="grid">
+        <thead><tr><th>Versione</th><th>Canale</th><th>Stato</th><th>Stagione</th><th>Flag accesi</th><th></th></tr></thead>
+        <tbody id="v-rows"></tbody>
+      </table>
+    </section>
+
+    <section id="rollout" class="tab">
+      <h2>Rollout</h2>
+      <p class="muted">Installati davvero: i computer che all'ultimo avvio giravano quella versione
+        (installs/, inviati dalle build 2.7.7 in poi con ONLINE acceso).</p>
+      <div id="r-cards" class="cards"></div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

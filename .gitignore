@@ -53,3 +53,6 @@ htmlcov/
 
 # Written by the release workflow from a GitHub secret
 src/services/build_secrets.py
+
+# Written into each build (tools/set_flags.py)
+src/build_info.py

@@ -76,7 +76,7 @@ def test_co_op_games_have_their_own_leaderboards():
     from tools.verify_runs import boards_of, recording_mode
 
     when = datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc)
-    assert online.board_id('all', 1, when, mode='coop').endswith('all-coop-adventure')
+    assert online.board_id(1, mode='coop').endswith('all-coop-adventure')
     raw = gzip.compress(json.dumps({'coop': True, 'mode': 'normal'}).encode())
     assert recording_mode(raw) == 'coop'
     assert boards_of(when, 1, '2.7.0', 'coop', 28)[0] == 'r28-all-coop-adventure'

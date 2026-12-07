@@ -3,8 +3,14 @@ rules_version = '2';
 // users: they may only add their own games for verification and set their own name. The
 // leaderboards are written by the verifier (service account, rules do not apply to it) and
 // read by everyone. Deployed by .github/workflows/online.yml (action: rules).
+// The admin site (web/): admins are the users of admins/<uid> (written by the workflow Online,
+// action admins, from the secret ADMIN_EMAILS: no e-mail is in this file).
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
     match /boards/{board} {
       allow read: if true;
       allow write: if false;
@@ -46,6 +52,45 @@ service cloud.firestore {
     match /rollout/{channel} {
       allow read: if true;
       allow write: if false;
+    }
+    match /admins/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow write: if false;
+    }
+    // The features and their default per channel (tools/set_flags.py): the admin site
+    match /features/{name} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['description', 'canary', 'beta', 'release', 'created'])
+        && request.resource.data.canary is bool
+        && request.resource.data.beta is bool
+        && request.resource.data.release is bool;
+      allow delete: if isAdmin();
+    }
+    // A version: its planned flags (the admin site) until it is built; then what it was built
+    // with and its season (the Release workflow, service account)
+    match /versions/{version} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && (resource == null || !('season' in resource.data))
+        && request.resource.data.keys().hasOnly(['flags', 'notes', 'planned'])
+        && request.resource.data.flags is map;
+      allow delete: if isAdmin() && !('season' in resource.data);
+    }
+    // The seasons (their leaderboards): everyone reads them (the site)
+    match /seasons/{season} {
+      allow read: if true;
+      allow write: if false;
+    }
+    // The version each computer runs (online.report_install): counted by the admin site
+    match /installs/{uid} {
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['version', 'channel', 'seen'])
+        && request.resource.data.version is string
+        && request.resource.data.version.size() <= 32
+        && request.resource.data.channel in ['canary', 'alpha', 'beta', 'release']
+        && request.resource.data.seen == request.time;
+      allow read: if isAdmin();
     }
     match /{document=**} {
       allow read, write: if false;

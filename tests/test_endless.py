@@ -49,12 +49,15 @@ def test_every_loop_after_the_first_is_tougher():
 
 def test_endless_games_have_their_own_leaderboards():
     when = datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc)
-    assert online.board_id('all', 1, when, mode='endless').endswith('all-endless-adventure')
-    assert online.board_id('all', 1, when).endswith('all-adventure')
+    assert online.board_id(1, mode='endless').endswith('all-endless-adventure')
+    assert online.board_id(1).endswith('all-adventure')
     from tools.verify_runs import boards_of
 
     assert boards_of(when, 1, '2.7.0', 'endless', 28)[0] == 'r28-all-endless-adventure'
     assert boards_of(when, 1, '2.7.0a1', 'endless', 27)[0] == 'alpha-r27-all-endless-adventure'
+    # A build with a season (2.7.7 on): only its season's leaderboard
+    assert boards_of(when, 1, '2.7.7b1', 'endless', 29, season=2) == ['beta-s2-endless-adventure']
+    assert boards_of(when, 3, '2.7.7', season=5) == ['s5-legendary']
 
 
 def test_endless_is_on_the_title_menu_and_starts_an_endless_game():

@@ -1,0 +1,39 @@
+name: Site
+
+# The site (web/) on GitHub Pages: the leaderboards of every season, and the admin pages
+# (features, versions, rollouts). Needs Pages on, source "GitHub Actions" (Settings > Pages),
+# and the repository variable WORKER_URL (the Cloudflare Worker's address, for the admin buttons).
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: The Worker's address and the icon
+        env:
+          WORKER_URL: ${{ vars.WORKER_URL }}
+        run: |
+          printf "export const WORKER_URL = '%s';\n" "${WORKER_URL%/}" > web/config.js
+          cp media/icons/bvb_256.png web/icon.png
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: pages
+        uses: actions/deploy-pages@v4

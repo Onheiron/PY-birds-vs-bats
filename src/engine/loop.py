@@ -118,6 +118,9 @@ def run_title_screen():
     if not _started['app']:
         _started['app'] = True
         analytics.app_start()  # (with consent; asked now, it is sent when given)
+        from src.services import online
+
+        online.report_install()
     sound.play_screen_music('title')
 
     clock = FrameClock()
