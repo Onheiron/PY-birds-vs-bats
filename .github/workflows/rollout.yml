@@ -1,0 +1,84 @@
+name: Rollout
+
+# The gradual rollout of a beta or a release (tools/rollout.py, docs/publishing.md): writes the
+# Firestore document rollout/<channel> {version, percent, previous}. Builds of that channel
+# whose bucket is below percent update to version, the others to previous (an A/B test while
+# both are live; a rollback by setting version back to the old one at 100).
+# A release at 100% also becomes GitHub's "latest": the builds older than the rollout (2.7.6 and
+# before) and the download page follow that one.
+# Needs the secret FIREBASE_SERVICE_ACCOUNT. Also called by the Release workflow when it
+# publishes a beta or a release.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        type: choice
+        options: [beta, release]
+      version:
+        description: "Version (2.7.7b1, 2.7.7...): a published release v<version>"
+        type: string
+        required: true
+      percent:
+        description: "Share of the channel's players on it (0-100)"
+        type: string
+        default: "10"
+      previous:
+        description: "The other version (blank: the document's version before this one)"
+        type: string
+        default: ""
+  workflow_call:
+    inputs:
+      channel:
+        type: string
+        required: true
+      version:
+        type: string
+        required: true
+      percent:
+        type: string
+        default: "0"
+
+permissions:
+  contents: write  # marking the release "latest"
+
+concurrency:
+  group: rollout-${{ inputs.channel }}
+  cancel-in-progress: false
+
+jobs:
+  rollout:
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      CHANNEL: ${{ inputs.channel }}
+      VERSION: ${{ inputs.version }}
+      PERCENT: ${{ inputs.percent }}
+      PREVIOUS: ${{ inputs.previous }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install firebase-admin
+      - name: The release exists
+        run: gh api "repos/$REPO/releases/tags/v${VERSION#v}" --jq .tag_name
+      - name: Write rollout/${{ inputs.channel }}
+        run: |
+          # With no document yet, previous is the newest other release of the channel
+          first=$(gh api "repos/$REPO/releases?per_page=100" --paginate \
+            --jq '.[] | select((.draft | not) and (.tag_name | test("^v[0-9]"))) | .tag_name' |
+            python3 -c 'import sys; from src.core import channel; v = sys.argv[1].lstrip("v"); ch = sys.argv[2]
+          tags = [t.strip().lstrip("v") for t in sys.stdin if t.strip()]
+          mine = [t for t in tags if t != v and channel.of(t) == ch]
+          print(max(mine, key=channel.version_tuple, default=""))' "$VERSION" "$CHANNEL")
+          args=(set "$CHANNEL" "$VERSION" "$PERCENT" --if-missing-previous "$first")
+          if [ -n "$PREVIOUS" ]; then args+=(--previous "$PREVIOUS"); fi
+          python tools/rollout.py "${args[@]}"
+      - name: A release at 100% is GitHub's latest
+        if: inputs.channel == 'release' && inputs.percent == '100'
+        run: |
+          id=$(gh api "repos/$REPO/releases/tags/v${VERSION#v}" --jq .id)
+          gh api -X PATCH "repos/$REPO/releases/$id" -f make_latest=true --jq '.tag_name + " is latest"'

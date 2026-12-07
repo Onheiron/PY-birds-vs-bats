@@ -3,6 +3,7 @@
 import hashlib
 import io
 import tarfile
+import urllib.error
 import zipfile
 
 import pytest
@@ -142,7 +143,9 @@ def test_check_for_updates_asks_again_and_says_what_it_found(monkeypatch):
     monkeypatch.setattr(updater, '__version__', '2.7.3')
     release = {'tag_name': 'v2.7.3', 'body': '', 'assets': []}
 
-    def get(*_args, **_kwargs):
+    def get(url, *_args, **_kwargs):
+        if 'firestore' in url:  # no rollout document: GitHub's latest
+            raise urllib.error.HTTPError(url, 404, 'Not Found', {}, None)
         return io.BytesIO(json.dumps(release).encode())
 
     monkeypatch.setattr(updater, '_get', get)
@@ -234,3 +237,131 @@ def test_the_canary_takes_over_the_alpha_folder(tmp_path, monkeypatch):
     monkeypatch.setattr(save_manager.channel, 'of', lambda version=None: 'canary')
     save_manager._adopt_alpha_folder()
     assert (tmp_path / '.bvb-canary' / 'saves').is_dir() and not (tmp_path / '.bvb-alpha').exists()
+
+
+def _rollout_check(monkeypatch, version, doc, client='c1'):
+    """Run the update check of a build at ``version`` with the rollout document ``doc``."""
+    import json
+    import threading
+
+    from src.services import analytics
+
+    monkeypatch.setattr(updater, 'status', {'version': None, 'state': None, 'progress': 0.0, 'error': None})
+    monkeypatch.setattr(updater, 'build', lambda: 'linux-x86_64')
+    monkeypatch.setattr(updater, 'installed_by_steam', lambda: False)
+    monkeypatch.delenv('BVB_NO_UPDATE', raising=False)
+    monkeypatch.setattr(updater, '__version__', version)
+    monkeypatch.setattr(updater, 'is_prerelease', lambda v=None: updater.channel.of(version) != 'release')
+    monkeypatch.setattr(
+        updater, 'newer', lambda latest, current=version: updater.version_tuple(latest) > updater.version_tuple(current)
+    )
+    monkeypatch.setattr(analytics, 'client_id', lambda: (client, False))
+    asked = []
+
+    def get(url, *_args, **_kwargs):
+        asked.append(url)
+        if 'firestore' in url:
+            if doc is None:
+                raise urllib.error.HTTPError(url, 404, 'Not Found', {}, None)
+            fields = {
+                k: ({'integerValue': str(v)} if isinstance(v, int) else {'stringValue': v}) for k, v in doc.items()
+            }
+            return io.BytesIO(json.dumps({'fields': fields}).encode())
+        tag = url.rsplit('/v', 1)[-1] if '/tags/' in url else '9.9.9'
+        assets = [
+            {'name': updater.asset_name(tag, 'linux-x86_64'), 'browser_download_url': 'a'},
+            {'name': 'SHA256SUMS.txt', 'browser_download_url': 'b'},
+        ]
+        return io.BytesIO(json.dumps({'tag_name': f'v{tag}', 'body': '', 'assets': assets}).encode())
+
+    monkeypatch.setattr(updater, '_get', get)
+    monkeypatch.setattr(threading, 'Thread', lambda target, daemon: type('T', (), {'start': lambda self: target()})())
+    updater.check_now()
+    return updater.status['state'], updater.status['version'], asked
+
+
+def test_rollout_buckets_are_stable_and_spread():
+    places = [updater.bucket(f'client-{i}', 'release') for i in range(2000)]
+    assert all(0 <= p < 100 for p in places)
+    assert updater.bucket('client-1', 'release') == places[1]  # the same every time
+    share = sum(p < 10 for p in places) / len(places)
+    assert 0.07 < share < 0.13  # about 10% below 10
+
+
+def test_rollout_target_by_bucket():
+    doc = {'version': '2.7.8', 'percent': 10, 'previous': '2.7.7'}
+    assert updater.rollout_target(doc, 9) == '2.7.8'
+    assert updater.rollout_target(doc, 10) == '2.7.7'
+    assert updater.rollout_target({**doc, 'percent': 100}, 99) == '2.7.8'
+    assert updater.rollout_target({**doc, 'percent': 0}, 0) == '2.7.7'
+    assert updater.rollout_target({**doc, 'previous': ''}, 50) is None  # stay
+    assert updater.rollout_target({**doc, 'previous': '2.7.6'}, 50) is None  # never below 2.7.7
+    assert updater.rollout_target({}, 0) is None
+
+
+def test_a_release_build_follows_the_rollout_document(monkeypatch):
+    doc = {'version': '2.7.8', 'percent': 50, 'previous': '2.7.7'}
+    inside = next(c for c in map(str, range(100)) if updater.bucket(c, 'release') < 50)
+    outside = next(c for c in map(str, range(100)) if updater.bucket(c, 'release') >= 50)
+    state, version, asked = _rollout_check(monkeypatch, '2.7.7', doc, inside)
+    assert (state, version) == ('available', '2.7.8') and asked[-1].endswith('/releases/tags/v2.7.8')
+    assert _rollout_check(monkeypatch, '2.7.7', doc, outside)[:2] == ('up_to_date', None)
+
+
+def test_a_rollout_sends_builds_back_a_b_and_rollback(monkeypatch):
+    # A/B: a 2.7.8 build outside the 30% goes back to 2.7.7
+    doc = {'version': '2.7.8', 'percent': 30, 'previous': '2.7.7'}
+    outside = next(c for c in map(str, range(100)) if updater.bucket(c, 'release') >= 30)
+    assert _rollout_check(monkeypatch, '2.7.8', doc, outside)[:2] == ('available', '2.7.7')
+    # Rollback: the old version at 100%
+    back = {'version': '2.7.7', 'percent': 100, 'previous': '2.7.8'}
+    assert _rollout_check(monkeypatch, '2.7.8', back)[:2] == ('available', '2.7.7')
+
+
+def test_a_beta_follows_its_rollout_and_without_one_its_newest(monkeypatch):
+    doc = {'version': '2.7.8b2', 'percent': 0, 'previous': '2.7.8b1'}
+    assert _rollout_check(monkeypatch, '2.7.8b1', doc)[:2] == ('up_to_date', None)
+    state, version, asked = _rollout_check(monkeypatch, '2.7.8b1', None)
+    assert 'firestore' in asked[0] and 'releases?per_page' in asked[1]
+
+
+def test_a_canary_never_reads_the_rollout(monkeypatch):
+    asked = _rollout_check(monkeypatch, '2.7.8.dev3', {'version': '2.7.8b1', 'percent': 100})[2]
+    assert not any('firestore' in url for url in asked)
+
+
+def test_the_rollout_document_of_the_workflow():
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location('rollout', Path(__file__).parents[1] / 'tools' / 'rollout.py')
+    rollout = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rollout)
+    first = rollout.next_doc(None, 'release', 'v2.7.7', 10, '2.7.6')
+    assert first == {'version': '2.7.7', 'percent': 10, 'previous': '2.7.6'}
+    assert rollout.next_doc(first, 'release', '2.7.7', 50) == {'version': '2.7.7', 'percent': 50, 'previous': '2.7.6'}
+    assert rollout.next_doc(first, 'release', '2.7.8', 0)['previous'] == '2.7.7'
+    for bad in (
+        ('beta', '2.7.7', 10),
+        ('release', '2.7.7b1', 10),
+        ('release', '2.7.7', 101),
+        ('canary', '2.7.7.dev1', 5),
+    ):
+        with pytest.raises(ValueError):
+            rollout.next_doc(None, *bad)
+
+
+def test_a_recording_keeps_the_flags_of_its_channel(monkeypatch):
+    from src.core import constants, features
+    from src.engine import recorder
+
+    try:
+        constants.configure(1, overrides={'features': {'new': {'canary': True, 'release': False}}})
+        monkeypatch.setattr(features.channel, 'of', lambda version=None: 'canary')
+        saved = recorder._config_with_flags()
+        assert saved['features'] == {'new': True}
+        constants.configure(1, base=saved)  # replayed by a release build: still on
+        monkeypatch.setattr(features.channel, 'of', lambda version=None: 'release')
+        assert features.on('new')
+    finally:
+        constants.configure(1)

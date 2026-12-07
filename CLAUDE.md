@@ -17,6 +17,13 @@
   with the numbers.
 - Proposals come with what each one does, not just a list of names.
 
+## Releasing
+
+- Every new feature goes behind a feature flag (docs/publishing.md, "Feature flags").
+- Before any beta or release: list each flag's state per channel and the rollout plan
+  (percent steps), and wait for the owner's OK.
+- Betas and releases go out by the gradual rollout (Rollout workflow), never all at once.
+
 ## Settled decisions (never reopen them)
 
 - The sixth world has no boss. Never add one, never propose one, never ask about it.

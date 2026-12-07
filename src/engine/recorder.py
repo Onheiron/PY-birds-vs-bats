@@ -86,7 +86,7 @@ class Recorder:
             'difficulty': state.settings.difficulty,
             'settings': {k: copy.deepcopy(getattr(state.settings, k)) for k in GAMEPLAY_SETTINGS},
             'profile': copy.deepcopy(profile),
-            'config': copy.deepcopy(constants.config),
+            'config': _config_with_flags(),
             'init_time': init_time,
             'start_time': start_time,
         }
@@ -179,3 +179,15 @@ def _version():
         return __version__
     except ImportError:
         return '?'
+
+
+def _config_with_flags():
+    """The game's configuration with every feature flag resolved for this build's channel
+    (src/core/features.py), so a replay plays it with the same flags in any channel."""
+    from src.core import features
+
+    config = copy.deepcopy(constants.config)
+    flags = features.resolved()
+    if flags or 'features' in config:
+        config['features'] = flags
+    return config

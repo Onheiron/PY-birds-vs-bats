@@ -2,4 +2,4 @@
 
 # The next release as a canary: every build takes its version from its git tag instead
 # (tools/set_version.py, src/core/channel.py)
-__version__ = "2.7.6.dev0"
+__version__ = "2.7.7.dev0"

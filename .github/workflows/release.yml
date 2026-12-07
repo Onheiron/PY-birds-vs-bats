@@ -8,7 +8,11 @@ name: Release
 # - beta    v2.7.6b1: push the tag on a commit of main (or run this by hand with "version");
 # - release v2.7.6: push the tag on the beta's commit (or run this by hand with "version").
 #
-# Kept: the newest canary, the newest beta and the three newest releases (job prune).
+# Kept: the newest canary, the newest beta and the three newest releases (job prune), and the
+# versions a rollout document still names.
+# A beta or a release goes out by a gradual rollout (job rollout, the Rollout workflow): it is
+# published at "percent" (0 by default: nobody gets it until the Rollout workflow raises it), and
+# a release becomes GitHub's "latest" only at 100%.
 # Released (the release channel only; see docs/publishing.md):
 # - PyPI (pip install birds-vs-bats), by trusted publishing (the project on
 #   pypi.org trusts this workflow, environment "pypi") or with the secret
@@ -28,6 +32,10 @@ on:
         description: "Tag this commit v<version> and publish the release"
         type: boolean
         default: false
+      percent:
+        description: "Beta or release: share of the channel's players who get it at once (0-100)"
+        type: string
+        default: "0"
   workflow_call:  # the Canary workflow
     inputs:
       version:
@@ -275,7 +283,21 @@ jobs:
           body_path: notes.md
           files: artifacts/*
           prerelease: ${{ needs.verify.outputs.prerelease == 'true' }}
-          make_latest: ${{ needs.verify.outputs.prerelease == 'true' && 'false' || 'true' }}
+          # Never at once: a release becomes "latest" when its rollout reaches 100% (rollout.yml)
+          make_latest: false
+
+  rollout:
+    name: Start the rollout (beta and release)
+    needs: [verify, publish]
+    if: always() && needs.publish.result == 'success' && needs.verify.outputs.channel != 'canary' && needs.verify.outputs.channel != 'alpha'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/rollout.yml
+    with:
+      channel: ${{ needs.verify.outputs.channel }}
+      version: ${{ needs.verify.outputs.version }}
+      percent: ${{ inputs.percent || '0' }}
+    secrets: inherit
 
   pypi:
     name: Publish to PyPI
@@ -329,7 +351,7 @@ jobs:
 
   prune:
     name: Keep the newest canary, the newest beta and the 3 newest releases
-    needs: [verify, publish, pypi, itch]
+    needs: [verify, publish, pypi, itch, rollout]
     # At the end of every published run (PyPI and itch.io, when they run, have taken what they need)
     if: always() && needs.publish.result == 'success'
     runs-on: ubuntu-latest
@@ -346,6 +368,12 @@ jobs:
           # Newest first (the API's order). The channel from the tag (src/core/channel.py):
           # vX.Y.Z.devN canary, vX.Y.ZbN / rcN beta, vX.Y.ZaN alpha (the canary took its place:
           # none kept), vX.Y.Z release
+          # The versions a rollout document names stay (src/services/updater.py fetches them)
+          keep=$(for ch in beta release; do
+            curl -fsS "https://firestore.googleapis.com/v1/projects/birds-vs-bats/databases/(default)/documents/rollout/$ch" |
+              jq -r '.fields.version.stringValue // empty, .fields.previous.stringValue // empty' || true
+          done | sed 's/^/v/' | tr '\n' ' ')
+          echo "Named by a rollout: ${keep:-none}"
           gh api "repos/$REPO/releases?per_page=100" --paginate \
             --jq '.[] | select((.draft | not) and (.tag_name | test("^v[0-9]"))) | [.id, .tag_name] | @tsv' |
           awk -F'\t' '
@@ -354,6 +382,7 @@ jobs:
             $2 ~ /a[0-9]+$/          { print; next }
                                      { if (++release > 3) print }' |
           while IFS=$'\t' read -r id tag; do
+            case " $keep " in *" $tag "*) echo "Keeping $tag (rollout)"; continue ;; esac
             echo "Deleting release $tag"
             gh api -X DELETE "repos/$REPO/releases/$id"
           done

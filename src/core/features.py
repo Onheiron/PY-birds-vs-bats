@@ -26,6 +26,24 @@ def on(name, version=None):
     return bool(value)
 
 
+def resolved(version=None):
+    """{flag: on} for this build's channel: what a recording keeps (src/engine/recorder.py), so
+    that a replay or the verifier plays it with the flags it was played with, whatever the
+    channel of the build replaying it."""
+    return {name: on(name, version) for name in vars(constants.features)}
+
+
+def table(config):
+    """{flag: {channel: on}} of a configuration mapping (the release notes list it)."""
+    out = {}
+    for name, value in (config.get('features') or {}).items():
+        if isinstance(value, dict):
+            out[name] = {ch: bool(value.get(ch, False)) for ch in (channel.CANARY, channel.BETA, channel.RELEASE)}
+        else:
+            out[name] = dict.fromkeys((channel.CANARY, channel.BETA, channel.RELEASE), bool(value))
+    return out
+
+
 def _channel(version):
     name = channel.of(version) if version else channel.of()
     return channel.CANARY if name == channel.ALPHA else name

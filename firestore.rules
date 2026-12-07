@@ -42,6 +42,11 @@ service cloud.firestore {
       allow read: if true;
       allow write: if false;
     }
+    // The gradual rollout of a channel (tools/rollout.py): every build reads it
+    match /rollout/{channel} {
+      allow read: if true;
+      allow write: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }

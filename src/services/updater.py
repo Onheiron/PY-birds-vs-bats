@@ -38,6 +38,15 @@ from src.core import channel
 REPOSITORY = 'Onheiron/PY-birds-vs-bats'
 LATEST = f'https://api.github.com/repos/{REPOSITORY}/releases/latest'  # never a pre-release
 RELEASES = f'https://api.github.com/repos/{REPOSITORY}/releases?per_page=20'
+RELEASE_OF_TAG = f'https://api.github.com/repos/{REPOSITORY}/releases/tags/v{{}}'
+# The gradual rollout of a channel (tools/rollout.py writes it; anyone may read it):
+# {version, percent, previous}. A build whose bucket (0-99) is below percent gets version,
+# the others previous: two versions live at once (an A/B test), or a rollback when the
+# version is set back. Canary builds do not use it: they always take the newest canary.
+# The first version that reads the rollout doc: never sent back below it (an older build would
+# not follow the doc and would update itself again to its channel's newest)
+FIRST_WITH_ROLLOUT = '2.7.7.dev0'
+ROLLOUT = 'https://firestore.googleapis.com/v1/projects/birds-vs-bats/databases/(default)/documents/rollout/{}'
 OLD_SUFFIX = '.old-bvb'
 TIMEOUT = 10
 
@@ -93,6 +102,68 @@ def newest_of_channel(releases, version=__version__):
     return max(mine, key=lambda r: version_tuple(r['tag_name']), default={})
 
 
+def bucket(client, channel_name):
+    """This computer's place (0-99) in a channel's rollouts: the same for every rollout of it."""
+    return int(hashlib.sha256(f'{client}:{channel_name}'.encode()).hexdigest(), 16) % 100
+
+
+def rollout_target(doc, place):
+    """The version a build in bucket ``place`` must run, from a rollout doc; None for "stay"."""
+    version = str(doc.get('version') or '').lstrip('vV')
+    if not version:
+        return None
+    try:
+        percent = int(doc.get('percent', 0))
+    except (TypeError, ValueError):
+        percent = 0
+    target = version if place < percent else str(doc.get('previous') or '').lstrip('vV')
+    if not target or version_tuple(target) < version_tuple(FIRST_WITH_ROLLOUT):
+        return None
+    return target
+
+
+def firestore_fields(document):
+    """A Firestore REST document's fields as plain values."""
+    out = {}
+    for name, value in (document.get('fields') or {}).items():
+        if 'stringValue' in value:
+            out[name] = value['stringValue']
+        elif 'integerValue' in value:
+            out[name] = int(value['integerValue'])
+        elif 'doubleValue' in value:
+            out[name] = value['doubleValue']
+    return out
+
+
+def rollout_channel(version=__version__):
+    """The channel whose rollout doc a build follows: beta or release; None for canary/alpha."""
+    name = channel.of(version)
+    return name if name in (channel.BETA, channel.RELEASE) else None
+
+
+def _rollout_release(name):
+    """The GitHub release this build must run, by its channel's rollout doc: a release dict,
+    {} to stay as it is, or None when the channel has no rollout doc."""
+    import urllib.error
+
+    try:
+        with _get(ROLLOUT.format(name), 'application/json') as response:
+            doc = firestore_fields(json.load(response))
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+    from src.services import analytics
+
+    target = rollout_target(doc, bucket(analytics.client_id()[0], name))
+    if not target or target == __version__:
+        return {}
+    with _get(RELEASE_OF_TAG.format(target), 'application/vnd.github+json') as response:
+        release = json.load(response)
+    release['_rollout'] = True
+    return release
+
+
 def newer(latest, current=__version__):
     return version_tuple(latest) > version_tuple(current)
 
@@ -131,7 +202,13 @@ def check_in_background():
 
 def _check():
     try:
-        if is_prerelease():
+        release = None
+        name = rollout_channel(__version__)
+        if name:
+            release = _rollout_release(name)
+        if release is not None:
+            pass  # the rollout says which version: it may be older (a rollback)
+        elif is_prerelease():
             # A canary or beta build follows its channel: the newest build of it (an alpha
             # build follows the canary, which took its place)
             with _get(RELEASES, 'application/vnd.github+json') as response:
@@ -148,7 +225,8 @@ def _check():
     version = str(release.get('tag_name', '')).lstrip('vV')
     assets = {a.get('name'): a.get('browser_download_url') for a in release.get('assets', [])}
     name = asset_name(version, build()) if version else None
-    if not version or not newer(version) or name not in assets or 'SHA256SUMS.txt' not in assets:
+    wanted = version and (newer(version) or (release.get('_rollout') and version != __version__))
+    if not wanted or name not in assets or 'SHA256SUMS.txt' not in assets:
         with _lock:
             status.update(version=None, state='up_to_date', error=None)
         return

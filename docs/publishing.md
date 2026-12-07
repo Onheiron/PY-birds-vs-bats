@@ -9,8 +9,8 @@ its updates. Canary and beta builds show their channel next to the version on th
 | Channel | Version (tag) | Made | Kept |
 |---|---|---|---|
 | canary | `v2.7.6.dev<N>`, N the commits of main | by the Canary workflow (`canary.yml`) after every green CI run on main | the newest |
-| beta | `v2.7.6b1`, `b2`... | push the tag on a commit of main | the newest |
-| release | `v2.7.6` | push the tag on the beta's commit | the 3 newest |
+| beta | `v2.7.6b1`, `b2`... | push the tag on a commit of main | the newest (and the rollout's) |
+| release | `v2.7.6` | push the tag on the beta's commit | the 3 newest (and the rollout's) |
 
 ```bash
 git tag v2.7.6b1 <commit> && git push origin v2.7.6b1
@@ -19,7 +19,7 @@ git tag v2.7.6b1 <commit> && git push origin v2.7.6b1
 The version comes from the tag, never from the code: the build writes it into
 `src/__init__.py` (`tools/set_version.py`), and the verifier does the same in the checkout of
 the tag it replays a game with. The code on main carries the next release as a canary
-(`__version__ = "2.7.6.dev0"`): after a release, raise it to the next one (`2.7.7.dev0`).
+(`__version__ = "2.7.7.dev0"`): after a release, raise it to the next one (`2.7.8.dev0`).
 `.github/workflows/release.yml` can also be run by hand with a version (and "publish").
 Old releases are deleted by its job `prune`; their git tags stay (the verifier needs them).
 
@@ -34,9 +34,43 @@ Every release builds the game and publishes it:
 The release notes are the version's section of CHANGELOG.md, else its release's: every canary
 and beta of 2.7.6 adds its lines under `## 2.7.6`.
 
-Feature flags (`src/core/features.py`): new code can ship off and be turned on channel by
-channel in the `features` section of config.yml (part of the rules: a change raises
-REPLAY_VERSION).
+## Feature flags
+
+Every new feature ships behind a flag (`src/core/features.py`): `features.on('name')` in the
+code, and its value per channel in the `features` section of config.yml:
+
+```yaml
+features:
+  new_thing: {canary: true, beta: false, release: false}
+```
+
+The section is part of the rules: adding or changing a flag raises REPLAY_VERSION (new
+leaderboards). A recording keeps the flags resolved for the channel it was played in
+(`src/engine/recorder.py`), so a replay and the verifier play it as it was played, in any
+channel. Before every beta or release the flags' states and the rollout plan are listed and
+agreed first.
+
+## Gradual rollout, A/B tests, rollback
+
+A beta or a release reaches its players by the Firestore document `rollout/<channel>`
+(`{version, percent, previous}`; anyone reads it, only the service account writes it). At the
+title every beta or release build reads it (`src/services/updater.py`): its bucket (0-99,
+from its random client id, the same for every rollout of the channel) below `percent` → it
+updates to `version`, else to `previous`, older or newer.
+
+- Release workflow: a beta or a release is published with "percent" (0 by default: nobody
+  gets it yet). A release is never made GitHub's "latest" at once.
+- Rollout workflow (`rollout.yml`, by hand: channel, version, percent, previous): raise it,
+  10 → 50 → 100. A release at 100% becomes GitHub's "latest".
+- A/B test: two versions live at once, split by `percent`; analytics records each player's
+  version.
+- Rollback: the Rollout workflow with the old version at 100.
+- `python tools/rollout.py show beta` prints the document.
+
+Limits: canary builds take the newest canary, without rollout. Builds older than 2.7.7 do not
+read the document (a release follows GitHub's "latest", a beta the newest beta), and no build
+is ever sent back below 2.7.7. PyPI and itch.io get a release when it is published, not by the
+rollout. The prune job keeps the versions a rollout document names.
 
 ## PyPI, once
 
