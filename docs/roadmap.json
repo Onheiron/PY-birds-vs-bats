@@ -7,7 +7,7 @@
     "column": "dev",
     "flag": "christmas",
     "target": "2.7.8",
-    "description": "Tema natalizio (neve sulla home, riquadri rossi e verdi, neve sugli ostacoli; SETTINGS > GRAPHICS > THEME). Challenge stagionale SANTA'S FLOCK con classifica propria: nevicate ogni 60-90 s per 15 s che alzano il pavimento fino a 2 righe per lane (scioglie 1 riga ogni 2 s), bufera ogni 45-75 s su tutte le lane (coda 10 s forza 1, contro 3 s forza 2), Babbo Natale (RED): un colpo che arriva al soffitto diventa un uovo regalo che scende di 1 riga ogni 0,5 s, al massimo uno ogni 10 s; Renna (YELLOW): becco rosso col potere; Elfo (BLUE): +0,3 fortuna per 5 s con lo scatto.",
+    "description": "Tema natalizio (neve sulla home, riquadri rossi e verdi, neve sugli ostacoli; SETTINGS > GRAPHICS > THEME). Challenge stagionale SANTA'S FLOCK con classifica propria: nevicate ogni 60-90 s per 15 s che alzano il pavimento fino a 2 righe per lane (scioglie 1 riga ogni 2 s), bufera ogni 45-75 s su tutte le lane (coda 10 s forza 1, contro 3 s forza 2), Babbo Natale (RED): un colpo che arriva al soffitto diventa un uovo regalo che scende di 1 riga ogni 0,5 s, al massimo uno ogni 10 s; Renna (YELLOW): becco rosso col potere; Elfo (BLUE): +0,3 fortuna a tutto lo stormo per 5 s con lo scatto.",
     "notes": "src/engine/winter.py, config.yml sezione christmas, challenges/seasons/santas-flock-2026.yml. REPLAY_VERSION 29. Numeri iniziali da misurare col bot."
   },
   {

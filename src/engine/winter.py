@@ -11,7 +11,7 @@ flag on; the normal game never changes. Numbers: the ``christmas`` section of co
 - Santa (a RED): a shot that reaches the ceiling turns into a gift, a bat's egg falling
   slowly (``santa.fall_seconds`` a row), at most one every ``santa.gift_every`` s per Santa.
 - Reindeer (a YELLOW): only its look (src/ui/layers/birds.py).
-- Elf (a BLUE): its sprint also adds ``elf.luck`` luck for ``elf.seconds`` s.
+- Elf (a BLUE): its sprint also adds ``elf.luck`` luck to every bird of the flock for ``elf.seconds`` s.
 
 The birds stay the same kinds (RED, YELLOW, BLUE): every synergy and card works as usual.
 """
@@ -166,7 +166,7 @@ def santa_gift(proj):
 
 
 def elf_luck(bird_idx):
-    """An Elf's sprint: luck for a while, on top of the sprint."""
+    """An Elf's sprint: luck for a while to every bird of the flock, on top of the sprint."""
     if not active():
         return
     from src.engine import stats
@@ -175,6 +175,7 @@ def elf_luck(bird_idx):
     if state.birds.colors[bird_idx] != BLUE:
         return
     cfg = _cfg('elf')
-    stats.add_modifier(
-        bird_idx, 'luck', add=float(cfg.get('luck', 0.3)), seconds=float(cfg.get('seconds', 5.0)), source='elf'
-    )
+    luck, seconds = float(cfg.get('luck', 0.3)), float(cfg.get('seconds', 5.0))
+    for i in range(constants.layout.num_balls):
+        if not state.birds.lost[i]:
+            stats.add_modifier(i, 'luck', add=luck, seconds=seconds, source='elf')

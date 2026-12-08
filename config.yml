@@ -559,7 +559,7 @@ christmas:
   # Santa (a RED): a shot reaching the ceiling turns into a gift egg falling fall_seconds a
   # row (a bat's egg of tier gift_tier_by_world), at most one gift every gift_every s per Santa
   santa: {gift_every: 10.0, fall_seconds: 0.5, gift_tier_by_world: [1, 1, 2, 3, 4, 4]}
-  # Elf (a BLUE): its sprint also adds luck for seconds
+  # Elf (a BLUE): its sprint also adds luck to every bird of the flock for seconds
   elf: {luck: 0.3, seconds: 5.0}
 
 # Synergies between birds in neighbouring lanes (src/engine/synergies.py).

@@ -25,7 +25,6 @@ SEASON = {
 @pytest.fixture
 def sim(monkeypatch):
     from src.core import features
-
     from src.services import sound
 
     monkeypatch.setattr(features, 'on', lambda name, version=None: name == 'christmas')
@@ -160,8 +159,10 @@ def test_the_elfs_sprint_brings_luck_for_five_seconds(sim):
 
     sim.state.birds.colors[0] = BLUE
     before = stats.bird(0, 'luck')
+    other = stats.bird(4, 'luck')
     powers._power_blue(0)
     assert stats.bird(0, 'luck') == pytest.approx(min(1.0, before + constants.christmas.elf.luck))
+    assert stats.bird(4, 'luck') == pytest.approx(min(1.0, other + constants.christmas.elf.luck))  # the flock
     assert sim.state.special.speed_boosts[0] > winter.clock.now()  # the sprint as usual
     sim.clock.advance(constants.christmas.elf.seconds + 0.1)
     stats.expire_modifiers()
