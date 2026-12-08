@@ -14,7 +14,7 @@ on:
       action:
         description: "verify, rules, admins (from the secret ADMIN_EMAILS) or wipe (deletes every document)"
         type: choice
-        options: [verify, rules, admins, wipe]
+        options: [verify, rules, admins, wipe, roadmap]
         default: verify
 
 permissions:
@@ -52,6 +52,9 @@ jobs:
         env:
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
         run: python tools/set_admins.py
+      - name: The roadmap of the site (docs/roadmap.json)
+        if: env.ACTION == 'roadmap'
+        run: python tools/roadmap.py seed docs/roadmap.json
       - name: Deploy the Firestore rules
         if: env.ACTION == 'rules'
         run: |

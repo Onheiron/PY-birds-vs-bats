@@ -1,0 +1,102 @@
+[
+  {
+    "id": "crash-reports",
+    "title": "Segnalazione automatica dei crash",
+    "kind": "infra",
+    "priority": 1,
+    "column": "proposed",
+    "flag": "crash_reports",
+    "description": "Al riavvio dopo un crash il gioco chiede \"Inviare il rapporto dell'errore?\". Se sì, manda a Firestore (crashes/) errore, versione, canale e sistema operativo, senza nomi né percorsi personali. Nel sito una scheda Crash raggruppa gli errori uguali e conta quante volte e su quali versioni capitano.",
+    "notes": "Le app desktop scrivono già i crash in ~/.bvb/logs/crash.txt (packaging/desktop/launch.py). Da aggiornare docs/privacy.md; regola Firestore nuova."
+  },
+  {
+    "id": "player-stats",
+    "title": "Statistiche delle partite vere nel sito",
+    "kind": "balance",
+    "priority": 1,
+    "column": "proposed",
+    "flag": "",
+    "description": "Dalle partite verificate (tools/verify_runs.py) una scheda Partite nel sito: fin dove arrivano i giocatori per difficoltà e versione, in quale mondo e livello finiscono le partite, quali uccelli e carte ha chi va più avanti. Serve a confrontare il bot con i giocatori veri nei controlli di bilanciamento.",
+    "notes": "Non tocca il gioco: solo verificatore e sito."
+  },
+  {
+    "id": "boss-rush",
+    "title": "Modalità BOSS RUSH",
+    "kind": "feature",
+    "priority": 2,
+    "column": "proposed",
+    "flag": "boss_rush",
+    "description": "Una modalità nuova accanto a ENDLESS e CHALLENGE: i boss dei mondi 1-5 di fila, con lo stormo iniziale e una scelta di carte tra un boss e l'altro. Classifica propria per stagione.",
+    "notes": "Da decidere con numeri misurati col bot: quante carte tra i boss, quante vite."
+  },
+  {
+    "id": "site-versions",
+    "title": "Versioni e note nella pagina pubblica del sito",
+    "kind": "infra",
+    "priority": 3,
+    "column": "proposed",
+    "flag": "",
+    "description": "Nella pagina pubblica una sezione con la versione attuale di ogni canale, le sue note dal CHANGELOG e i link ai file della release su GitHub, per chi deve scaricare a mano.",
+    "notes": "Tocca solo il sito."
+  },
+  {
+    "id": "halloween-ghost",
+    "title": "Halloween: Fantasma",
+    "kind": "feature",
+    "priority": 2,
+    "column": "ideas",
+    "flag": "halloween",
+    "description": "Uccello negativo. Passa attraverso tutto. Quando appare non fa recuperare una vita; se muore ne fa perdere una. Se per sbaglio usi il suo potere: BLIND per N secondi, cioè l'oscurità della grotta (si vede solo attorno al cursore).",
+    "notes": "L'oscurità esiste già (src/engine/hazards.py: si vedono solo le lane attorno al cursore e quelle dei Clockwork). Il recupero vita alla nascita esiste (game.life_recovery_on_spawn). Da decidere: se passa attraverso tutto, come muore (e fa danno?); valore di N."
+  },
+  {
+    "id": "halloween-werebird",
+    "title": "Halloween: Werebird",
+    "kind": "feature",
+    "priority": 2,
+    "column": "ideas",
+    "flag": "halloween",
+    "description": "Uccello negativo, molto veloce. Se per sbaglio usi il suo potere: un urlo che spaventa (rimbalzo indietro con paura) gli uccelli nelle N lane adiacenti.",
+    "notes": "La paura esiste già (come quella dello zombie, bat_enemy zombie_fear). Da decidere: velocità, N lane, durata della paura."
+  },
+  {
+    "id": "halloween-skeleton",
+    "title": "Halloween: Skeleton",
+    "kind": "feature",
+    "priority": 2,
+    "column": "ideas",
+    "flag": "halloween",
+    "description": "Uccello negativo, fa pochissimo danno. Gli uccelli nelle N lane adiacenti sono più influenzati dalla paura. Se per sbaglio usi il suo potere: BAD LUCK per 10 s (nerf pesante della fortuna).",
+    "notes": "Esistono le statistiche fear_duration_mult e luck (src/engine/stats.py). luck va da 0 a 1 (probabilità di migliorare la rarità di ciò che raccoglie): oggi non può scendere sotto 0, quindi una sfortuna vera (rarità peggiorata) va definita. Da decidere: danno, N lane, quanto più paura."
+  },
+  {
+    "id": "halloween-vampire",
+    "title": "Halloween: Vampire",
+    "kind": "feature",
+    "priority": 2,
+    "column": "ideas",
+    "flag": "halloween",
+    "description": "Uccello negativo. Assorbe N% dell'XP degli uccelli adiacenti. Se per sbaglio usi il suo potere: evoca un pipistrello con tier che dipende dal grado raggiunto dal Vampire.",
+    "notes": "I pipistrelli hanno tier 1-4, i gradi sono 8: D, C1, C2, B1, B2, A1, A2, S (src/engine/stats.py). Da decidere: N%, tabella grado → tier, se il Vampire usa l'XP assorbita per salire di grado."
+  },
+  {
+    "id": "halloween-frankenstein",
+    "title": "Halloween: Frankenstein",
+    "kind": "feature",
+    "priority": 2,
+    "column": "ideas",
+    "flag": "halloween",
+    "description": "Uccello negativo. Ha le statistiche peggiori dei due uccelli adiacenti. Ha N% di probabilità di mutare il potere di un uccello adiacente, tirata quando il giocatore prova ad attivarlo. Se per sbaglio usi il suo potere: stordisce sé stesso e gli uccelli adiacenti per N secondi.",
+    "notes": "Lo stordimento esiste (stunned_birds). \"Peggiore\" va per statistica: per alcune più bassa è meglio (fear_duration_mult, impact_stun, fall_speed_bonus). Da decidere: in quale potere muta, N%, N secondi, cosa succede con un solo vicino."
+  },
+  {
+    "id": "halloween-season",
+    "title": "Halloween: stagione degli uccelli negativi",
+    "kind": "feature",
+    "priority": 2,
+    "column": "ideas",
+    "flag": "halloween",
+    "description": "Fantasma, Werebird, Skeleton, Vampire e Frankenstein (con lo Zombie che c'è già) compaiono solo nel periodo di Halloween.",
+    "notes": "Nel gioco non c'è niente legato alle date. Da decidere: come entrano nello stormo (lo Zombie lo crea il negromante), e se il periodo lo decide il flag halloween acceso dal sito (apre una stagione di classifiche nuova) o la data."
+  }
+]
