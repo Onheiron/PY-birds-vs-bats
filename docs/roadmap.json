@@ -46,8 +46,8 @@
     "priority": 2,
     "column": "ideas",
     "flag": "halloween",
-    "description": "Uccello negativo. Passa attraverso tutto. Quando appare non fa recuperare una vita; se muore ne fa perdere una. Se per sbaglio usi il suo potere: BLIND per N secondi, cioè l'oscurità della grotta (si vede solo attorno al cursore).",
-    "notes": "L'oscurità esiste già (src/engine/hazards.py: si vedono solo le lane attorno al cursore e quelle dei Clockwork). Il recupero vita alla nascita esiste (game.life_recovery_on_spawn). Da decidere: se passa attraverso tutto, come muore (e fa danno?); valore di N."
+    "description": "Uccello negativo. Non fa danno e passa attraverso tutto. Quando nasce non fa recuperare una vita. Muore come gli altri quando arriva sul fondo, e allora fa perdere una vita. Se per sbaglio usi il suo potere: BLIND per N secondi, cioè l'oscurità della grotta (si vede solo attorno al cursore).",
+    "notes": "Deciso: niente danno, muore sul fondo (src/engine/logic/collisions.py: un uccello che tocca il fondo è perso, salvo floor_save). Esistono già l'oscurità (src/engine/hazards.py) e il recupero vita alla nascita (game.life_recovery_on_spawn). Da misurare: N."
   },
   {
     "id": "halloween-werebird",
@@ -66,8 +66,8 @@
     "priority": 2,
     "column": "ideas",
     "flag": "halloween",
-    "description": "Uccello negativo, fa pochissimo danno. Gli uccelli nelle N lane adiacenti sono più influenzati dalla paura. Se per sbaglio usi il suo potere: BAD LUCK per 10 s (nerf pesante della fortuna).",
-    "notes": "Esistono le statistiche fear_duration_mult e luck (src/engine/stats.py). luck va da 0 a 1 (probabilità di migliorare la rarità di ciò che raccoglie): oggi non può scendere sotto 0, quindi una sfortuna vera (rarità peggiorata) va definita. Da decidere: danno, N lane, quanto più paura."
+    "description": "Uccello negativo, fa pochissimo danno. Gli uccelli nelle N lane adiacenti sono più influenzati dalla paura. Se per sbaglio usi il suo potere: BAD LUCK per 10 s, fortuna negativa (ciò che raccogli può scendere di rarità).",
+    "notes": "Deciso: fortuna negativa. Oggi luck va da 0 a 1 (src/engine/stats.py): va aperta sotto 0. luck entra anche nella probabilità delle afflizioni (affliction_chance + luck_factor × luck, src/engine/logic/afflictions.py): con fortuna negativa scende anche quella. Da misurare: danno, N lane, quanta paura in più."
   },
   {
     "id": "halloween-vampire",
@@ -76,8 +76,8 @@
     "priority": 2,
     "column": "ideas",
     "flag": "halloween",
-    "description": "Uccello negativo. Assorbe N% dell'XP degli uccelli adiacenti. Se per sbaglio usi il suo potere: evoca un pipistrello con tier che dipende dal grado raggiunto dal Vampire.",
-    "notes": "I pipistrelli hanno tier 1-4, i gradi sono 8: D, C1, C2, B1, B2, A1, A2, S (src/engine/stats.py). Da decidere: N%, tabella grado → tier, se il Vampire usa l'XP assorbita per salire di grado."
+    "description": "Uccello negativo. Assorbe N% dell'XP degli uccelli adiacenti e con quella sale di grado. Se per sbaglio usi il suo potere evoca pipistrelli in base al grado: D tier 1, C tier 2, B tier 3, A tier 4, S un'ondata completa.",
+    "notes": "Deciso: l'XP assorbita lo fa salire di grado; per l'evocazione contano le lettere (C1/C2 = C...). I gradi nel codice: D, C1, C2, B1, B2, A1, A2, S (src/engine/stats.py). Da decidere: l'ondata di quale mondo (quello in corso?). Da misurare: N%."
   },
   {
     "id": "halloween-frankenstein",
@@ -86,17 +86,17 @@
     "priority": 2,
     "column": "ideas",
     "flag": "halloween",
-    "description": "Uccello negativo. Ha le statistiche peggiori dei due uccelli adiacenti. Ha N% di probabilità di mutare il potere di un uccello adiacente, tirata quando il giocatore prova ad attivarlo. Se per sbaglio usi il suo potere: stordisce sé stesso e gli uccelli adiacenti per N secondi.",
-    "notes": "Lo stordimento esiste (stunned_birds). \"Peggiore\" va per statistica: per alcune più bassa è meglio (fear_duration_mult, impact_stun, fall_speed_bonus). Da decidere: in quale potere muta, N%, N secondi, cosa succede con un solo vicino."
+    "description": "Uccello negativo, l'opposto del Patchwork: per ogni statistica prende la peggiore dei vicini. Ha N% di probabilità di silenziare il potere di un uccello adiacente, tirata quando il giocatore prova ad attivarlo (il potere non parte). Se per sbaglio usi il suo potere: stordisce sé stesso e gli uccelli adiacenti per N secondi. Con un solo vicino, tutto vale solo per quello.",
+    "notes": "Il Patchwork prende la migliore dei vicini (config.yml patchwork: higher/lower/never_from, src/engine/stats.py): Frankenstein userebbe le stesse liste al contrario. Da decidere: un potere silenziato consuma comunque l'uso? Da misurare: N%, N secondi."
   },
   {
     "id": "halloween-season",
-    "title": "Halloween: stagione degli uccelli negativi",
+    "title": "Halloween: challenge stagionale con le uova maledette",
     "kind": "feature",
     "priority": 2,
     "column": "ideas",
     "flag": "halloween",
-    "description": "Fantasma, Werebird, Skeleton, Vampire e Frankenstein (con lo Zombie che c'è già) compaiono solo nel periodo di Halloween.",
-    "notes": "Nel gioco non c'è niente legato alle date. Da decidere: come entrano nello stormo (lo Zombie lo crea il negromante), e se il periodo lo decide il flag halloween acceso dal sito (apre una stagione di classifiche nuova) o la data."
+    "description": "Nella stagione di Halloween un challenge in cui gli uccelli negativi (Zombie, Fantasma, Werebird, Skeleton, Vampire, Frankenstein) escono dalle uova. Uova maledette (cursed egg): un misto di carte cursed e uova di uccelli negativi; finiti gli skip bisogna scegliere cosa prendere.",
+    "notes": "Esistono già: le carte cursed (src/engine/cards.py, \"a big bonus with a drawback\"), gli skip (cards.skips: 3 a partita), il challenge con gli uccelli delle uova (challenges/*.yml, campo birds) e le stagioni di lunghezza libera (src/core/season.py). Oggi il challenge è settimanale (id 2026-W49, workflow challenge.yml il lunedì) e tools/publish_challenge.py esclude ZOMBIE dalle uova: per un challenge lungo quanto la stagione vanno cambiati."
   }
 ]
