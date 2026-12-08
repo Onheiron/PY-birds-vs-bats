@@ -49,9 +49,13 @@ def test_tree_is_consistent():
             assert items[-1].back, screen.id
 
 
-def test_every_submenu_is_reachable_from_a_root():
+def test_every_submenu_is_reachable_from_a_root(monkeypatch):
+    from src.core import features
     from src.core import state as game_state
     from src.engine import meta
+
+    # Every flag on (SANTA'S FLOCK shows with christmas), whatever flags this build has
+    monkeypatch.setattr(features, 'on', lambda name, version=None: True)
 
     game_state.meta.profile = meta.new_profile()
     game_state.meta.profile['upgrades'] = {'formation': 1}  # FORMATION shows once it is bought
