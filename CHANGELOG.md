@@ -4,6 +4,8 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.10
+
 ## 2.7.9
 
 - Christmas: snow on the home, red and green frames, snow on the obstacles (SETTINGS > GRAPHICS > THEME).
