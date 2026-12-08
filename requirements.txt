@@ -6,3 +6,5 @@ numpy>=1.24
 pygame-ce>=2.5
 # HTTPS certificates for the update check and the online leaderboards (bundled builds too)
 certifi
+# Crash reports (src/services/crash_report.py)
+sentry-sdk>=2.70

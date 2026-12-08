@@ -88,6 +88,9 @@ def main():
     if '--help' in sys.argv[1:] or '-h' in sys.argv[1:]:
         print(USAGE, end='')
         return
+    from src.services import crash_report
+
+    crash_report.start()  # every player's crashes, whatever the ONLINE choice (docs/privacy.md)
     if not _only_instance():
         return  # already open (a launcher that starts the game twice): the first one plays
 

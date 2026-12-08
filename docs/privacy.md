@@ -1,8 +1,9 @@
 # Privacy
 
-Birds vs Bats sends data over the network only if you answer **PLAY ONLINE** to the
-question at the first start (or turn on SETTINGS > ONLINE later). With PLAY OFFLINE,
-or with ONLINE off, nothing is sent at all: no leaderboards, no statistics.
+Birds vs Bats sends leaderboard games and play statistics only if you answer
+**PLAY ONLINE** to the question at the first start (or turn on SETTINGS > ONLINE later).
+With PLAY OFFLINE, or with ONLINE off, neither is sent. Crash reports are the one
+exception: they are sent whatever you chose (below), so that a crash can be fixed.
 
 ## What is sent, and why
 
@@ -24,6 +25,13 @@ leaderboards' account), the game's version and the kind of build (Windows, macOS
 Linux, Steam Deck, pip). They go to Google Analytics 4, which also sees the address
 they come from, as any website does.
 
+**Crash reports, to fix the game (always).** When the game crashes (an error it did not
+expect), a report is sent: the error and where in the game's code it happened, the
+game's version and channel, the operating system and the Python version. No variables
+of the code, no computer name, no user name (your home folder is cut out of the file
+paths), no saves. They go to Sentry, which also sees the address they come from, as any
+website does, and shows only the country it belongs to.
+
 Nothing else is sent: no name, no email, no files, no information about your
 computer beyond the build kind.
 
@@ -33,10 +41,11 @@ computer beyond the build kind.
   recordings as files on the game's GitHub releases.
 - Statistics: Google Analytics 4, kept for the period its settings allow (at most
   14 months).
+- Crash reports: Sentry, in its EU region, kept for the period its plan allows.
 
 ## Turning it off, deleting it
 
-- Turn it off at any time: SETTINGS > ONLINE.
+- Turn it off at any time: SETTINGS > ONLINE (crash reports excepted).
 - The ids live in `~/.bvb/account.json` (leaderboards) and `~/.bvb/analytics.json`
   (statistics): delete them and the game makes new ones, with no link to the old.
 - To have your leaderboard entries and recordings removed, open an issue on the

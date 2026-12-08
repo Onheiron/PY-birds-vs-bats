@@ -159,11 +159,12 @@ jobs:
         run: python tools/set_flags.py write "$(cat build-info/build-info.json)"
       - name: Bundle sound support
         run: pip install numpy pygame-ce
-      - name: Put the analytics secret into the build (never in the repository)
+      - name: Put the analytics secret and the crash-report DSN into the build (never in the repository)
         shell: bash
         env:
           GA_API_SECRET: ${{ secrets.GA_API_SECRET }}
-        run: printf 'GA_API_SECRET = %s\n' "$(python3 -c 'import json,os; print(json.dumps(os.environ.get("GA_API_SECRET", "")))')" > src/services/build_secrets.py
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: python3 tools/write_build_secrets.py
       - name: Build the desktop app (it opens its own window)
         run: pyinstaller --noconfirm packaging/BVB.spec
       - name: Smoke test the build
@@ -215,11 +216,12 @@ jobs:
       - name: Its flags and season (src/build_info.py)
         shell: bash
         run: python3 tools/set_flags.py write "$(cat build-info/build-info.json)"
-      - name: Put the analytics secret into the build (never in the repository)
+      - name: Put the analytics secret and the crash-report DSN into the build (never in the repository)
         shell: bash
         env:
           GA_API_SECRET: ${{ secrets.GA_API_SECRET }}
-        run: printf 'GA_API_SECRET = %s\n' "$(python3 -c 'import json,os; print(json.dumps(os.environ.get("GA_API_SECRET", "")))')" > src/services/build_secrets.py
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: python3 tools/write_build_secrets.py
       - name: Build the desktop app for Linux (it opens its own window)
         run: packaging/steam/build-linux.sh --inside --desktop
       - uses: actions/upload-artifact@v4
@@ -247,11 +249,12 @@ jobs:
       - name: Its flags and season (src/build_info.py)
         shell: bash
         run: python3 tools/set_flags.py write "$(cat build-info/build-info.json)"
-      - name: Put the analytics secret into the build (never in the repository)
+      - name: Put the analytics secret and the crash-report DSN into the build (never in the repository)
         shell: bash
         env:
           GA_API_SECRET: ${{ secrets.GA_API_SECRET }}
-        run: printf 'GA_API_SECRET = %s\n' "$(python3 -c 'import json,os; print(json.dumps(os.environ.get("GA_API_SECRET", "")))')" > src/services/build_secrets.py
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: python3 tools/write_build_secrets.py
       - name: Build in the Steam Runtime
         run: packaging/steam/build-linux.sh --inside
       - uses: actions/upload-artifact@v4
@@ -281,11 +284,12 @@ jobs:
       - name: Its flags and season (src/build_info.py)
         shell: bash
         run: python tools/set_flags.py write "$(cat build-info/build-info.json)"
-      - name: Put the analytics secret into the build (never in the repository)
+      - name: Put the analytics secret and the crash-report DSN into the build (never in the repository)
         shell: bash
         env:
           GA_API_SECRET: ${{ secrets.GA_API_SECRET }}
-        run: printf 'GA_API_SECRET = %s\n' "$(python3 -c 'import json,os; print(json.dumps(os.environ.get("GA_API_SECRET", "")))')" > src/services/build_secrets.py
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: python3 tools/write_build_secrets.py
       # The source package never holds the secret (it is the public code); the wheel is built
       # from the checkout, so it does
       - run: python -m build --sdist && python -m build --wheel
