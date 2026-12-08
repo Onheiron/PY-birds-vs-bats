@@ -44,8 +44,13 @@ features:
   new_thing: {canary: true, beta: false, release: false}
 ```
 
-The section is part of the rules: adding or changing a flag raises REPLAY_VERSION (new
-leaderboards). A recording keeps the flags resolved for the channel it was played in
+Code behind a flag that is off changes nothing, so the flags are not part of the rules:
+REPLAY_VERSION is the game with every flag off, and adding a flag never raises it. A flag with
+numbers of its own keeps them in the config section named after it (`FLAG_SECTIONS` in
+`src/engine/replays.py`, e.g. `christmas`), also outside the rules. What a flag that is on
+changes goes into the season of that channel instead (`tools/set_flags.py`, `season_key`: the
+rules version, the flags on and their sections): turning a flag on in the canary opens a canary
+season, and beta and release keep theirs. A recording keeps the flags resolved for the channel it was played in
 (`src/engine/recorder.py`), so a replay and the verifier play it as it was played, in any
 channel. Before every beta or release the flags' states and the rollout plan are listed and
 agreed first.

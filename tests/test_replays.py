@@ -132,3 +132,27 @@ def test_a_build_plays_with_its_flags_and_season(tmp_path, monkeypatch):
     monkeypatch.setattr(season, '_build', type('B', (), {'FEATURES': {'a': True}, 'SEASON': 7}))
     assert season.number() == 7 and season.label() == 'SEASON 7' and season.build_features() == {'a': True}
     importlib.invalidate_caches()
+
+
+def test_a_flag_off_changes_neither_the_rules_nor_the_season(tmp_path):
+    """Code behind a flag ships everywhere: where the flag is off, the same rules and season."""
+    import shutil
+
+    import yaml
+
+    from tools import set_flags
+
+    for name in replays.RULES_FILES:
+        shutil.copy(name, tmp_path / name)
+    data = yaml.safe_load((tmp_path / 'config.yml').read_text(encoding='utf-8'))
+    data['features'] = {'new_thing': {'canary': True}}
+    for section in replays.FLAG_SECTIONS:
+        data[section] = {'changed': 1}
+    (tmp_path / 'config.yml').write_text(yaml.safe_dump(data), encoding='utf-8')
+    assert replays.rules_fingerprint(tmp_path) == replays.RULES_FINGERPRINT
+    # The season: the same with the flag off (or missing), another with it on, and another when
+    # the numbers of a flag that is on change
+    off = set_flags.season_key(28, {})
+    assert set_flags.season_key(28, {'christmas': False}, {'christmas': {'a': 1}}) == off
+    on = set_flags.season_key(28, {'christmas': True}, {'christmas': {'a': 1}})
+    assert on != off and on != set_flags.season_key(28, {'christmas': True}, {'christmas': {'a': 2}})

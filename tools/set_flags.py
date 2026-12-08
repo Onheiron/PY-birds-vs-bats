@@ -30,10 +30,27 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def season_key(replay_version, features):
-    """What makes a season: the rules version and the flags on."""
+def season_key(replay_version, features, sections=None):
+    """What makes a season: the rules version (the game with every flag off), the flags on and,
+    for a flag with numbers of its own (src/engine/replays.py, FLAG_SECTIONS), those numbers.
+    A flag that is off never counts: a channel without it keeps its season."""
     on = sorted(name for name, value in features.items() if value)
-    return hashlib.sha256(json.dumps([int(replay_version), on]).encode()).hexdigest()[:16]
+    numbers = {name: (sections or {}).get(name) for name in on if (sections or {}).get(name) is not None}
+    if not numbers:  # (the key of the seasons made before flag sections counted)
+        return hashlib.sha256(json.dumps([int(replay_version), on]).encode()).hexdigest()[:16]
+    text = json.dumps([int(replay_version), on, numbers], sort_keys=True, default=str)
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def flag_sections(checkout=ROOT):
+    """{flag: its section of config.yml} for the flags with numbers of their own."""
+    import yaml
+
+    sys.path.insert(0, str(checkout))
+    from src.engine import replays
+
+    data = yaml.safe_load((Path(checkout) / 'config.yml').read_text(encoding='utf-8')) or {}
+    return {name: data.get(name) for name in replays.FLAG_SECTIONS}
 
 
 def flags_for(channel_name, plan=None, catalogue=None):
@@ -95,7 +112,7 @@ def plan(version, db=None):
     catalogue = {doc.id: doc.to_dict() for doc in db.collection('features').stream()}
     features = flags_for(name, planned, catalogue)
     seasons = [doc.to_dict() for doc in db.collection('seasons').where('channel', '==', name).stream()]
-    number, _new = next_season(name, season_key(_replay_version(), features), seasons)
+    number, _new = next_season(name, season_key(_replay_version(), features, flag_sections()), seasons)
     return {'features': features, 'season': number}
 
 
@@ -115,7 +132,7 @@ def register(version, info, db=None, commit=''):
         {
             'channel': name,
             'number': int(info['season']),
-            'key': season_key(replay, info['features']),
+            'key': season_key(replay, info['features'], flag_sections()),
             'replay_version': replay,
             'flags_on': sum(1 for v in info['features'].values() if v),
             'started': old.get('started', now),
