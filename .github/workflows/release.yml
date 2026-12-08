@@ -69,7 +69,6 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       channel: ${{ steps.version.outputs.channel }}
       prerelease: ${{ steps.version.outputs.prerelease }}
-      build: ${{ steps.flags.outputs.build }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -107,7 +106,14 @@ jobs:
           # base64: GitHub drops an output holding a line of a secret, like '{' (tools/set_flags.py encode)
           build=$(python tools/set_flags.py plan --b64 "${{ steps.version.outputs.version }}")
           python -c "import sys; sys.path.insert(0, 'tools'); import set_flags; print(set_flags.decode(sys.argv[1]))" "$build"
-          echo "build=$build" >> "$GITHUB_OUTPUT"
+          # A file, not a job output: GitHub drops an output in which it sees a piece of a secret
+          mkdir -p build-info
+          python -c "import json, sys; sys.path.insert(0, 'tools'); import set_flags; print(json.dumps(set_flags.decode(sys.argv[1])))" "$build" > build-info/build-info.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.promote }}
+        with:
+          name: build-info
+          path: build-info/build-info.json
       - run: ruff check .
         if: ${{ !inputs.promote }}
       - run: python -m pytest
@@ -144,11 +150,13 @@ jobs:
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: python tools/set_version.py ${{ needs.verify.outputs.version }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-info
+          path: build-info
       - name: Its flags and season (src/build_info.py)
         shell: bash
-        env:
-          BUILD_INFO: ${{ needs.verify.outputs.build }}
-        run: python tools/set_flags.py write "$BUILD_INFO"
+        run: python tools/set_flags.py write "$(cat build-info/build-info.json)"
       - name: Bundle sound support
         run: pip install numpy pygame-ce
       - name: Put the analytics secret into the build (never in the repository)
@@ -200,11 +208,13 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
       - name: The version, from the tag (tools/set_version.py, without Python here)
         run: sed -i -E 's/^__version__ = .*/__version__ = "${{ needs.verify.outputs.version }}"/' src/__init__.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-info
+          path: build-info
       - name: Its flags and season (src/build_info.py)
         shell: bash
-        env:
-          BUILD_INFO: ${{ needs.verify.outputs.build }}
-        run: python3 tools/set_flags.py write "$BUILD_INFO"
+        run: python3 tools/set_flags.py write "$(cat build-info/build-info.json)"
       - name: Put the analytics secret into the build (never in the repository)
         shell: bash
         env:
@@ -230,11 +240,13 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
       - name: The version, from the tag (tools/set_version.py, without Python here)
         run: sed -i -E 's/^__version__ = .*/__version__ = "${{ needs.verify.outputs.version }}"/' src/__init__.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-info
+          path: build-info
       - name: Its flags and season (src/build_info.py)
         shell: bash
-        env:
-          BUILD_INFO: ${{ needs.verify.outputs.build }}
-        run: python3 tools/set_flags.py write "$BUILD_INFO"
+        run: python3 tools/set_flags.py write "$(cat build-info/build-info.json)"
       - name: Put the analytics secret into the build (never in the repository)
         shell: bash
         env:
@@ -262,11 +274,13 @@ jobs:
           python-version: "3.12"
       - run: pip install build
       - run: python tools/set_version.py ${{ needs.verify.outputs.version }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-info
+          path: build-info
       - name: Its flags and season (src/build_info.py)
         shell: bash
-        env:
-          BUILD_INFO: ${{ needs.verify.outputs.build }}
-        run: python tools/set_flags.py write "$BUILD_INFO"
+        run: python tools/set_flags.py write "$(cat build-info/build-info.json)"
       - name: Put the analytics secret into the build (never in the repository)
         shell: bash
         env:
@@ -303,6 +317,8 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
+      - name: The build's flags and season (not a file of the release)
+        run: mv artifacts/build-info.json build-info.json
       - name: Checksums
         working-directory: artifacts
         run: sha256sum BVB-* > SHA256SUMS.txt
@@ -336,10 +352,9 @@ jobs:
         working-directory: src-checkout
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          BUILD_INFO: ${{ needs.verify.outputs.build }}
         run: |
           pip install -r requirements.txt firebase-admin
-          python tools/set_flags.py register "${{ needs.verify.outputs.version }}" "$BUILD_INFO" "${{ inputs.ref || github.sha }}"
+          python tools/set_flags.py register "${{ needs.verify.outputs.version }}" "$(cat ../build-info.json)" "${{ inputs.ref || github.sha }}"
 
   rollout:
     name: Start the rollout (beta and release)
