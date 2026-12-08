@@ -50,6 +50,10 @@ leaderboards). A recording keeps the flags resolved for the channel it was playe
 channel. Before every beta or release the flags' states and the rollout plan are listed and
 agreed first.
 
+A build takes its flags from the site only (`tools/set_flags.py`), never from config.yml: a new
+flag is added on the site (tab Feature) before the commit that should build with it, or that
+build ships with it off (and its version keeps those flags: a new commit is needed).
+
 ## Seasons
 
 The leaderboards are per season, mode and difficulty: `boards/<channel prefix>s<N>-[<mode>-]<difficulty>`
