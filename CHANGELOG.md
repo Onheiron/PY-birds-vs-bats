@@ -9,6 +9,8 @@ GitHub uses it as its notes. Keep each line short: they are read in a small box.
 - Christmas: snow on the home, red and green frames, snow on the obstacles (SETTINGS > GRAPHICS > THEME).
 - SANTA'S FLOCK, the Christmas challenge with its own leaderboard: snowfalls raise the floor, blizzards
   sweep every lane, Santa's shots that reach the sky come back as gifts, the Elf's sprint brings luck to the flock.
+- SANTA'S FLOCK: more snow world after world (up to 3 rows past the start line); a buried lane cannot be
+  swapped and buries a Clockwork; a Phoenix melts the snow of its lane. Christmas music and HUD.
 
 ## 2.7.8
 

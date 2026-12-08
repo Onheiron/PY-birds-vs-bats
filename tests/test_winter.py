@@ -56,26 +56,113 @@ def test_nothing_changes_outside_the_seasonal_challenge(sim):
     assert winter.floor_row(0) == constants.layout.height - 1
 
 
-def test_snow_piles_up_unevenly_raises_the_floor_then_melts(sim):
-    cfg = constants.christmas.snow
+def _snow_now(sim):
     hz = sim.state.hazards
     tick_for(sim, 1)
     hz.next_snow = winter.clock.now()  # it snows now
     hz.next_blizzard = 1e18
     tick_for(sim, 1)
+    return hz
+
+
+def test_snow_piles_up_unevenly_raises_the_floor_then_melts(sim):
+    cfg = constants.christmas.snow
+    sim.state.game.level_group = 1
+    hz = _snow_now(sim)
+    duration, melt = cfg.duration_by_world[0], cfg.melt_by_world[0]
+    low, high = cfg.rows_by_world[0]
     assert winter.snowing()
-    tick_for(sim, cfg.duration - 1)
+    tick_for(sim, duration - 1)
     assert hz.snow == pytest.approx([float(t) for t in hz.snow_target], abs=0.2)  # all of it piled up
     tick_for(sim, 0.4)
     assert not winter.snowing()
-    assert all(cfg.rows[0] <= t <= cfg.rows[1] for t in hz.snow_target)
+    assert all(low <= t <= high for t in hz.snow_target)  # at least a row on every lane
     for lane, rows in enumerate(hz.snow_target):
         assert winter.floor_row(lane) == constants.layout.height - 1 - rows
-    # A row melts every snow.melt seconds: not at once, gone after rows × melt
-    tick_for(sim, cfg.melt * 0.5)
-    assert any(s > 0 for s in hz.snow) or not any(hz.snow_target)
-    tick_for(sim, cfg.melt * max(cfg.rows) + 0.5)
+    # A row melts every melt seconds: not at once, gone after rows × melt
+    tick_for(sim, melt * 0.5)
+    assert any(s > 0 for s in hz.snow)
+    tick_for(sim, melt * high + 0.5)
     assert all(s == 0 for s in hz.snow)
+
+
+@pytest.mark.parametrize('world', [1, 2, 3, 4, 5, 6, 7])
+def test_more_snow_longer_and_slower_to_melt_world_by_world(sim, world):
+    cfg = constants.christmas.snow
+    k = min(world, 6) - 1
+    sim.state.game.level_group = world
+    hz = _snow_now(sim)
+    low, high = cfg.rows_by_world[k]
+    assert hz.snow_duration == cfg.duration_by_world[k] and hz.snow_melt == cfg.melt_by_world[k]
+    assert hz.snow_until == pytest.approx(winter.clock.now() - 1 + cfg.duration_by_world[k], abs=0.3)
+    assert all(low <= t <= high for t in hz.snow_target)
+
+
+def test_the_last_worlds_bury_the_start_line_three_rows_deep():
+    cfg = constants.christmas.snow
+    floor = constants.layout.height - 1
+    assert floor - cfg.rows_by_world[-1][1] == constants.layout.starting_line - 3
+    assert cfg.rows_by_world[0][0] == 1
+
+
+def test_no_swap_in_a_lane_buried_to_the_start_line(sim):
+    from src.engine import actions
+
+    hz = sim.state.hazards
+    winter._winter()
+    sim.state.game.momentum = 1e9
+    deep = constants.layout.height - 1 - constants.layout.starting_line  # 3 rows
+    hz.snow[0] = float(deep - 1)
+    assert not winter.buried(0)
+    hz.snow[0] = float(deep)
+    assert winter.buried(0)
+    swaps = sim.state.game.swaps_used
+    assert not actions.swap_lanes(0, 1) and not actions.swap_lanes(1, 0)
+    assert sim.state.game.swaps_used == swaps
+    hz.snow[0] = 0.0
+    assert actions.swap_lanes(0, 1)
+
+
+def test_a_clockwork_is_lost_in_snow_up_to_the_start_line(sim):
+    from src.engine.logic import collisions
+    from src.entities.sprites import CLOCKWORK
+
+    hz = sim.state.hazards
+    winter._winter()
+    lane = sim.state.birds.random_lanes[0]
+    sim.state.birds.colors[0] = CLOCKWORK
+    sim.state.special.clockwork_charge[0] = 2
+    hz.snow[lane] = 2.0  # under the start line: it bounces as usual
+    sim.state.birds.y[0], sim.state.birds.vy[0] = winter.floor_row(lane), 1
+    collisions.check_bird_floor_collision()
+    assert not sim.state.birds.lost[0] and sim.state.birds.vy[0] == -1
+    hz.snow[lane] = 4.0  # past it: lost, charged or not
+    sim.state.birds.y[0], sim.state.birds.vy[0] = winter.floor_row(lane), 1
+    collisions.check_bird_floor_collision()
+    assert sim.state.birds.lost[0]
+
+
+def test_no_snow_in_the_lane_of_a_phoenix_even_a_dormant_egg(sim):
+    from src.entities.sprites import ORANGE
+
+    sim.state.game.level_group = 6
+    birds = sim.state.birds
+    birds.colors[0] = ORANGE
+    phoenix_lane = birds.random_lanes[0]
+    hz = _snow_now(sim)
+    tick_for(sim, 5)
+    assert hz.snow_target[phoenix_lane] == 0 and hz.snow[phoenix_lane] == 0
+    assert all(hz.snow[lane] > 0 for lane in range(constants.layout.num_lanes) if lane != phoenix_lane)
+    # Swapped into a snowy lane, it melts that snow at once
+    other = next(lane for lane in range(constants.layout.num_lanes) if lane != phoenix_lane)
+    j = birds.random_lanes.index(other)
+    birds.random_lanes[0], birds.random_lanes[j] = other, phoenix_lane
+    tick_for(sim, 0.2)
+    assert hz.snow[other] == 0
+    # A dormant egg is still a Phoenix
+    birds.y[0], birds.speeds[0] = 999, 0
+    tick_for(sim, 1)
+    assert hz.snow[other] == 0
 
 
 def test_a_bird_is_lost_on_the_snow(sim):

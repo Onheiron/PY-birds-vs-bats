@@ -11,6 +11,34 @@ from src.ui.layout import GAME_X_OFFSET, HEADER_HEIGHT
 SNOW = '\033[38;5;231m'
 FLAKE = '\033[38;5;255m'
 FLAKES = ('*', '·', '+', '.')
+XMAS_RED = '\033[38;5;160m'
+XMAS_GREEN = '\033[38;5;34m'
+LIGHTS = ('\033[38;5;196m', '\033[38;5;226m', '\033[38;5;39m')  # red, yellow, blue
+
+
+def festive_hud():
+    """The in-game HUD in its Christmas look: SANTA'S FLOCK, with the player's THEME on."""
+    return winter.active() and winter.theme_on()
+
+
+def candy_frame(fb, x, y, w, h):
+    """The frame of a box in red and green stretches, as a candy cane."""
+    top = '╔' + '═' * (w - 2) + '╗'
+    bottom = '╚' + '═' * (w - 2) + '╝'
+    cells = [(x + i, y, top[i]) for i in range(w)] + [(x + w - 1, y + r, '║') for r in range(1, h - 1)]
+    cells += [(x + w - 1 - i, y + h - 1, bottom[w - 1 - i]) for i in range(w)]
+    cells += [(x, y + h - 2 - r, '║') for r in range(h - 2)]
+    for n, (cx, cy, char) in enumerate(cells):
+        fb.put(cx, cy, char, XMAS_RED if n // 3 % 2 == 0 else XMAS_GREEN)  # a title goes over it
+
+
+def garland(fb, x, y, width):
+    """A garland: green ``~`` with red, yellow and blue lights every 4 cells."""
+    for i in range(width):
+        if i % 4 == 2:
+            fb.put(x + i, y, '•', LIGHTS[(i // 4) % len(LIGHTS)])
+        else:
+            fb.put(x + i, y, '~', XMAS_GREEN)
 
 
 def _hash(*values):

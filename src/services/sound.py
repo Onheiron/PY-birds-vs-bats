@@ -76,6 +76,7 @@ def start_session_music():
     _backend.stop_music()
     if state.settings.music_enabled:
         _backend.update_music_for_biome(state.game.level_group)
+        _backend.update_festive(_festive())
         # Higher gear = faster tempo
         _backend.update_tempo_for_gear(state.game.speed)
         # Sync the flock before starting so the first bars already match it
@@ -99,6 +100,13 @@ def cleanup():
     """Shut the audio backend down."""
     if _backend is not None:
         _backend.cleanup()
+
+
+def _festive():
+    """SANTA'S FLOCK (the Christmas challenge, flag on): the Christmas music."""
+    from src.engine import winter
+
+    return winter.active()
 
 
 def sync_active_birds(force=False):

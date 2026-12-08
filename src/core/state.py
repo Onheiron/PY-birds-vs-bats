@@ -175,6 +175,8 @@ def _new_hazards():
         snow=None,  # rows of snow per lane (made on the first tick)
         snow_target=None,
         snow_until=0.0,
+        snow_duration=0.0,  # this snowfall's (by world)
+        snow_melt=0.0,  # seconds a row of it takes to melt
         next_snow=None,
         next_blizzard=None,
         gift_at={},  # Santa -> game time of its last gift

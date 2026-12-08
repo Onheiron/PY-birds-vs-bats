@@ -85,6 +85,10 @@ def _execute_swap():
 def swap_lanes(lane_a, lane_b):
     """The birds the player sees in two lanes change lanes (and their homes, where portals send
     them back), for the momentum of a swap. False: not enough momentum, or no bird slot there."""
+    from src.engine import winter
+
+    if winter.buried(lane_a) or winter.buried(lane_b):
+        return False  # SANTA'S FLOCK: the snow there reaches the start line
     cost = swap_cost()
     if state.game.momentum < cost:
         return False

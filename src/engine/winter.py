@@ -3,9 +3,11 @@
 Only in a challenge whose rules say ``season: christmas`` (src/engine/challenge.py), with the
 flag on; the normal game never changes. Numbers: the ``christmas`` section of config.yml.
 
-- Snowfall: every ``snow.interval`` s it snows for ``snow.duration`` s; each lane piles up a
-  random number of rows (up to ``snow.rows``), which raises its floor: a falling bird is lost
-  that many rows sooner. When the snowfall ends a row melts every ``snow.melt`` s.
+- Snowfall: every ``snow.interval`` s it snows; each lane piles up a random number of rows,
+  which raises its floor: a falling bird is lost that many rows sooner. When the snowfall ends a
+  row melts every few seconds. Rows, duration and melting by world (``snow.*_by_world``).
+  A lane whose snow reaches the start line cannot be swapped, and a Clockwork falling in it is
+  lost; no snow lies in the lane of a Phoenix (or its dormant egg).
 - Blizzard: every ``blizzard.interval`` s a wind on every lane, tail (birds climb faster and
   fall slower) or head (the opposite); never while another wind blows or it snows.
 - Santa (a RED): a shot that reaches the ceiling turns into a gift, a bat's egg falling
@@ -68,22 +70,46 @@ def snowing(now=None):
     return (now if now is not None else clock.now()) < _winter().snow_until
 
 
+def _by_world(cfg, name, default):
+    """The value of ``name``_by_world for the world being played (the last one past it)."""
+    values = list(cfg.get(f'{name}_by_world') or [default])
+    world = max(1, int(getattr(state.game, 'level_group', 1) or 1))
+    return values[min(world, len(values)) - 1]
+
+
+def _phoenix_lanes():
+    """The lanes of a Phoenix, flying or a dormant egg: no snow there."""
+    from src.entities.sprites import ORANGE
+
+    birds = state.birds
+    return {
+        birds.random_lanes[i]
+        for i in range(constants.layout.num_balls)
+        if birds.colors[i] == ORANGE and not birds.lost[i]
+    }
+
+
 def _update_snow(now):
     hz = _winter()
     cfg = _cfg('snow')
     if hz.next_snow is None:
         hz.next_snow = now + _between(cfg.get('interval'), (60, 90))
     if now >= hz.next_snow and not snowing(now):
-        duration = float(cfg.get('duration', 15.0))
-        low, high = (int(x) for x in cfg.get('rows', (0, 2)))
-        hz.snow_until = now + duration
+        low, high = (int(x) for x in _by_world(cfg, 'rows', (1, 2)))
+        hz.snow_duration = float(_by_world(cfg, 'duration', 15.0))
+        hz.snow_melt = float(_by_world(cfg, 'melt', 2.0))
+        hz.snow_until = now + hz.snow_duration
         hz.snow_target = [random.randint(low, high) for _ in hz.snow]
         hz.next_snow = hz.snow_until + _between(cfg.get('interval'), (60, 90))
         events.emit('snowfall')
+    # A Phoenix melts the snow of its lane at once (and none piles up there this time)
+    for lane in _phoenix_lanes():
+        if 0 <= lane < len(hz.snow_target):
+            hz.snow_target[lane] = 0
     # How much lies on each lane comes from the time alone: it piles up evenly over the
-    # snowfall, then a row melts every snow.melt seconds
-    duration = float(cfg.get('duration', 15.0))
-    melt = float(cfg.get('melt', 2.0))
+    # snowfall, then a row melts every snow_melt seconds
+    duration = hz.snow_duration or 15.0
+    melt = hz.snow_melt or 2.0
     if snowing(now):
         share = max(0.0, 1.0 - (hz.snow_until - now) / duration)
         hz.snow = [target * share for target in hz.snow_target]
@@ -104,6 +130,12 @@ def snow_rows(lane):
 def floor_row(lane):
     """The row where a falling bird of ``lane`` is lost: the floor, raised by the snow."""
     return constants.layout.height - 1 - snow_rows(lane)
+
+
+def buried(lane):
+    """The snow of ``lane`` reaches the start line (or goes past it): no swap there, and a
+    Clockwork falling in it is lost."""
+    return snow_rows(lane) > 0 and floor_row(lane) <= constants.layout.starting_line
 
 
 def _update_blizzard(now):

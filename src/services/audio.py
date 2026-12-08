@@ -57,6 +57,7 @@ _music = {
     'gear': 1,
     'boss': None,  # the boss type fought, or None
     'health': 0,  # its health step (boss.health_step)
+    'festive': False,  # SANTA'S FLOCK: the Christmas instruments (music/arrangement.py)
     'bridge_until': 0.0,  # the corruption plays until then: the boss's loop waits for it
     'loop_start': 0.0,  # when the loop playing now was at its start (monotonic seconds)
     'loop_len': 0.0,  # its length in seconds (0: none)
@@ -184,6 +185,7 @@ def _signature():
         arrangement.speed_step(_music['gear']),
         _music['boss'],
         _music['health'] if _music['boss'] else 0,
+        _music['festive'],
     )
 
 
@@ -196,13 +198,13 @@ def _render_and_play(version, fade=True):
         return
     with _lock:
         biome, birds, bats, gear = _music['biome'], dict(_music['birds']), _music['bats'], _music['gear']
-        boss, health = _music['boss'], _music['health']
+        boss, health, festive = _music['boss'], _music['health'], _music['festive']
         signature = _signature()
         before = _music['playing_now']
     arriving = boss is not None and before is not None and before[4] is None
     try:
-        bridge = arrangement.bridge(biome, birds, bats, gear, boss) if arriving else None
-        wave = arrangement.loop(biome, birds, bats, gear, boss=boss, health=health)
+        bridge = arrangement.bridge(biome, birds, bats, gear, boss, festive) if arriving else None
+        wave = arrangement.loop(biome, birds, bats, gear, boss=boss, health=health, festive=festive)
     except Exception:
         return
     if bridge is not None:
@@ -412,6 +414,14 @@ def update_boss(boss_type, health=0):
     _music['health'] = health if boss_type else 0
     if boss_type is None:
         _music['bridge_until'] = 0.0
+    _changed()
+
+
+def update_festive(on):
+    """SANTA'S FLOCK is played: the Christmas instruments."""
+    if _music['festive'] == bool(on):
+        return
+    _music['festive'] = bool(on)
     _changed()
 
 

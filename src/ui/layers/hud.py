@@ -61,7 +61,10 @@ def draw_header(fb):
         biome_name = i18n.clip(biome_name, 15 - len(mark)) + mark
 
     # The header owns rows 0-3: reuse them while the displayed values are unchanged
-    cache_key = (prestige_display, score_display, state.game.lives, biome_name, i18n.language())
+    from src.ui.layers import winter as winter_look
+
+    festive = winter_look.festive_hud()
+    cache_key = (prestige_display, score_display, state.game.lives, biome_name, i18n.language(), festive)
     if _header_cache.restore(fb, cache_key, 0, 0):
         return
 
@@ -89,7 +92,7 @@ def draw_header(fb):
         if char == '♥':
             fb.put(hearts_start + i, 1, char, RED)
         else:
-            fb.put(hearts_start + i, 1, char, HEADER_BORDER)
+            fb.put(hearts_start + i, 1, char, winter_look.XMAS_GREEN if festive else HEADER_BORDER)
     # Fill remaining space
     hearts_end = hearts_start + len(lives_display)
     fb.put_string(hearts_end, 1, " " * (box1_x + box_width - 1 - hearts_end), '')
@@ -123,6 +126,10 @@ def draw_header(fb):
 
     # Row 3: Separator line (this is where game area starts at row 4)
     fb.put_string(0, 3, "═" * TOTAL_WIDTH, HEADER_BORDER)
+    if festive:  # SANTA'S FLOCK: candy-cane boxes and a garland under them
+        for x, w in zip(xs, widths, strict=True):
+            winter_look.candy_frame(fb, x, 0, w, 3)
+        winter_look.garland(fb, 0, 3, TOTAL_WIDTH)
 
     _header_cache.store(fb, cache_key, 0, 0, TOTAL_WIDTH, HEADER_HEIGHT)
 
@@ -350,7 +357,9 @@ def draw_floor_and_cursor(fb):
 
     # Floor - FULL width separator
     full_floor = "=" * TOTAL_WIDTH
-    fb.put_string(0, floor_y, full_floor)
+    from src.ui.layers import winter as winter_look
+
+    fb.put_string(0, floor_y, full_floor, winter_look.SNOW if winter_look.festive_hud() else '')
 
     # Lost birds - X sul pavimento (DOPO il floor, così non viene sovrascritto)
     for i in range(constants.layout.num_balls):

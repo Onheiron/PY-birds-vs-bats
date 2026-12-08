@@ -16,6 +16,15 @@
   "73": "alto_sax_73.opus",
   "79": "alto_sax_79.opus"
  },
+ "bagpipe": {
+  "48": "bagpipe_48.opus",
+  "54": "bagpipe_54.opus",
+  "60": "bagpipe_60.opus",
+  "66": "bagpipe_66.opus",
+  "72": "bagpipe_72.opus",
+  "78": "bagpipe_78.opus",
+  "84": "bagpipe_84.opus"
+ },
  "bassoon": {
   "34": "bassoon_34.opus",
   "40": "bassoon_40.opus",
@@ -88,7 +97,8 @@
   "45": "drums_45.opus",
   "46": "drums_46.opus",
   "49": "drums_49.opus",
-  "70": "drums_70.opus"
+  "70": "drums_70.opus",
+  "83": "drums_83.opus"
  },
  "finger_bass": {
   "28": "finger_bass_28.opus",
@@ -221,6 +231,15 @@
   "78": "pizzicato_78.opus",
   "84": "pizzicato_84.opus"
  },
+ "reed_organ": {
+  "48": "reed_organ_48.opus",
+  "54": "reed_organ_54.opus",
+  "60": "reed_organ_60.opus",
+  "66": "reed_organ_66.opus",
+  "72": "reed_organ_72.opus",
+  "78": "reed_organ_78.opus",
+  "84": "reed_organ_84.opus"
+ },
  "square": {
   "48": "square_48.opus",
   "54": "square_54.opus",
@@ -267,6 +286,15 @@
   "54": "timpani_54.opus",
   "60": "timpani_60.opus"
  },
+ "tinkle_bell": {
+  "60": "tinkle_bell_60.opus",
+  "66": "tinkle_bell_66.opus",
+  "72": "tinkle_bell_72.opus",
+  "78": "tinkle_bell_78.opus",
+  "84": "tinkle_bell_84.opus",
+  "90": "tinkle_bell_90.opus",
+  "96": "tinkle_bell_96.opus"
+ },
  "tremolo": {
   "36": "tremolo_36.opus",
   "42": "tremolo_42.opus",
@@ -299,6 +327,15 @@
   "46": "tuba_46.opus",
   "52": "tuba_52.opus",
   "58": "tuba_58.opus"
+ },
+ "tubular_bells": {
+  "48": "tubular_bells_48.opus",
+  "54": "tubular_bells_54.opus",
+  "60": "tubular_bells_60.opus",
+  "66": "tubular_bells_66.opus",
+  "72": "tubular_bells_72.opus",
+  "78": "tubular_bells_78.opus",
+  "84": "tubular_bells_84.opus"
  },
  "vibraphone": {
   "53": "vibraphone_53.opus",

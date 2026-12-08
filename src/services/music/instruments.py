@@ -64,8 +64,30 @@ INSTRUMENTS = {
     'vibraphone': {'program': 11, 'low': 53, 'high': 89, 'hold': 2.5, 'gain': 0.75},  # Jelly
     'synth_bass': {'program': 38, 'low': 28, 'high': 64, 'hold': 2.0, 'gain': 0.7},  # Jelly
     'ocarina': {'program': 79, 'low': 60, 'high': 90, 'hold': 4.0, 'sustain': True, 'gain': 0.6},  # Owl
-    # Drum kit (General MIDI channel 10): kick, snare, closed and open hat, crash, low tom, shaker
-    'drums': {'drum': True, 'notes': [36, 38, 42, 46, 49, 45, 70], 'hold': 1.5, 'gain': 0.7},
+    # SANTA'S FLOCK (the Christmas challenge): the theme on bells, and the three base birds
+    'tubular_bells': {'program': 14, 'low': 48, 'high': 84, 'hold': 3.0, 'gain': 0.7},  # the theme
+    'tinkle_bell': {'program': 112, 'low': 60, 'high': 96, 'hold': 2.0, 'gain': 0.7, 'pan': 0.35},  # Red
+    'reed_organ': {
+        'program': 20,
+        'low': 48,
+        'high': 84,
+        'hold': 4.0,
+        'sustain': True,
+        'gain': 0.55,
+        'pan': 0.15,
+    },  # Blue
+    'bagpipe': {
+        'program': 109,
+        'low': 48,
+        'high': 84,
+        'hold': 4.0,
+        'sustain': True,
+        'gain': 0.5,
+        'pan': -0.4,
+    },  # Yellow
+    # Drum kit (General MIDI channel 10): kick, snare, closed and open hat, crash, low tom, shaker,
+    # jingle bells (SANTA'S FLOCK)
+    'drums': {'drum': True, 'notes': [36, 38, 42, 46, 49, 45, 70, 83], 'hold': 1.5, 'gain': 0.7},
 }
 
 # Which instrument each bird type plays (and the bats)
@@ -92,3 +114,8 @@ BIRD_INSTRUMENT = {
     'ZOMBIE': 'bassoon',
     'BATS': 'tremolo',
 }
+
+# SANTA'S FLOCK: what the base birds and the world's theme play instead
+FESTIVE_INSTRUMENT = {'RED': 'tinkle_bell', 'BLUE': 'reed_organ', 'YELLOW': 'bagpipe'}
+FESTIVE_THEME = 'tubular_bells'
+JINGLE = 83  # jingle bells on every beat of the drums

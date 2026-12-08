@@ -84,8 +84,8 @@ def check_bird_floor_collision():
 
         bird_color = state.birds.colors[i]
 
-        # CLOCKWORK auto-bounce if has charge
-        if bird_color == CLOCKWORK:
+        # CLOCKWORK auto-bounce if has charge (not in snow up to the start line: it is lost)
+        if bird_color == CLOCKWORK and not winter.buried(state.birds.random_lanes[i]):
             charge = state.special.clockwork_charge.get(i)
             if charge is None:
                 charge = constants.clockwork.initial_charge

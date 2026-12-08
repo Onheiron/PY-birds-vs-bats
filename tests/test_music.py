@@ -247,3 +247,46 @@ def test_boss_health_of_every_kind():
     assert boss_health({'hp': 50, 'max_hp': 200}) == 0.25
     tree = {'boss_type': 'tree', 'branches': [{'hp': 10, 'max_hp': 10}, {'hp': 0, 'max_hp': 10, 'destroyed': True}]}
     assert boss_health(tree) == 0.5
+
+
+def test_santas_flock_plays_the_christmas_instruments():
+    """SANTA'S FLOCK: the theme on bells, jingle bells, and the base birds on bells, organ, bagpipe."""
+    from src.services.music.instruments import FESTIVE_INSTRUMENT, JINGLE
+
+    counts = {'RED': 4, 'BLUE': 1, 'YELLOW': 2, 'PURPLE': 1}
+    usual = {layer[0][0]: layer[1] for layer in arrangement.layers(1, counts, 0, 1)}
+    festive = {layer[0][0]: layer for layer in arrangement.layers(1, counts, 0, 1, festive=True)}
+    assert festive['theme'][1] == 'tubular_bells' and usual['theme'] == 'flute'
+    assert {kind: festive[kind][1] for kind in FESTIVE_INSTRUMENT} == FESTIVE_INSTRUMENT  # many Reds: still bells
+    assert festive['PURPLE'][1] == usual['PURPLE']  # only the base birds change
+    assert any(JINGLE in notes for _s, _d, notes, _v in festive['drums'][2])
+    assert JINGLE in INSTRUMENTS['drums']['notes']
+    # Rendered apart: a festive part never comes from the cache of the usual one
+    assert {layer[0] for layer in arrangement.layers(1, counts, 0, 1)}.isdisjoint(
+        {festive[kind][0] for kind in ('theme', 'drums', *FESTIVE_INSTRUMENT)}
+    )
+
+
+def test_the_christmas_music_only_in_santas_flock(mixer, monkeypatch):
+    from src.core import features, state
+    from src.services import audio, sound
+
+    monkeypatch.setattr(features, 'on', lambda name, version=None: name == 'christmas')
+    state.game.challenge_rules = {}
+    assert not sound._festive()
+    state.game.challenge_rules = {'season': 'christmas'}
+    assert sound._festive()
+    audio.update_festive(True)
+    assert audio._signature()[-1] is True
+    audio.update_festive(False)
+    assert audio._signature()[-1] is False
+    monkeypatch.setattr(features, 'on', lambda name, version=None: False)
+    assert not sound._festive()  # the flag off: never
+    state.game.challenge_rules = {}
+
+
+def test_santas_flock_loops_are_made(mixer):
+    counts = {'RED': 1, 'BLUE': 1, 'YELLOW': 1}
+    wave = arrangement.loop(1, counts, 1, 2, festive=True)
+    assert wave.ndim == 2 and wave.shape[1] == 2 and float(np.abs(wave).max()) > 0.01
+    assert arrangement.loop(2, counts, 0, 2, boss='normal', health=1, festive=True).shape[1] == 2

@@ -133,3 +133,23 @@ every synergy and card:
 - **Reindeer** (a Yellow, all brown): its beak turns bright red while its power is used. Only the look.
 - **Elf** (a Blue, green with white wings): its sprint also gives every bird of the flock `elf.luck` (+0.3) luck for
   `elf.seconds` (5 s).
+
+Their music changes too: little bells for Santa, a reed organ for the Elf, a bagpipe for the
+Reindeer; the world's theme on tubular bells, with jingle bells on the drums.
+
+The snow (`snow.*_by_world`, worlds 1-6, the last one past world 6):
+
+| World | Rows per lane | Snowfall | A row melts in |
+|---|---|---|---|
+| 1 | 1-2 | 15 s | 2 s |
+| 2 | 1-3 | 18 s | 3 s |
+| 3 | 1-4 | 21 s | 4 s |
+| 4 | 1-5 | 24 s | 5 s |
+| 5 | 1-6 | 27 s | 6 s |
+| 6 | 1-6 | 30 s | 6 s |
+
+- 3 rows reach the start line (row 26 of 29), 6 rows bury it 3 rows deep.
+- A lane whose snow reaches the start line cannot be swapped (the swap costs nothing).
+- A Clockwork falling into such a lane is lost, charged or not.
+- No snow lies in the lane of a Phoenix, flying or a dormant egg; swapped into a snowy lane, it
+  melts that lane's snow at once (for the rest of the snowfall).
