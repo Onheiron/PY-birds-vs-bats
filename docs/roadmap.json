@@ -86,8 +86,8 @@
     "priority": 2,
     "column": "ideas",
     "flag": "halloween",
-    "description": "Uccello negativo, l'opposto del Patchwork: per ogni statistica prende la peggiore dei vicini. Ha N% di probabilità di silenziare il potere di un uccello adiacente, tirata quando il giocatore prova ad attivarlo (il potere non parte). Se per sbaglio usi il suo potere: stordisce sé stesso e gli uccelli adiacenti per N secondi. Con un solo vicino, tutto vale solo per quello.",
-    "notes": "Il Patchwork prende la migliore dei vicini (config.yml patchwork: higher/lower/never_from, src/engine/stats.py): Frankenstein userebbe le stesse liste al contrario. Da decidere: un potere silenziato consuma comunque l'uso? Da misurare: N%, N secondi."
+    "description": "Uccello negativo, l'opposto del Patchwork: per ogni statistica prende la peggiore dei vicini. Ha N% di probabilità di silenziare il potere di un uccello adiacente, tirata quando il giocatore prova ad attivarlo (il potere non parte, ma l'uso è consumato). Se per sbaglio usi il suo potere: stordisce sé stesso e gli uccelli adiacenti per N secondi. Con un solo vicino, tutto vale solo per quello.",
+    "notes": "Il Patchwork prende la migliore dei vicini (config.yml patchwork: higher/lower/never_from, src/engine/stats.py): Frankenstein userebbe le stesse liste al contrario. Deciso: un potere silenziato consuma l'uso. Da misurare: N%, N secondi."
   },
   {
     "id": "halloween-season",
@@ -98,5 +98,25 @@
     "flag": "halloween",
     "description": "Nella stagione di Halloween un challenge in cui gli uccelli negativi (Zombie, Fantasma, Werebird, Skeleton, Vampire, Frankenstein) escono dalle uova. Uova maledette (cursed egg): un misto di carte cursed e uova di uccelli negativi; finiti gli skip bisogna scegliere cosa prendere.",
     "notes": "Esistono già: le carte cursed (src/engine/cards.py, \"a big bonus with a drawback\"), gli skip (cards.skips: 3 a partita), il challenge con gli uccelli delle uova (challenges/*.yml, campo birds) e le stagioni di lunghezza libera (src/core/season.py). Oggi il challenge è settimanale (id 2026-W49, workflow challenge.yml il lunedì) e tools/publish_challenge.py esclude ZOMBIE dalle uova: per un challenge lungo quanto la stagione vanno cambiati."
+  },
+  {
+    "id": "seasonal-challenge",
+    "title": "Challenge stagionale a durata libera",
+    "kind": "feature",
+    "priority": 2,
+    "column": "ideas",
+    "flag": "",
+    "description": "Un challenge che dura quanto una stagione (per esempio Halloween) invece di una settimana, con la sua classifica e le sue regole (uccelli delle uova, stormo iniziale).",
+    "notes": "Oggi il challenge è settimanale: id della settimana (2026-W49), file challenges/<settimana>.yml, workflow challenge.yml ogni lunedì (src/engine/challenge.py, tools/publish_challenge.py). Il campo ends esiste già. publish_challenge.py esclude ZOMBIE dagli uccelli delle uova."
+  },
+  {
+    "id": "cursed-eggs",
+    "title": "Uova maledette (cursed egg)",
+    "kind": "feature",
+    "priority": 2,
+    "column": "ideas",
+    "flag": "halloween",
+    "description": "Un uovo che offre un misto di carte cursed e uova di uccelli negativi. Finiti gli skip bisogna prendere una delle offerte.",
+    "notes": "Esistono le carte cursed (src/engine/cards.py) e gli skip (cards.skips: 3 a partita). Per il challenge di Halloween."
   }
 ]
