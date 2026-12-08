@@ -19,7 +19,7 @@ WEEK = {
 
 
 def test_a_challenge_game_has_the_weeks_seed_difficulty_and_mode(monkeypatch):
-    monkeypatch.setattr(online, 'challenge', lambda: dict(WEEK))
+    monkeypatch.setattr(online, 'challenge', lambda which='current': dict(WEEK))
     # Still on, whatever today is (WEEK ended on 2026-12-07)
     monkeypatch.setattr(challenge, 'time_left', lambda c, now=None: '3d 2h')
     with Simulation(seed=1, key_rate=0) as sim:
@@ -38,13 +38,13 @@ def test_time_left_and_an_ended_challenge_cannot_be_played(monkeypatch):
     assert challenge.time_left(WEEK, now) == '2d 14h'
     later = datetime.datetime(2026, 12, 8, tzinfo=datetime.timezone.utc)
     assert challenge.time_left(WEEK, later) == 'ended'
-    monkeypatch.setattr(online, 'challenge', lambda: dict(WEEK))
+    monkeypatch.setattr(online, 'challenge', lambda which='current': dict(WEEK))
     monkeypatch.setattr(challenge, 'time_left', lambda c, now=None: 'ended')
     assert 'PLAY' not in [item.name for item in menus._challenge_items()]
 
 
 def test_offline_there_is_no_challenge(monkeypatch):
-    monkeypatch.setattr(online, 'challenge', lambda: 'offline')
+    monkeypatch.setattr(online, 'challenge', lambda which='current': 'offline')
     assert menus._challenge_items()[0].name == 'NO CHALLENGE NOW'
 
 
@@ -97,7 +97,7 @@ def test_a_challenge_can_set_the_starting_flock_and_the_birds_that_hatch(monkeyp
 
     flock = ['BLUE', 'FROSTY', 'BLUE', 'FROSTY', 'YELLOW', 'FROSTY', 'BLUE', 'FROSTY', 'BLUE']
     week = dict(WEEK, birds={'frosty': 3, 'BLUE': 2}, flock=flock)
-    monkeypatch.setattr(online, 'challenge', lambda: week)
+    monkeypatch.setattr(online, 'challenge', lambda which='current': week)
     with Simulation(seed=1, key_rate=0) as sim:
         challenge.start(week)
         assert sim.state.birds.colors == [get_color_for_bird_type(k) for k in flock]

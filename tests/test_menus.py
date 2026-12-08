@@ -66,10 +66,11 @@ def test_every_submenu_is_reachable_from_a_root():
         todo.extend(item.opens for item in menus.SCREENS[screen_id].items() if item.opens)
     game_state.meta.profile = None
     # The ONLINE question opens by itself at the first start (menus.ask_consent); the weekly
-    # challenge's leaderboard is offered once the challenge has been read (online)
-    # and INVITE ONLINE in the pause menu of a game under way, played alone
+    # challenge's leaderboard (and the seasonal one's, SANTA'S FLOCK) is offered once the
+    # challenge has been read (online) and INVITE ONLINE in the pause menu of a game under way, played alone
     # The formation editor opens on ENTER on a formation of FORMATIONS (which one it edits)
-    assert reachable | {'consent', 'leaderboard_challenge', 'coop_invite', 'formation'} == set(menus.SCREENS)
+    online_only = {'leaderboard_challenge', 'leaderboard_season_challenge'}
+    assert reachable | {'consent', 'coop_invite', 'formation'} | online_only == set(menus.SCREENS)
 
 
 def test_cursor_wraps_and_back_returns_to_the_opening_item(sim):
@@ -152,7 +153,9 @@ def test_settings_are_saved_from_the_title_and_from_the_pause_menu(sim):
     assert defaults_file()['sfx_enabled'] is False  # the player's, for every game
 
     open_title(sim)
-    press_all(sim, ['DOWN'] * 12 + ['ENTER', 'ENTER', 'RIGHT'], title=True)  # SETTINGS > SOUND > toggle SFX
+    names = [item.name for item in menus.SCREENS[menus.TITLE].items()]
+    down = names.index('SETTINGS') - names.index('DIFFICULTY')  # (SANTA'S FLOCK while its flag is on)
+    press_all(sim, ['DOWN'] * down + ['ENTER', 'ENTER', 'RIGHT'], title=True)  # SETTINGS > SOUND > toggle SFX
     assert state.settings.sfx_enabled is True
     assert defaults_file()['sfx_enabled'] is True
     press_all(sim, ['LEFT'], title=True)

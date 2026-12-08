@@ -12,6 +12,10 @@ on:
         description: "Week to publish, YYYY-Www (empty: this week)"
         type: string
         default: ""
+      season:
+        description: "Or a seasonal challenge to publish, challenges/seasons/<id>.yml (e.g. santas-flock-2026)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -27,4 +31,13 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pyyaml firebase-admin
-      - run: python tools/publish_challenge.py ${{ inputs.week }}
+      - name: Publish
+        env:
+          WEEK: ${{ inputs.week }}
+          SEASON: ${{ inputs.season }}
+        run: |
+          if [ -n "$SEASON" ]; then
+            python tools/publish_challenge.py --season "$SEASON"
+          else
+            python tools/publish_challenge.py $WEEK
+          fi

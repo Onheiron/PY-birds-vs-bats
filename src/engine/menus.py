@@ -599,18 +599,19 @@ def _wrap(text, width=26):
     return textwrap.wrap(str(text or ''), width) or ['']
 
 
-def _play_challenge():
+def _play_challenge(which='current'):
     from src.engine import challenge
 
-    current = challenge.current()
+    current = challenge.current(which)
     if isinstance(current, dict) and challenge.time_left(current) != 'ended':
         challenge.start(current)
 
 
-def _challenge_items():
+def _challenge_items(which='current'):
     from src.engine import challenge
 
-    current = challenge.current()
+    current = challenge.current(which)
+    board = 'leaderboard_challenge' if which == 'current' else 'leaderboard_season_challenge'
     if current == 'offline':
         rows = [Item('NO CHALLENGE NOW', 'info'), Item('(it needs SETTINGS > ONLINE)', 'info')]
     elif current is None:
@@ -622,16 +623,25 @@ def _challenge_items():
         rows.append(Item(f"{DIFFICULTY_NAMES[int(current.get('difficulty', 1))]}  ·  {left or 'this week'}", 'info'))
         rows.append(Item('', 'info'))
         if left != 'ended':
-            rows.append(Item('PLAY', on_enter=_play_challenge))
-        rows.append(Item('LEADERBOARD', opens='leaderboard_challenge'))
+            rows.append(Item('PLAY', on_enter=lambda: _play_challenge(which)))
+        rows.append(Item('LEADERBOARD', opens=board))
     return [*rows, _back_item()]
 
 
-def _challenge_value():
+def _challenge_value(which='current'):
     from src.engine import challenge
 
-    current = challenge.current()
+    current = challenge.current(which)
     return challenge.time_left(current) if isinstance(current, dict) else ''
+
+
+def _season_items():
+    """SANTA'S FLOCK: the seasonal challenge (only while the flag christmas is on)."""
+    from src.core import features
+
+    if not features.on('christmas'):
+        return []
+    return [Item("SANTA'S FLOCK", 'option', lambda: _challenge_value('season'), opens='season_challenge')]
 
 
 # ----------------------------------------------------------------------------- CO-OP
@@ -810,6 +820,7 @@ def _title_items():
         Item('NEW GAME', on_enter=_new_game),
         Item('ENDLESS', on_enter=_new_endless),
         Item('CHALLENGE', 'option', _challenge_value, opens='challenge'),
+        *_season_items(),
         Item('CO-OP', opens='coop'),
         Item('LOAD', opens='load'),
         Item('FLOCK', value=_gold_text, opens='flock_meta'),
@@ -979,11 +990,23 @@ def _sound_items():
     ]
 
 
+def _theme_items():
+    """THEME: the Christmas look on or off (only while the flag christmas is on)."""
+    from src.core import features
+
+    if not features.on('christmas'):
+        return []
+    toggle = _toggle('theme_enabled')
+    value = lambda: 'CHRISTMAS' if state.settings.theme_enabled else 'OFF'  # noqa: E731
+    return [Item('THEME', 'option', value, on_enter=toggle, on_change=toggle)]
+
+
 def _graphics_items():
     return [
         _option('BACKGROUND', 'background_enabled'),
         _option('PARALLAX', 'parallax_enabled'),
         _option('ACCESSIBILITY', 'accessibility_enabled', _accessibility_changed),
+        *_theme_items(),
         _back_item(),
     ]
 
@@ -1262,6 +1285,8 @@ SCREENS = {
         Screen('replays', 'REPLAYS', _replay_items, hint='select'),
         Screen('challenge', 'WEEKLY CHALLENGE', _challenge_items, hint='select'),
         _page('leaderboard_challenge', 'board_challenge'),
+        Screen('season_challenge', "SANTA'S FLOCK", lambda: _challenge_items('season'), hint='select'),
+        _page('leaderboard_season_challenge', 'board_season_challenge'),
         Screen('credits', 'CREDITS', _credits_items, hint='select'),
         Screen('nettest', 'NETWORK TEST', _nettest_items, hint='select'),
         Screen('coop', 'CO-OP', _coop_items),

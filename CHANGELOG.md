@@ -4,6 +4,12 @@ Every release adds a section headed by its version: the game shows the one it
 runs (and the one an update brings) on the title screen, and the release on
 GitHub uses it as its notes. Keep each line short: they are read in a small box.
 
+## 2.7.8
+
+- Christmas: snow on the home, red and green frames, snow on the obstacles (SETTINGS > GRAPHICS > THEME).
+- SANTA'S FLOCK, the Christmas challenge with its own leaderboard: snowfalls raise the floor, blizzards
+  sweep every lane, Santa's shots that reach the sky come back as gifts, the Elf's sprint brings luck.
+
 ## 2.7.7
 
 - Updates by gradual rollout: a new beta or release reaches a share of the players first.

@@ -33,6 +33,7 @@ from src.ui.layers.panels import (
     draw_side_panels,
 )
 from src.ui.layers.tutorial import draw_tip
+from src.ui.layers.winter import draw_snow
 
 # Extra layers drawn on top of everything, e.g. the watch-mode status bar.
 # Each is a callable taking the framebuffer.
@@ -60,6 +61,7 @@ def _render_game():
     draw_right_panel_level_signs(fb)  # Level signs on TOP of barriers
     draw_notifications(fb)  # Notification cards in right panel (between level signs)
     draw_starting_line(fb)
+    draw_snow(fb)  # the Christmas challenge: snowfall and the snow on the floor
     draw_center_of_mass(fb)  # Dark blue dashed line at birds' center of mass
     draw_obstacles(fb)
     draw_portals(fb)  # Cave biome portals

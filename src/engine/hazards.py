@@ -51,6 +51,9 @@ def update():
     _update_winds(now)
     _update_stalactites(now)
     _update_fog()
+    from src.engine import winter
+
+    winter.update()  # the Christmas challenge: snow, blizzard
 
 
 def _announce_world():

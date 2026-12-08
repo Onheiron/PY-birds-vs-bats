@@ -171,6 +171,10 @@ def challenge_boards(db, raw, version, rules=None):
         return []
     if int(challenge.get('difficulty', 1)) != int(data.get('difficulty', -1)):
         return []
+    from src.engine.challenge import rules_of
+
+    if rules_of(challenge) != (data.get('challenge_rules') or {}):
+        return []  # played with other rules (eggs, flock, season) than that challenge's
     prefix = channel.prefix(version) if version else ''
     prefix += replays.board_prefix(replays.of_recording(data) if rules is None else rules)
     return [f'{prefix}challenge-{cid}']

@@ -171,6 +171,13 @@ def _new_hazards():
         next_stalactite=None,
         light_until=0.0,  # firefly light in the dark world
         world_seen=None,  # the world whose intro was shown
+        # The Christmas challenge (src/engine/winter.py)
+        snow=None,  # rows of snow per lane (made on the first tick)
+        snow_target=None,
+        snow_until=0.0,
+        next_snow=None,
+        next_blizzard=None,
+        gift_at={},  # Santa -> game time of its last gift
     )
 
 
@@ -338,6 +345,8 @@ def _new_settings():
         background_enabled=True,
         parallax_enabled=True,
         accessibility_enabled=False,
+        # The seasonal look (src/engine/winter.py), while its flag is on: SETTINGS > GRAPHICS > THEME
+        theme_enabled=True,
         # Cursor assists (off by default): moving onto a lane bounces its falling
         # birds (bounce_on_enter) or acts as UP on it, bounce or power (trigger_on_enter)
         bounce_on_enter=False,

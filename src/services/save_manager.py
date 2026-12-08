@@ -235,6 +235,7 @@ def save_default_settings():
         'background_enabled': state.settings.background_enabled,
         'parallax_enabled': state.settings.parallax_enabled,
         'accessibility_enabled': state.settings.accessibility_enabled,
+        'theme_enabled': state.settings.theme_enabled,
         'bounce_on_enter': state.settings.bounce_on_enter,
         'trigger_on_enter': state.settings.trigger_on_enter,
         'power_button': state.settings.power_button,
@@ -280,6 +281,8 @@ def load_default_settings():
             state.settings.parallax_enabled = data['parallax_enabled']
         if 'accessibility_enabled' in data:
             state.settings.accessibility_enabled = data['accessibility_enabled']
+        if 'theme_enabled' in data:
+            state.settings.theme_enabled = bool(data['theme_enabled'])
         for assist in ('bounce_on_enter', 'trigger_on_enter', 'power_button', 'tutorial'):
             if assist in data:
                 setattr(state.settings, assist, bool(data[assist]))

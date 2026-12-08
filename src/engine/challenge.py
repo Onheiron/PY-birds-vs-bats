@@ -16,11 +16,12 @@ import datetime
 from src.core import state
 
 
-def current():
-    """The challenge of the week (a dict), None while not read, 'offline' when it cannot be."""
+def current(which='current'):
+    """The challenge of the week (a dict), None while not read, 'offline' when it cannot be.
+    ``which='season'``: the seasonal challenge (SANTA'S FLOCK at Christmas: src/engine/winter.py)."""
     from src.services import online
 
-    return online.challenge()
+    return online.challenge(which)
 
 
 def active():
@@ -63,9 +64,13 @@ def start(challenge):
 
 
 def rules_of(challenge):
-    """The rules a challenge changes: 'birds' (the kinds that hatch, with their weights) and
-    'flock' (the starting flock, the same for everyone). Only what is there."""
+    """The rules a challenge changes: 'birds' (the kinds that hatch, with their weights),
+    'flock' (the starting flock, the same for everyone) and 'season' (a seasonal challenge's
+    own mechanics: 'christmas', src/engine/winter.py). Only what is there."""
     rules = {}
+    season = (challenge or {}).get('season')
+    if season:
+        rules['season'] = str(season)
     birds = (challenge or {}).get('birds')
     if isinstance(birds, dict) and birds:
         rules['birds'] = {str(k).upper(): float(v) for k, v in birds.items() if float(v) > 0}

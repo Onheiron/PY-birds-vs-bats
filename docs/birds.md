@@ -120,3 +120,16 @@ Values are in `config.yml` `synergies` (code: `src/engine/synergies.py`).
   at Yellow and Patchwork neighbours).
 - The in-game Bird-Dex lists 13 birds (no Rainbow, Twister, Frosty, Poison,
   Berserk or Rock) with its own descriptions, separate from `bird_types.py`.
+
+## The Christmas challenge (SANTA'S FLOCK)
+
+In the seasonal challenge SANTA'S FLOCK (flag `christmas`, `src/engine/winter.py`, numbers in the
+`christmas` section of config.yml) three birds take a seasonal look and stay the same kind, with
+every synergy and card:
+
+- **Santa** (a Red, white wings and beak): a shot that reaches the ceiling comes back as a gift, an
+  egg as a bat of the world would drop (tier `santa.gift_tier_by_world`), falling a row every
+  `santa.fall_seconds` (0.5 s); at most one every `santa.gift_every` (10 s) per Santa.
+- **Reindeer** (a Yellow, all brown): its beak turns bright red while its power is used. Only the look.
+- **Elf** (a Blue, green with white wings): its sprint also gives it `elf.luck` (+0.3) luck for
+  `elf.seconds` (5 s).

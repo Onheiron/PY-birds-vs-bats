@@ -3,7 +3,7 @@
 import random
 
 from src.core import constants, state
-from src.engine import clock, events, stats, synergies
+from src.engine import clock, events, stats, synergies, winter
 from src.engine.birds import (
     allow_consume_power,
     check_pending_transforms,
@@ -213,6 +213,7 @@ def _potent(bird_idx, damage):
 def _power_blue(bird_idx, _bird_lane=None):
     """Blue power: a sprint (+10 speed while rising) until then (game time)."""
     state.special.speed_boosts[bird_idx] = clock.now() + _power_seconds('blue_sprint', bird_idx)
+    winter.elf_luck(bird_idx)  # the Christmas challenge: an Elf's luck too
 
 
 def _power_white(bird_idx, bird_lane):

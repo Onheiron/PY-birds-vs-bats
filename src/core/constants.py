@@ -65,6 +65,7 @@ SECTIONS = (
     'orange',
     'synergies',
     'hazards',
+    'christmas',
     'timelapse',
     'progression',
     'combat',

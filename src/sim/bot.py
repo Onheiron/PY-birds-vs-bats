@@ -34,7 +34,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from src.core import constants, state
-from src.engine import bird_kinds, clock, cursors, enemy_stats, hazards, stats
+from src.engine import bird_kinds, clock, cursors, enemy_stats, hazards, stats, winter
 from src.engine.birds import get_affected_lanes, is_orange_egg_state
 from src.engine.logic.helpers import get_obstacle_lanes
 from src.engine.timing import frames_per_update
@@ -423,7 +423,9 @@ class Bot:
             deadline = float('inf')
             below, above = (None, False)
             if falling:
-                deadline = (floor - self._y(i)) * self._frames_per_cell(i)
+                # (the snow of the Christmas challenge raises the floor of a lane)
+                lane_floor = min(floor, winter.floor_row(state.birds.random_lanes[i]))
+                deadline = (lane_floor - self._y(i)) * self._frames_per_cell(i)
                 if self.skill.dodge:
                     below, above = self._hazards(i, spans)
                     if below is not None:

@@ -57,7 +57,7 @@ def test_title_screen_navigation(sim):
     menus.open_title()
     sim.press(None, title=True)
     text = sim.screen.text()
-    for option in ('NEW GAME', 'ENDLESS', 'CHALLENGE', 'LOAD', 'BIRDPEDIA'):
+    for option in ('NEW GAME', 'ENDLESS', 'CHALLENGE', 'LOAD', 'REPLAYS'):
         assert option in text
     assert '▼' in text  # more below: the list scrolls
     sim.press('UP', title=True)  # round to the last item: QUIT shows

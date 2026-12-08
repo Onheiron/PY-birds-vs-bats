@@ -28,7 +28,7 @@ from pathlib import Path
 
 from src import __version__
 
-REPLAY_VERSION = 28
+REPLAY_VERSION = 29
 # Replay version -> the first app version that plays games of it
 # 2: a jumpscare's scream turns rising birds back; 3: smaller waves, frozen bats stand still;
 # 4: the momentum gain by difficulty and world; 5: defense is armor, and shots meet armor;
@@ -44,6 +44,7 @@ REPLAY_VERSION = 28
 # 24: Twister speed_damage 2.2; 25: the Stealth's power in game time; 26: Gold prestige 10;
 # 27: ENTER puts the flock back in formation, a tip for every new kind of bird
 # 28: an obstacle is gone when its bottom row reaches the starting line (any height); specialist cards
+# 29: the Christmas season (flag christmas): snow, blizzard, Santa's gifts, the Elf's luck
 SINCE = {
     1: '2.6.4',
     2: '2.6.6',
@@ -73,6 +74,7 @@ SINCE = {
     26: '2.7.1a23',
     27: '2.7.3a1',
     28: '2.7.5a2',
+    29: '2.7.8.dev0',
 }
 
 
@@ -81,7 +83,7 @@ RULES_FILES = ('config.yml', 'config_easy.yml', 'config_hard.yml', 'config_hell.
 # Sections of those files that are not rules: drawing, texts, online, rewards outside a game
 NOT_RULES = ('background', 'colors', 'notifications', 'game_over', 'online', 'achievements', 'run_reward')
 # The rules of the current REPLAY_VERSION (rules_fingerprint())
-RULES_FINGERPRINT = '6b8937730d06db49'
+RULES_FINGERPRINT = 'a5682da26729edb6'
 
 
 def rules_fingerprint(root=None):

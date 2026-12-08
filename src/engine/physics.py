@@ -4,7 +4,7 @@ import math
 import random
 
 from src.core import constants, state
-from src.engine import clock, cursors, enemy_stats, hazards, stats, synergies
+from src.engine import clock, cursors, enemy_stats, hazards, stats, synergies, winter
 from src.engine.birds import reset_bird_power, set_ball_vy
 from src.engine.logic import rock
 from src.entities.sprites import CLOCKWORK, GLITCH, GOLD, OBSTACLE_SPRITE_T1, OBSTACLE_SPRITES, ROCK, STEALTH
@@ -245,6 +245,7 @@ def update_projectile_positions():
             proj['y_pos'] -= 1
 
             if proj['y_pos'] < 0:
+                winter.santa_gift(proj)  # the Christmas challenge: a Santa's gift
                 if proj in state.special.red_projectiles:
                     state.special.red_projectiles.remove(proj)
                 break
@@ -350,6 +351,10 @@ def update_loot_positions():
     rarity_cfg = getattr(loot_cfg, 'egg_rise_by_rarity', None)
     rarity_cfg = rarity_cfg if isinstance(rarity_cfg, dict) else vars(rarity_cfg) if rarity_cfg else {}
     for loot in state.items.loot_items:
+        if loot.get('gift'):  # a Santa's gift (src/engine/winter.py): a row every fall_seconds of game time
+            row = int((clock.now() - loot['spawn_ts']) / loot['fall_seconds'])
+            loot['y_pos'] = row if row < constants.layout.starting_line else -1  # gone at the start line
+            continue
         if loot.get('falls'):  # EGG cursor: it falls at the same pace, gone at the start line
             factor = float(rarity_cfg.get(loot.get('rarity', 'common'), 1.0))
             ticks = max(1, int(round(seconds * factor / constants.timing.base_sleep)))

@@ -4,7 +4,7 @@ import math
 import random
 
 from src.core import constants, state
-from src.engine import clock
+from src.engine import clock, winter
 from src.entities.sprites import (
     BIRD_DOWN_1,
     BIRD_DOWN_2,
@@ -36,6 +36,28 @@ from src.ui.layout import GAME_X_OFFSET, HEADER_HEIGHT
 
 # Rainbow: colour changes per second (the whole bird at once)
 RAINBOW_STEPS_PER_SECOND = 6
+
+# The Christmas challenge (src/engine/winter.py): Santa (a RED), the Reindeer (a YELLOW), the
+# Elf (a BLUE). Wing characters and the beak (' or .)
+WINGS = ('<', '>', '/', '\\', '_')
+BEAK = ("'", '.')
+SANTA_RED = '\033[38;5;196m'
+SNOW_WHITE = '\033[38;5;231m'
+REINDEER_BROWN = '\033[38;5;130m'
+REINDEER_NOSE = '\033[38;5;196m'
+ELF_GREEN = '\033[38;5;34m'
+
+
+def christmas_color(color, char, power_used):
+    """The colour of one character of a seasonal bird, None for any other bird."""
+    if color == RED:  # Santa: red, white wings and beak
+        return SNOW_WHITE if char in WINGS or char in BEAK else SANTA_RED
+    if color == YELLOW:  # the Reindeer: all brown, the beak bright red while its power is on
+        return REINDEER_NOSE if power_used and char in BEAK else REINDEER_BROWN
+    if color == BLUE:  # the Elf: green, white wings
+        return SNOW_WHITE if char in WINGS else ELF_GREEN
+    return None
+
 
 # Glitch: frames it borrows halves from (wings open / closed, up / down)
 GLITCH_UP = (BIRD_UP_1, BIRD_UP_2)
@@ -282,6 +304,7 @@ def draw_birds(fb):
 
         # TWISTER uses gray body with cyan wings
         is_twister = state.birds.colors[i] == TWISTER and not is_frozen and not flash
+        seasonal = winter.active() and not is_frozen and not flash
 
         # Render bird sprite
         for line_idx, line in enumerate(sprite):
@@ -290,7 +313,10 @@ def draw_birds(fb):
                 x_off = len(line) // 2
                 for ci, char in enumerate(line):
                     if char != ' ':
-                        if is_patchwork:
+                        festive = seasonal and christmas_color(state.birds.colors[i], char, state.birds.power_used[i])
+                        if festive:
+                            char_color = apply_bold(festive)
+                        elif is_patchwork:
                             # Color based on horizontal position only (stable across frames)
                             char_color = apply_bold(patchwork_colors[ci % 3])
                         elif is_clockwork and char in ("'", "."):

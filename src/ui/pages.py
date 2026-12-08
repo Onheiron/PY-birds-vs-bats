@@ -191,6 +191,8 @@ def page(content_type):
         return flock_cursors_page()
     if content_type == 'board_challenge':
         return challenge_board_page()
+    if content_type == 'board_season_challenge':
+        return challenge_board_page('season')
     if content_type == 'board_season':
         return leaderboard_page()
     if content_type.startswith('flock_'):
@@ -280,14 +282,15 @@ def leaderboard_page():
     return {'title': title, 'lines': lines}
 
 
-def challenge_board_page():
-    """The leaderboard of the weekly challenge."""
+def challenge_board_page(which='current'):
+    """The leaderboard of the weekly challenge (``which='season'``: of the seasonal one)."""
     from src.engine import challenge
     from src.services import online
 
-    current = challenge.current()
+    current = challenge.current(which)
     if not isinstance(current, dict):
-        return {'title': 'WEEKLY CHALLENGE', 'lines': ['No challenge now (SETTINGS > ONLINE).']}
+        title = 'WEEKLY CHALLENGE' if which == 'current' else "SANTA'S FLOCK"
+        return {'title': title, 'lines': ['No challenge now (SETTINGS > ONLINE).']}
     entries = online.challenge_board(current['id'])
     title = f"{str(current.get('title', '')).upper()} · {current['id']}"
     return {'title': title, 'lines': _board_lines(entries)}

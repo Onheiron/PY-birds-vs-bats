@@ -1,7 +1,7 @@
 """Obstacles, flowers, portals, bats, loot and projectiles."""
 
 from src.core import constants, state
-from src.engine import clock, hazards
+from src.engine import clock, hazards, winter
 from src.engine.progression import hp_scale
 from src.entities.sprites import (
     ARMORED_BAT_FRAME_1,
@@ -50,6 +50,9 @@ ELITE_RGB = (255, 190, 40)
 # The ears of the bat sprites (⋀⋀, or /\ under a spellcaster's star)
 EAR_CHARS = {'⋀', '/', '\\'}
 
+# The Christmas theme: the top row of every obstacle (src/engine/winter.py)
+SNOW_CAP = '\033[38;5;231m'
+
 
 def draw_obstacles(fb):
     """Render obstacles to framebuffer using biome-specific sprites and colors."""
@@ -58,6 +61,7 @@ def draw_obstacles(fb):
     biome_obstacles = get_biome_obstacles(state.game.level_group)
     # Get biome base color for obstacles
     biome_base_color = get_biome_obstacle_color(state.game.level_group)
+    snowy = winter.theme_on()
 
     for obs in state.enemies.obstacles:
         tier = obs.get('tier', 1)
@@ -118,12 +122,14 @@ def draw_obstacles(fb):
 
             for line_idx, line in enumerate(sprite):
                 y_pos = obs['y_pos'] + line_idx
+                # The Christmas theme: a cap of snow on every obstacle
+                color = SNOW_CAP if snowy and line_idx == 0 else obs_color
                 if 0 <= y_pos < constants.layout.height:
                     for i, char in enumerate(line):
                         if char != ' ':  # Solo caratteri non-spazio
                             x_pos = center_x - x_offset + i
                             if 0 <= x_pos < constants.layout.width:
-                                fb.put(GAME_X_OFFSET + x_pos, y_pos + HEADER_HEIGHT, char, obs_color)
+                                fb.put(GAME_X_OFFSET + x_pos, y_pos + HEADER_HEIGHT, char, color)
 
             # Render flower if present
             flower = obs.get('flower')

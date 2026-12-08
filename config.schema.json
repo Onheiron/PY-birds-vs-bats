@@ -3426,6 +3426,98 @@
       },
       "type": "object"
     },
+    "christmas": {
+      "properties": {
+        "blizzard": {
+          "properties": {
+            "head": {
+              "properties": {
+                "duration": {
+                  "type": "number"
+                },
+                "strength": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "interval": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "tail": {
+              "properties": {
+                "duration": {
+                  "type": "number"
+                },
+                "strength": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "tail_chance": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "elf": {
+          "properties": {
+            "luck": {
+              "type": "number"
+            },
+            "seconds": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "santa": {
+          "properties": {
+            "fall_seconds": {
+              "type": "number"
+            },
+            "gift_every": {
+              "type": "number"
+            },
+            "gift_tier_by_world": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "snow": {
+          "properties": {
+            "duration": {
+              "type": "number"
+            },
+            "interval": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "melt": {
+              "type": "number"
+            },
+            "rows": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
     "clockwork": {
       "properties": {
         "decay_seconds": {
@@ -4506,6 +4598,25 @@
                 "type": "object"
               },
               "type": "object"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "features": {
+      "properties": {
+        "christmas": {
+          "properties": {
+            "beta": {
+              "type": "boolean"
+            },
+            "canary": {
+              "type": "boolean"
+            },
+            "release": {
+              "type": "boolean"
             }
           },
           "type": "object"

@@ -542,6 +542,26 @@ hazards:
   fog:
     6: {max: 3, interval: [80, 150], width: [8, 16], height: [2, 4], fall_interval: 8}
 
+# The Christmas season (src/engine/winter.py), behind the flag christmas. The theme (snow on
+# the home, red and green boxes, snow caps) only changes the look; the rest plays only in the
+# seasonal challenge SANTA'S FLOCK (its challenge has season: christmas).
+christmas:
+  # Snowfall: every interval s it snows for duration s; each lane piles up to rows rows
+  # (uneven: a random number up to that), raising its floor; once it stops a row melts every melt s
+  snow: {interval: [60, 90], duration: 15.0, rows: [0, 2], melt: 2.0}
+  # Blizzard: every interval s a wind on every lane, tail (like tailwind) or head (like the
+  # owl's ominous wind); never with another wind or during a snowfall
+  blizzard:
+    interval: [45, 75]
+    tail_chance: 0.5
+    tail: {duration: 10.0, strength: 1}
+    head: {duration: 3.0, strength: 2}
+  # Santa (a RED): a shot reaching the ceiling turns into a gift egg falling fall_seconds a
+  # row (a bat's egg of tier gift_tier_by_world), at most one gift every gift_every s per Santa
+  santa: {gift_every: 10.0, fall_seconds: 0.5, gift_tier_by_world: [1, 1, 2, 3, 4, 4]}
+  # Elf (a BLUE): its sprint also adds luck for seconds
+  elf: {luck: 0.3, seconds: 5.0}
+
 # Synergies between birds in neighbouring lanes (src/engine/synergies.py).
 # Patchwork counts as the partner of every synergy.
 synergies:
@@ -1368,3 +1388,8 @@ upgrades:
                     costs: [30], effects: [{start_grade: 1, bird: ROCK}]}
     veteran_rainbow:   {name: Rainbow Veteran, branch: Veterans, desc: Rainbow birds start one grade higher,
                     costs: [30], effects: [{start_grade: 1, bird: RAINBOW}]}
+
+# Feature flags (src/core/features.py, docs/publishing.md "Feature flags"): a build takes them
+# from the site (tools/set_flags.py); these are the values of the sources
+features:
+  christmas: {canary: true, beta: false, release: false}

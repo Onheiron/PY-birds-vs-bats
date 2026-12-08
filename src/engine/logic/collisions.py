@@ -3,7 +3,7 @@
 import random
 
 from src.core import constants, state
-from src.engine import bird_kinds, clock, cursors, enemy_stats, events, hazards, stats
+from src.engine import bird_kinds, clock, cursors, enemy_stats, events, hazards, stats, winter
 from src.engine.birds import check_pending_transforms, reset_bird_power, scare_bird, set_ball_vy, stun_bird
 from src.engine.logic import afflictions, bat_abilities
 from src.engine.logic.damage import calculate_bird_damage, handle_bat_death
@@ -79,8 +79,8 @@ def check_bird_floor_collision():
     for i in range(constants.layout.num_balls):
         if state.birds.lost[i]:
             continue
-        if state.birds.y[i] < constants.layout.height - 1:
-            continue
+        if state.birds.y[i] < winter.floor_row(state.birds.random_lanes[i]):
+            continue  # (the snow of the Christmas challenge raises the floor)
 
         bird_color = state.birds.colors[i]
 

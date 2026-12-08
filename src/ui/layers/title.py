@@ -13,14 +13,17 @@ Every text is cut to its box: nothing ever runs out of it. Submenus open over
 the home (src/ui/layers/menus.py).
 """
 
+import time
+
 from src import __version__, i18n
 from src.core import state
-from src.engine import home, menus
+from src.engine import home, menus, winter
 from src.entities.sprites import GREEN, YELLOW
 from src.ui import controls, terminal
 from src.ui.colors import MENU_BORDER_COLOR, MENU_SELECTED_COLOR
 from src.ui.framebuffer import get_framebuffer
 from src.ui.layers.menus import draw_screen, title_style
+from src.ui.layers.winter import snowflakes
 from src.ui.layout import TOTAL_HEIGHT, TOTAL_WIDTH
 
 # ASCII art logo for title screen
@@ -61,8 +64,26 @@ def box(fb, x, y, w, h, title, focused=False):
         fb.put_string(x + 1, y + row, ' ' * (w - 2))
         fb.put(x + w - 1, y + row, '║', border)
     fb.put_string(x, y + h - 1, '╚' + '═' * (w - 2) + '╝', border)
+    if not focused and winter.theme_on():
+        _candy_frame(fb, x, y, w, h)
     label = i18n.clip(f' {i18n.tr(title)} ', w - 4)
     fb.put_string(x + (w - i18n.width(label)) // 2, y, label, MENU_SELECTED_COLOR if focused else YELLOW)
+
+
+# The Christmas theme (src/engine/winter.py): red and green frames, a red logo, snow
+XMAS_RED = '\033[38;5;160m'
+XMAS_GREEN = '\033[38;5;34m'
+
+
+def _candy_frame(fb, x, y, w, h):
+    """The frame of a box in red and green stretches, as a candy cane."""
+    top = '╔' + '═' * (w - 2) + '╗'
+    bottom = '╚' + '═' * (w - 2) + '╝'
+    cells = [(x + i, y, top[i]) for i in range(w)] + [(x + w - 1, y + r, '║') for r in range(1, h - 1)]
+    cells += [(x + w - 1 - i, y + h - 1, bottom[w - 1 - i]) for i in range(w)]
+    cells += [(x, y + h - 2 - r, '║') for r in range(h - 2)]
+    for n, (cx, cy, char) in enumerate(cells):
+        fb.put(cx, cy, char, XMAS_RED if n // 3 % 2 == 0 else XMAS_GREEN)  # the title goes over it
 
 
 def wrap(line, width):
@@ -73,11 +94,14 @@ def render_title_screen():
     """Render the home: logo, main menu, news, leaderboard, flock, and any open submenu."""
     fb = get_framebuffer()
     fb.clear()
+    festive = winter.theme_on()
+    if festive:  # snow falling behind the boxes (they are drawn over it)
+        snowflakes(fb, 0, 0, TOTAL_WIDTH, TOTAL_HEIGHT - 1, time.monotonic())
 
     logo_width = max(len(line) for line in TITLE_LOGO)
     logo_x = max(0, (TOTAL_WIDTH - logo_width) // 2)
     for i, line in enumerate(TITLE_LOGO):
-        fb.put_string(logo_x, LOGO_Y + i, line, YELLOW)
+        fb.put_string(logo_x, LOGO_Y + i, line, XMAS_RED if festive else YELLOW)
     _draw_version(fb, logo_x + logo_width, LOGO_Y + len(TITLE_LOGO))
 
     if menus.root() != menus.TITLE:

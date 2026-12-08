@@ -359,7 +359,8 @@ def test_a_recording_keeps_the_flags_of_its_channel(monkeypatch):
         constants.configure(1, overrides={'features': {'new': {'canary': True, 'release': False}}})
         monkeypatch.setattr(features.channel, 'of', lambda version=None: 'canary')
         saved = recorder._config_with_flags()
-        assert saved['features'] == {'new': True}
+        assert saved['features']['new'] is True
+        assert all(isinstance(on, bool) for on in saved['features'].values())  # resolved: on or off
         constants.configure(1, base=saved)  # replayed by a release build: still on
         monkeypatch.setattr(features.channel, 'of', lambda version=None: 'release')
         assert features.on('new')

@@ -534,29 +534,31 @@ def board(difficulty=None, mode='normal'):
 
 
 CHALLENGE_TTL = 600  # seconds the challenge of the week is kept
-_challenge = {'read_at': 0.0, 'value': None}
+# 'current': the weekly challenge; 'season': the seasonal one (tools/publish_challenge.py --season)
+_challenges = {}
 
 
-def challenge():
-    """The weekly challenge (src/engine/challenge.py) as a dict; None while not read,
-    'offline' when it cannot be read (or there is none this week)."""
+def challenge(which='current'):
+    """The weekly challenge (src/engine/challenge.py), or with ``which='season'`` the seasonal
+    one, as a dict; None while not read, 'offline' when it cannot be read (or there is none)."""
     if not enabled():
         return 'offline'
-    if time.time() - _challenge['read_at'] > CHALLENGE_TTL:
-        _challenge['read_at'] = time.time()
-        threading.Thread(target=_read_challenge, daemon=True).start()
-    return _challenge['value']
+    entry = _challenges.setdefault(which, {'read_at': 0.0, 'value': None})
+    if time.time() - entry['read_at'] > CHALLENGE_TTL:
+        entry['read_at'] = time.time()
+        threading.Thread(target=_read_challenge, args=(which,), daemon=True).start()
+    return entry['value']
 
 
-def _read_challenge():
+def _read_challenge(which='current'):
     try:
-        doc = _request(_docs_url('/challenges/current'))
+        doc = _request(_docs_url(f'/challenges/{which}'))
         value = _plain({'mapValue': {'fields': doc.get('fields', {})}})
         if not value.get('id') or value.get('seed') is None:
             value = 'offline'
     except (urllib.error.URLError, OSError, ValueError):
         value = 'offline'
-    _challenge['value'] = value
+    _challenges.setdefault(which, {'read_at': time.time(), 'value': None})['value'] = value
 
 
 def challenge_board_id(challenge_id):
