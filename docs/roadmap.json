@@ -4,11 +4,11 @@
     "title": "Natale: tema e challenge SANTA'S FLOCK",
     "kind": "feature",
     "priority": 1,
-    "column": "dev",
+    "column": "released",
     "flag": "christmas",
     "target": "2.7.9",
-    "description": "Tema natalizio (neve sulla home, riquadri rossi e verdi, neve sugli ostacoli; SETTINGS > GRAPHICS > THEME). Challenge stagionale SANTA'S FLOCK con classifica propria: nevicate ogni 60-90 s per 15 s che alzano il pavimento fino a 2 righe per lane (scioglie 1 riga ogni 2 s), bufera ogni 45-75 s su tutte le lane (coda 10 s forza 1, contro 3 s forza 2), Babbo Natale (RED): un colpo che arriva al soffitto diventa un uovo regalo che scende di 1 riga ogni 0,5 s, al massimo uno ogni 10 s; Renna (YELLOW): becco rosso col potere; Elfo (BLUE): +0,3 fortuna a tutto lo stormo per 5 s con lo scatto.",
-    "notes": "src/engine/winter.py, config.yml sezione christmas, challenges/seasons/santas-flock-2026.yml. REPLAY_VERSION 29. Numeri iniziali da misurare col bot."
+    "description": "Tema natalizio (neve sulla home, riquadri rossi e verdi, neve sugli ostacoli; SETTINGS > GRAPHICS > THEME). Challenge stagionale SANTA'S FLOCK (fino al 7 gennaio) con classifica propria: nevicate ogni 60-90 s che alzano il pavimento, per mondo da 1-2 righe (15 s, scioglie 1 riga ogni 2 s) a 1-6 righe (30 s, 6 s a riga); una lane con la neve alla linea di start non si scambia e il Clockwork che ci cade si perde; niente neve nella lane della Fenice (anche uovo dormiente). Bufera ogni 45-75 s su tutte le lane (coda 10 s forza 1, contro 3 s forza 2). Babbo Natale (RED): un colpo che arriva al soffitto diventa un uovo regalo che scende di 1 riga ogni 0,5 s, al massimo uno ogni 10 s; Renna (YELLOW): becco rosso col potere; Elfo (BLUE): +0,3 fortuna a tutto lo stormo per 5 s con lo scatto. Musica: campane tubolari e sonagli, Rosso campanelline, Blu organetto, Giallo cornamusa. HUD natalizio e voce rossa con ❄ nel menu.",
+    "notes": "src/engine/winter.py, config.yml sezione christmas, challenges/seasons/santas-flock-2026.yml. La sezione christmas e' una sezione di flag: REPLAY_VERSION resta 28. Rilasciata in 2.7.9 (beta e release al 100%)."
   },
   {
     "id": "crash-reports",
